@@ -1,0 +1,23 @@
+# dependências
+node_modules/
+
+# resultado de build
+dist/
+dist-desktop/
+target/
+src-tauri/target/
+
+# rascunhos e material de pesquisa (não fazem parte do produto)
+.rascunho/
+.research/
+
+# segredos e configuração local
+.env
+.env.*
+!.env.example
+*.local
+
+# sistema
+Thumbs.db
+desktop.ini
+.DS_Store

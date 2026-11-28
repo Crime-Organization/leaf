@@ -1,0 +1,169 @@
+# Arquitetura do Leaf
+
+Este documento registra o que já existe no SEMPER, o que o Leaf reaproveita e por quê. Foi escrito depois de ler o código do repositório [Crime-Organization/semper](https://github.com/Crime-Organization/semper) (commit de 25/11/2026). O que não pude confirmar no código está marcado com **(a confirmar)**.
+
+---
+
+## 1. O que o SEMPER já tem
+
+O módulo **Documentos** do SEMPER não é um projeto do futuro: está no `main` e é maduro.
+
+| Peça | Onde | O que faz |
+|---|---|---|
+| Página | `app/src/paginas/Documentos.tsx` | Explorador de pastas, tabela, busca, filtros, arquivadas, arrastar anotação para pasta |
+| Cartão da anotação | `app/src/paginas/CartaoAnotacao.tsx` | Abre a anotação em janela, com barra de formatação e "salvo no pé" |
+| Editor ao vivo (contrato) | `app/src/ui/base/EditorAoVivo.tsx` | Carrega o miolo só quando um editor aparece na tela |
+| Editor ao vivo (miolo) | `app/src/ui/base/EditorAoVivoCodeMirror.tsx` | CodeMirror 6: esconde a marcação, bolinha de lista, caixinha de tarefa clicável, divisória, formatação atômica |
+| Regras do editor | `app/src/regras/aoVivo.ts` (34 KB) | Puras e testadas: o que esconder, o que destacar em cada linha |
+| Regras de formatação | `app/src/regras/formatacao.ts` (45 KB) | Puras e testadas: negrito, itálico, listas, Ctrl+B, Ctrl+I |
+| Leitura formatada | `app/src/ui/base/TextoFormatado.tsx` | O mesmo conteúdo sem edição — é o "modo leitura" |
+| Pastas e etiquetas | `app/src/ui/Pastas.tsx`, migração `20261118120000` | Árvore de pastas por escritório, etiquetas |
+| Exportar `.md` | `app/src/regras/anotacaoEmMarkdown.ts` | Frontmatter YAML compatível com Obsidian |
+
+**Stack:** React 19, TypeScript, Vite 8, CodeMirror 6 (`@codemirror/state` 6.7.6, `view` 6.43.15, `commands` 6.11.1), Supabase. Testes com Vitest e Playwright, lint com oxlint. Sem Tailwind: CSS com variáveis em `app/src/estilo.css`.
+
+**Convenções que o Leaf segue também:** nomes em português; teste Dado/Quando/Então; sem número mágico (constantes nomeadas); escolha por tipo ou estado vira tabela, não cadeia de `if`; só uma camada fala com o banco.
+
+---
+
+## 2. Modelo de dados atual
+
+Da migração `supabase/migrations/20261117143714_anotacoes.sql`:
+
+```
+public.anotacoes
+  id             uuid, chave
+  escritorio_id  uuid  → multi-escritório, com RLS
+  codigo         text  → curto e aleatório, gerado por gatilho; estável
+  titulo         text  → até 300 caracteres
+  texto          text  → Markdown puro, até 20.000 caracteres
+  responsavel_id uuid
+  participantes  uuid[] (até 20)
+  ligada_a       text[] → módulos dos itens ligados
+  arquivado_em / arquivado_por
+  criado_por / criado_em / atualizado_por / atualizado_em
+  busca          text gerada (sem acento) para busca por pedaço de palavra
+```
+
+Mais `public.anotacao_historico` (o que mudou, campo a campo), `public.pastas` e as etiquetas da migração `20261118120000`. Ligação com pessoas, processos, contratos, demandas, tarefas e compromissos em tabela própria.
+
+### O formato de arquivo já existe
+
+`anotacaoEmMarkdown.ts` grava a anotação como `.md` com frontmatter YAML:
+
+```markdown
+---
+codigo: A7K2QX
+criada: 2026-11-17T14:05:00Z
+atualizada: 2026-11-18T09:31:00Z
+responsavel: Fulano de Tal
+pasta: Escritório / POPs / Financeiro
+etiquetas:
+  - processo
+ligada_a:
+  - Processo · 0001234-56 · Apelação
+---
+
+# Título
+
+Texto exatamente como foi escrito.
+```
+
+**Isso resolve o formato do Leaf de graça:** o arquivo local do Leaf é o mesmo arquivo que o SEMPER exporta, e o campo `codigo` é o identificador que permite casar arquivo e anotação na hora de sincronizar.
+
+---
+
+## 3. Decisões
+
+### D1. Stack igual à do SEMPER
+
+React 19 + TypeScript + Vite. Não é preferência de gosto: é o que permite **reaproveitar as regras do editor**, que são TypeScript puro e já têm teste. Uma casca em JavaScript puro obrigaria a reescrever 79 KB de regras testadas — e o comportamento das duas telas começaria a divergir na primeira correção.
+
+### D2. Editor é o do SEMPER, com as versões travadas
+
+As regras de `aoVivo.ts` e `formatacao.ts` são copiadas para `src/editor/regras/`, cada arquivo com um cabeçalho dizendo de onde veio e de qual commit. As versões do CodeMirror ficam **travadas nas mesmas do SEMPER**, porque as regras dependem do comportamento de decoração daquela versão.
+
+Quando o código estabilizar, os dois repositórios passam a consumir um pacote comum (npm privado ou submódulo) em vez de cópia.
+
+### D3. Casca: Tauri
+
+| | Tauri | Electron | PWA |
+|---|---|---|---|
+| Instalador | ~10 MB | ~150 MB | 0 |
+| Abrir | ~0,3–0,8 s | ~1,5–3 s | ~1–2 s |
+| RAM | ~80–150 MB | ~200–350 MB | herda o navegador |
+| Pasta local | nativa | nativa | pede permissão por sessão |
+| Sync com o app fechado | sim | sim | não |
+
+O WebView2 já está instalado no Windows 11, então o Tauri usa o mesmo motor do Edge que já está na máquina — sem baixar um navegador inteiro.
+
+**Rust não é reescrita.** A interface continua React; o Rust é só a casca (janela, ícone, arquivos, bandeja do sistema, iniciar com o Windows). Reescrever o editor em Rust não traria ganho: o custo está na interface, não no processamento.
+
+O PWA fica como **caminho de desenvolvimento** (abrir no navegador durante o trabalho), não como produto final: acesso a pasta e sincronização em segundo plano são justamente os dois requisitos que ele não atende bem.
+
+### D4. Sincronização fala com o Supabase, não com uma API nova
+
+O Supabase *já é* a API: PostgREST com as tabelas e as regras de RLS por `escritorio_id`. Criar uma API intermediária só para o Leaf duplicaria as regras de acesso — e regra duplicada é regra que vai divergir.
+
+### D5. Conflito: uma coluna `versao` na anotação
+
+Hoje o banco carimba `atualizado_em` e `atualizado_por`, o que serve para exibir, mas não para detectar edição concorrente com segurança (dois relógios diferentes, duas gravações no mesmo segundo).
+
+Proposta: uma migração **que só acrescenta** em `anotacoes`:
+
+```sql
+alter table public.anotacoes add column versao bigint not null default 0;
+```
+
+O gatilho `carimbo` passa a incrementar `versao`. O Leaf manda sempre `update … where id = ? and versao = <a que ele leu>`; se nenhuma linha voltar, houve edição concorrente, e a pessoa escolhe: **manter o meu**, **manter o do servidor**, ou **ver a diferença**.
+
+Isso é uma mudança no SEMPER, então entra pela regra de lá: tarefa no quadro antes, migração só acrescentando, versão anterior do site continuando a funcionar.
+
+### D6. Espelho local cifrado, e só do que foi aberto
+
+`anotacoes.texto` guarda dados de clientes. Um espelho completo no disco colocaria dados pessoais fora do Supabase, o que pesa sob a LGPD.
+
+Decisão: guardar localmente **apenas as anotações que a pessoa abriu**, cifradas (AES-GCM com a chave guardada pelo Windows, via cofre do Tauri), e apagar tudo ao sair da conta. O modo "pasta local" (arquivos `.md` soltos, sem login) não passa por isso — ali o arquivo é do usuário, no disco dele.
+
+### D7. Pasta local e SEMPER são o mesmo formato
+
+O arquivo `.md` do Leaf tem o mesmo frontmatter do export do SEMPER (D2 em diante). Assim:
+
+- o que o Leaf grava pode ser importado no SEMPER;
+- o que o SEMPER exporta pode ser aberto no Leaf;
+- e, no futuro, "pasta local" e "anotações do SEMPER" podem ser a mesma árvore de arquivos, com a pasta sendo a fonte da verdade.
+
+---
+
+## 4. Limites que a interface precisa mostrar
+
+- `texto` tem teto de **20.000 caracteres** no banco. Um arquivo `.md` maior que isso abre no Leaf mas não sobe — a tela precisa avisar antes, não falhar no envio.
+- `titulo` tem teto de **300 caracteres**.
+- `anotacoes` liga-se a no máximo 50 itens e 20 participantes. No modo pasta local esses campos simplesmente não existem.
+
+---
+
+## 5. Estrutura prevista do repositório
+
+```
+leaf/
+  app/                    interface React + TypeScript + Vite
+    src/
+      editor/             CodeMirror 6 e as regras portadas do SEMPER
+      arquivos/           abrir, gravar e observar a pasta local
+      dados/              documentos, pastas, etiquetas (contrato único)
+      ui/                 peças de tela
+  src-tauri/              casca Tauri (etapa 2)
+  docs/
+```
+
+O Leaf **não** copia `PaginaModulo`, Kanban, permissões nem o painel de cartão do SEMPER: ele não é um módulo de gestão, é um editor de documentos.
+
+---
+
+## 6. O que ainda não está decidido
+
+- Nome e identidade visual do Leaf (o SEMPER é verde e Lato; o Leaf pode seguir ou ter marca própria).
+- Se o Leaf edita metadados do SEMPER (responsável, etiquetas, itens ligados) ou só o texto.
+- O que acontece quando a pessoa abre a mesma anotação no navegador e no Leaf ao mesmo tempo (a proposta de D5 cobre o caso, mas falta a tela de escolha).
+- Importar do Obsidian: a pasta existente vira pasta local do Leaf? **(a confirmar com o dono)**
