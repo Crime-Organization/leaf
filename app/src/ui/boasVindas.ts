@@ -7,7 +7,7 @@ Este é o editor do Leaf: **o texto continua sendo Markdown puro**, mas você v�
 
 Para formatar sem decorar a sintaxe, use a **barra acima do texto** — ou os atalhos **Ctrl+B** (negrito) e **Ctrl+I** (itálico). Se não houver nada selecionado, a marca entra e o cursor fica no meio, pronto para você escrever.
 
-Quer ver os sinais do Markdown? O botão **Mostrar marcação**, à direita da barra, deixa o "#", os "**" e os "-" à vista, apagados. Como eles continuam sendo texto de verdade, ponha o cursor na beirada esquerda da linha e apague ou escreva em cima deles. O botão de novo esconde tudo.
+Os sinais do Markdown ficam guardados na **margem à esquerda**. Leve o cursor para a beirada esquerda de uma linha e o sinal dela aparece ali, na margem, sem empurrar o texto: o "#", o "-", o ">" ficam à vista. Nessa posição, o Backspace tira o sinal e o que você digitar entra no lugar dele. Saindo da beirada, o sinal volta a se esconder.
 
 ## O que já funciona
 

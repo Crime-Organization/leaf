@@ -1,17 +1,29 @@
 // O editor ao vivo do Leaf: o texto continua sendo Markdown puro; a regra de `regras/aoVivo.ts` diz o que esconder,
 // o que destacar e o que desenhar no lugar dos sinais, e aqui isso vira decoração do CodeMirror.
 //
-// Esta é a primeira versão da tela. Ainda faltam, em relação ao SEMPER:
-//   - o cursor pular os sinais escondidos com as setas e o Backspace não desmanchar a formatação (`soEscondido`, `apagar`);
-//   - a barra de formatação e os atalhos Ctrl+B / Ctrl+I (`formatacao.ts`);
-//   - a leitura formatada sem edição (`TextoFormatado`).
-// A regra já está aqui inteira: é ela que manda, não esta tela.
-import { Compartment, EditorState, StateField, type Extension, type Range } from '@codemirror/state';
+// A MARGEM (pedido do dono, 28/11): o texto fica alinhado numa coluna, e à esquerda dela há uma faixa reservada. Os
+// sinais do começo da linha ("## ", "- ", "> ", "- [ ] ") moram nessa faixa. Quando o cursor vai para a beirada
+// esquerda da linha, o sinal daquela linha aparece na faixa — e como a faixa já estava reservada, o texto não sai do
+// lugar. Ali o sinal volta a ser texto de verdade: o Backspace tira um sinal e o que se digita entra na posição.
+// Em qualquer outra posição da linha, o sinal fica escondido, como no SEMPER.
+//
+// Ainda faltam, em relação ao SEMPER: o cursor pular os sinais escondidos (`soEscondido`), o Backspace que não
+// desmancha a formatação em volta (`apagar`) e o Enter que continua a lista (`continuarLista`).
+import { EditorState, StateField, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
-import { linhasAoVivo, marcacoesAoVivo, tomaOLugar, type LinhaAoVivo, type Marcacao, type MarcacaoDo, type TipoDaMarcacao, type Troca } from '../regras/aoVivo';
-import { alternarMarca, type Escolha, type Marca } from '../regras/formatacao';
+import {
+  linhasAoVivo,
+  marcacoesAoVivo,
+  tomaOLugar,
+  type LinhaAoVivo,
+  type Marcacao,
+  type MarcacaoDo,
+  type TipoDaMarcacao,
+  type Troca
+} from '../regras/aoVivo';
+import { alternarMarca, comecoDaLinha, type Escolha, type Marca } from '../regras/formatacao';
 
 /** O prefixo das classes dos trechos e dos desenhos (as cores e os tamanhos ficam em estilo.css). */
 const CLASSE = 'ao-vivo-';
@@ -107,59 +119,85 @@ interface AoVivo {
   atomicas: DecorationSet;
 }
 
-/**
- * Como o editor mostra os sinais do Markdown (escolha do dono, 28/11):
- *   'escondida' — o do SEMPER: o sinal some e a lista vira bolinha, a tarefa vira caixinha;
- *   'suave'     — o sinal fica à vista, apagado, como texto de verdade.
- */
-export type ModoDaMarcacao = 'escondida' | 'suave';
-
-/**
- * Os sinais que, no modo suave, aparecem apagados em vez de sumirem: o começo de linha (título, citação, lista e
- * tarefa), os sinais do meio da linha (negrito, itálico, código, link) e a linha divisória. Como viram texto de
- * verdade, dá para apagar e escrever em cima deles — basta pôr o cursor na beirada esquerda da linha.
- */
-const APARECE_NO_SUAVE: Record<TipoDaMarcacao, boolean> = {
+/** As marcações que desenham o começo da linha (o título, a lista e a tarefa). */
+const DESENHA_O_PREFIXO: Record<TipoDaMarcacao, boolean> = {
   linha: false,
   esconder: true,
   destaque: false,
   marcador: true,
   caixinha: true,
-  divisoria: true
+  divisoria: false
 };
 
-function montar(texto: string, modo: ModoDaMarcacao): AoVivo {
-  const linhas = linhasAoVivo(texto);
+/** Uma marcação que tem começo e fim (tudo menos a da linha inteira). */
+type MarcacaoComFaixa = Exclude<Marcacao, { tipo: 'linha' }>;
+
+/** Se esta marcação é o começo da linha (e não um sinal do meio dela, como os "**"). */
+function ehOPrefixoDa(m: Marcacao, linha: LinhaAoVivo): m is MarcacaoComFaixa {
+  return (
+    m.tipo !== 'linha' &&
+    DESENHA_O_PREFIXO[m.tipo] &&
+    linha.prefixo > 0 &&
+    m.inicio === linha.inicio &&
+    m.fim === linha.inicio + linha.prefixo
+  );
+}
+
+/**
+ * A linha cujo sinal aparece na margem: aquela em que o cursor está, sem nada escolhido, e só se ele estiver antes
+ * do fim do sinal — na beirada da linha ou dentro do sinal. Logo depois do sinal, que é onde se escreve o texto, ele
+ * fica escondido.
+ */
+function linhaDaMargem(linhas: LinhaAoVivo[], state: EditorState): LinhaAoVivo | null {
+  const selecao = state.selection.main;
+  if (!selecao.empty) return null;
+  const linhaDoTexto = state.doc.lineAt(selecao.head);
+  const linha = linhas.find(candidata => candidata.inicio === linhaDoTexto.from);
+  if (!linha || linha.prefixo === 0) return null;
+  return selecao.head < linha.inicio + linha.prefixo ? linha : null;
+}
+
+/** Monta as decorações do texto, com o sinal da linha do cursor indo para a margem. */
+function desenhar(linhas: LinhaAoVivo[], state: EditorState): AoVivo {
+  const naMargem = linhaDaMargem(linhas, state);
   const todas: Range<Decoration>[] = [];
   const atomicas: Range<Decoration>[] = [];
+
   for (const m of marcacoesAoVivo(linhas)) {
     // Um trecho vazio (que a regra não desenha) não vira decoração: o CodeMirror recusa intervalo vazio em "replace".
     if (m.tipo !== 'linha' && m.inicio === m.fim) continue;
-    // No modo suave o sinal não é escondido nem trocado por um desenho: ele fica ali, apagado, como texto de verdade.
-    if (modo === 'suave' && m.tipo !== 'linha' && APARECE_NO_SUAVE[m.tipo]) {
-      todas.push(Decoration.mark({ class: CLASSE + 'suave' }).range(m.inicio, m.fim));
+
+    // O sinal da linha do cursor vai para a margem como texto de verdade: dá para apagar e escrever em cima dele,
+    // e o texto não sai do lugar porque a faixa da margem já estava reservada.
+    if (naMargem && ehOPrefixoDa(m, naMargem)) {
+      todas.push(Decoration.mark({ class: CLASSE + 'na-margem' }).range(m.inicio, m.fim));
       continue;
     }
+
     const faixa = decoracao(m);
     todas.push(faixa);
     if (tomaOLugar(m) && m.tipo !== 'linha') atomicas.push(faixa);
   }
+
   return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true) };
 }
 
 /**
- * As linhas lidas do texto, refeitas só quando ele muda: o desenho, as teclas e a escrita leem daqui. O modo entra
- * por um `Compartment`, para trocar sem perder o texto, o cursor nem o histórico do Ctrl+Z.
+ * As linhas lidas do texto, refeitas só quando ele muda (o cursor andando não as refaz): o desenho, as teclas e a
+ * escrita leem daqui.
  */
-const campoAoVivo = (modo: ModoDaMarcacao) =>
-  StateField.define<AoVivo>({
-    create: s => montar(s.doc.toString(), modo),
-    update: (valor, tr) => (tr.docChanged ? montar(tr.newDoc.toString(), modo) : valor),
-    provide: f => [
-      EditorView.decorations.from(f, v => v.todas),
-      EditorView.atomicRanges.of(view => view.state.field(f).atomicas)
-    ]
-  });
+const aoVivo = StateField.define<AoVivo>({
+  create: state => desenhar(linhasAoVivo(state.doc.toString()), state),
+  update: (valor, tr) => {
+    if (!tr.docChanged && !tr.selection) return valor;
+    const linhas = tr.docChanged ? linhasAoVivo(tr.newDoc.toString()) : valor.linhas;
+    return desenhar(linhas, tr.state);
+  },
+  provide: f => [
+    EditorView.decorations.from(f, v => v.todas),
+    EditorView.atomicRanges.of(view => view.state.field(f).atomicas)
+  ]
+});
 
 /** O atalho que o SEMPER usa para o negrito e o itálico (a tabela ATALHOS do TextoFormatado). */
 const ATALHOS_DA_BARRA = [
@@ -175,6 +213,8 @@ export interface ApiDoEditor {
   aplicar: (regra: (escolha: Escolha) => Escolha) => void;
   /** Devolve o foco para onde a pessoa escreve. */
   focar: () => void;
+  /** Leva o cursor para uma posição e deixa o texto em volta escolhido. */
+  irPara: (inicio: number, fim?: number) => void;
 }
 
 /** Aplica a regra no editor: a regra devolve o texto novo, e o editor troca o texto e a escolha de uma vez. */
@@ -190,6 +230,20 @@ function aplicarNoEditor(view: EditorView, regra: (escolha: Escolha) => Escolha)
   });
 }
 
+/**
+ * O Backspace com o cursor na beirada esquerda de uma linha que tem sinal: tira o primeiro sinal ("## " vira "# ")
+ * em vez de juntar a linha com a de cima. É assim que se desmancha a formatação pela margem.
+ */
+function apagarOMarcadorNoComeco(view: EditorView): boolean {
+  const selecao = view.state.selection.main;
+  if (!selecao.empty) return false;
+  const linha = view.state.doc.lineAt(selecao.head);
+  if (selecao.head !== linha.from) return false;
+  if (comecoDaLinha(linha.text).length === 0) return false;
+  view.dispatch({ changes: { from: linha.from, to: linha.from + 1 }, userEvent: 'delete.backward' });
+  return true;
+}
+
 interface Props {
   /** O texto do documento. Mudar por fora troca o conteúdo do editor. */
   texto: string;
@@ -197,23 +251,17 @@ interface Props {
   aoMudar: (texto: string) => void;
   /** Recebe o que a barra de formatação precisa, assim que o editor existe. */
   aoPronto?: (api: ApiDoEditor) => void;
-  /** Como os sinais do Markdown aparecem. O padrão é o do SEMPER: escondidos. */
-  modoDaMarcacao?: ModoDaMarcacao;
   /** Falso enquanto o documento não está pronto para ser editado. */
   habilitado?: boolean;
 }
 
-export function EditorAoVivo({ texto, aoMudar, aoPronto, modoDaMarcacao = 'escondida', habilitado = true }: Props) {
+export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Props) {
   const alvo = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const mudar = useRef(aoMudar);
   mudar.current = aoMudar;
   const pronto = useRef(aoPronto);
   pronto.current = aoPronto;
-  /** O compartimento do modo das marcações: trocar por dentro não perde texto, cursor nem histórico. */
-  const compartimentoDoModo = useRef<Compartment | null>(null);
-  if (!compartimentoDoModo.current) compartimentoDoModo.current = new Compartment();
-  const compartimento = compartimentoDoModo.current;
 
   useEffect(() => {
     const pai = alvo.current;
@@ -222,6 +270,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, modoDaMarcacao = 'escon
     const extensoes: Extension[] = [
       history(),
       keymap.of([
+        { key: 'Backspace', run: (view: EditorView) => apagarOMarcadorNoComeco(view) },
         ...ATALHOS_DA_BARRA.map(({ key, marca }) => ({
           key,
           run: (view: EditorView) => {
@@ -233,7 +282,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, modoDaMarcacao = 'escon
         ...historyKeymap
       ]),
       EditorView.lineWrapping,
-      compartimento.of(campoAoVivo(modoDaMarcacao)),
+      aoVivo,
       EditorState.readOnly.of(false),
       EditorView.updateListener.of(update => {
         if (update.docChanged) mudar.current(update.state.doc.toString());
@@ -246,6 +295,11 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, modoDaMarcacao = 'escon
     });
     editor.current = view;
     view.focus();
+    // O cursor começa no texto, logo depois do sinal da primeira linha (e não na margem): a margem só aparece
+    // quando a pessoa leva o cursor para a beirada da linha.
+    const primeira = linhasAoVivo(texto)[0];
+    const comecoDoTexto = primeira ? Math.min(primeira.inicio + primeira.prefixo, view.state.doc.length) : 0;
+    view.dispatch({ selection: { anchor: comecoDoTexto } });
 
     pronto.current?.({
       escolha: () => {
@@ -258,7 +312,13 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, modoDaMarcacao = 'escon
         const atual = editor.current;
         if (atual) aplicarNoEditor(atual, regra);
       },
-      focar: () => editor.current?.focus()
+      focar: () => editor.current?.focus(),
+      irPara: (inicio, fim) => {
+        const atual = editor.current;
+        if (!atual) return;
+        atual.dispatch({ selection: { anchor: inicio, head: fim ?? inicio } });
+        atual.focus();
+      }
     });
 
     return () => {
@@ -277,13 +337,6 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, modoDaMarcacao = 'escon
     if (atual === texto) return;
     view.dispatch({ changes: { from: 0, to: atual.length, insert: texto } });
   }, [texto]);
-
-  // A pessoa trocou o modo de mostrar os sinais: refaz as decorações sem tocar no texto.
-  useEffect(() => {
-    const view = editor.current;
-    if (!view) return;
-    view.dispatch({ effects: compartimento.reconfigure(campoAoVivo(modoDaMarcacao)) });
-  }, [modoDaMarcacao, compartimento]);
 
   return <div className="editor-ao-vivo" ref={alvo} data-habilitado={habilitado} />;
 }

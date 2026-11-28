@@ -143,20 +143,26 @@ Decisão do dono: **manter as opções do SEMPER**. O Leaf usa as mesmas variáv
 
 O Leaf acrescenta só a **casca** que o SEMPER não tem (barra do topo com a marca, pé com a contagem e o selo) e a coluna de leitura centralizada — porque lá a anotação abre dentro de uma janela, não numa janela própria.
 
-### D9. Os sinais à vista: opção do Leaf, que o SEMPER não tem
+### D9. A margem à esquerda: onde os sinais aparecem
 
-Pedido do dono (28/11): ver o código da marcação, apagado, e poder editar os marcadores com o cursor na beirada esquerda da linha.
+Pedido do dono (28/11): existe uma margem à esquerda por todo o texto, onde ele está alinhado. Levando o cursor para a beirada esquerda de uma linha, **o sinal daquela linha aparece na margem, sem mover o texto**, e nessa posição o Backspace e o que se digita mexem na formatação. Sem botão e sem comando.
 
-O SEMPER faz o contrário desde a #368: os sinais ficam **sempre** escondidos, também na linha do cursor, e o cursor pula por cima deles. Para não contrariar a decisão dele, o Leaf ganhou os dois modos, com um botão:
+Como ficou:
 
-| Modo | O que faz | De quem é |
+- o texto é desenhado numa coluna, com uma faixa de `--largura-da-margem` reservada à esquerda (`padding-left` do `.cm-content`);
+- quando o cursor está **antes do fim do sinal** de uma linha (`inicio <= cursor < inicio + prefixo`) e não há nada escolhido, as marcações daquele prefixo (`esconder`, `marcador`, `caixinha`) viram `Decoration.mark` com a classe `.ao-vivo-na-margem`, em vez de `Decoration.replace`;
+- essa classe desenha o sinal com `width: var(--largura-da-margem); margin-left: calc(-1 * var(--largura-da-margem))`: a caixa ocupa a faixa e recua o mesmo tanto, então **o texto não sai do lugar**;
+- como o sinal volta a ser texto, o cursor entra nele e edita: o `keymap` intercepta o Backspace na beirada da linha para **tirar um sinal** (`"## "` vira `"# "`) em vez de juntar a linha com a de cima. Digitar na beirada insere antes do sinal, o que é como se cria a formatação (digitar `#` numa linha de texto a transforma em título).
+
+Diferenças em relação ao SEMPER, registradas de propósito:
+
+| | SEMPER | Leaf |
 |---|---|---|
-| **escondida** (padrão) | o sinal some; a lista vira bolinha, a tarefa vira caixinha clicável | SEMPER |
-| **suave** | o sinal fica à vista, apagado (opacidade 0,45, fonte de código), como texto normal: apaga-se e escreve-se em cima | Leaf |
+| sinal do título, lista, citação, tarefa | sempre escondido | escondido, aparece na margem quando o cursor está na beirada |
+| sinais do meio da linha (`**`, `` ` ``, `~~`) | escondidos | escondidos (a margem é só do começo da linha) |
+| Backspace na beirada da linha | junta com a linha de cima | tira o primeiro sinal |
 
-**A regra compartilhada não muda.** `regras/aoVivo.ts` continua dizendo o que é sinal, o que é destaque e o que é desenho. O que muda é só a tela: no modo suave, a marcação dos tipos `esconder`, `marcador`, `caixinha` e `divisoria` vira `Decoration.mark` (texto apagado) em vez de `Decoration.replace` (texto sumido ou desenho). Quem troca é um `Compartment` do CodeMirror, que não perde texto, cursor nem histórico do Ctrl+Z.
-
-Consequência registrada: no modo suave a caixinha de tarefa **não** é clicável, porque os colchetes viram texto. Clicar para marcar é do modo escondido.
+A regra compartilhada continua intacta: `regras/aoVivo.ts` diz o que é sinal, o que é destaque e o que é desenho; quem escolhe entre esconder e mostrar na margem é só a tela do Leaf.
 
 - o que o Leaf grava pode ser importado no SEMPER;
 - o que o SEMPER exporta pode ser aberto no Leaf;

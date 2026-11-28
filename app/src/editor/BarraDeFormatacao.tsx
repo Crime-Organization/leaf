@@ -2,7 +2,7 @@
 // Ela não mexe no texto: pede ao editor a escolha de agora e manda aplicar a regra.
 import { comecarLink, terminarLink, ITENS_DA_BARRA, type ItemDaBarra } from './formatar';
 import { Icone } from './Icone';
-import type { ApiDoEditor, ModoDaMarcacao } from './EditorAoVivo';
+import type { ApiDoEditor } from './EditorAoVivo';
 
 /** O texto que a janela pede quando o botão de link precisa de um endereço. */
 const TITULO_DO_ENDERECO = 'Endereço do link';
@@ -11,13 +11,9 @@ const ENDERECO_INICIAL = 'https://';
 interface Props {
   /** O editor em uso. Enquanto ele não existe, os botões não fazem nada. */
   editor: ApiDoEditor | null;
-  /** Como os sinais do Markdown estão aparecendo agora. */
-  modoDaMarcacao: ModoDaMarcacao;
-  /** Troca entre os sinais escondidos (o do SEMPER) e os sinais à vista, apagados. */
-  aoTrocarModoDaMarcacao: () => void;
 }
 
-export function BarraDeFormatacao({ editor, modoDaMarcacao, aoTrocarModoDaMarcacao }: Props) {
+export function BarraDeFormatacao({ editor }: Props) {
   /** O botão do Link: tira o link se já houver um, senão pede o endereço. */
   function apertarLink() {
     if (!editor) return;
@@ -77,16 +73,6 @@ export function BarraDeFormatacao({ editor, modoDaMarcacao, aoTrocarModoDaMarcac
           </button>
         ))}
       </div>
-
-      <button
-        type="button"
-        className="barra-modo"
-        aria-pressed={modoDaMarcacao === 'suave'}
-        onClick={aoTrocarModoDaMarcacao}
-        title="Mostrar os sinais do Markdown, apagados; com o cursor na beirada da linha, dá para apagar e escrever em cima deles"
-      >
-        {modoDaMarcacao === 'suave' ? 'Marcação à vista' : 'Mostrar marcação'}
-      </button>
     </div>
   );
 }

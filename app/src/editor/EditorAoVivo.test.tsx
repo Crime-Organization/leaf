@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
-import { EditorAoVivo } from './EditorAoVivo';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { EditorAoVivo, type ApiDoEditor } from './EditorAoVivo';
 
 afterEach(cleanup);
 
@@ -50,45 +50,95 @@ describe('EditorAoVivo', () => {
     expect(container.querySelector('.cm-content')?.textContent).toContain('só palavras comuns aqui');
   });
 
-  describe('no modo suave (os sinais à vista)', () => {
-    it('dado um título, então o "#" fica apagado na linha, e a linha continua sendo título', () => {
-      const { container } = render(<EditorAoVivo texto={'# Olá'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
+  describe('a margem à esquerda', () => {
+    /** Monta o editor com um texto e devolve a api, para o teste mandar o cursor. */
+    function montar(texto: string) {
+      let api: ApiDoEditor | null = null;
+      let ultimo = texto;
+      const resultado = render(
+        <EditorAoVivo
+          texto={texto}
+          aoMudar={novo => {
+            ultimo = novo;
+          }}
+          aoPronto={pronta => {
+            api = pronta;
+          }}
+        />
+      );
+      return {
+        ...resultado,
+        api: () => api as unknown as ApiDoEditor,
+        textoAtual: () => ultimo,
+        conteudo: () => resultado.container.querySelector('.cm-content') as HTMLElement
+      };
+    }
 
-      expect(container.querySelector('.ao-vivo-linha-titulo-1')).not.toBeNull();
-      expect(container.querySelector('.ao-vivo-suave')).not.toBeNull();
-      // O sinal continua sendo texto de verdade: é o que deixa apagar e escrever em cima dele.
-      expect(container.querySelector('.ao-vivo-linha-titulo-1')?.textContent).toBe('# Olá');
-    });
+    it('dado o cursor no meio de um título, então o sinal fica escondido', () => {
+      const { container, api } = montar('# Olá');
+      act(() => api().irPara(4));
 
-    it('dado um trecho em negrito, então os asteriscos aparecem apagados em volta do texto', () => {
-      const { container } = render(<EditorAoVivo texto={'um **forte** texto'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
-
-      expect(container.querySelector('.ao-vivo-negrito')).not.toBeNull();
-      expect(container.querySelector('.cm-content')?.textContent).toBe('um **forte** texto');
-    });
-
-    it('dado um item de lista, então o "-" aparece no lugar da bolinha', () => {
-      const { container } = render(<EditorAoVivo texto={'- um item'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
-
-      expect(container.querySelector('.ao-vivo-marcador')).toBeNull();
-      expect(container.querySelector('.cm-content')?.textContent).toContain('- um item');
-    });
-
-    it('dado um item de tarefa, então os colchetes aparecem no lugar da caixinha', () => {
-      const { container } = render(<EditorAoVivo texto={'- [x] pronta'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
-
-      expect(container.querySelector('.ao-vivo-caixinha')).toBeNull();
-      expect(container.querySelector('.cm-content')?.textContent).toContain('[x]');
-    });
-
-    it('dado o modo escondido de novo, então os sinais voltam a sumir', () => {
-      const { container, rerender } = render(<EditorAoVivo texto={'# Olá'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
-      expect(container.querySelector('.ao-vivo-suave')).not.toBeNull();
-
-      rerender(<EditorAoVivo texto={'# Olá'} aoMudar={semMudanca} modoDaMarcacao="escondida" />);
-
-      expect(container.querySelector('.ao-vivo-suave')).toBeNull();
+      expect(container.querySelector('.ao-vivo-na-margem')).toBeNull();
       expect(container.querySelector('.ao-vivo-linha-titulo-1')?.textContent).toBe('Olá');
+    });
+
+    it('dado o cursor na beirada esquerda de um título, então o "#" aparece na margem', () => {
+      const { container, api } = montar('# Olá');
+      act(() => api().irPara(0));
+
+      const margem = container.querySelector('.ao-vivo-na-margem');
+      expect(margem).not.toBeNull();
+      expect(margem?.textContent).toBe('# ');
+    });
+
+    it('dado o cursor na beirada esquerda de uma lista, então o "-" aparece na margem', () => {
+      const { container, api } = montar('- um item');
+      act(() => api().irPara(0));
+
+      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('- ');
+    });
+
+    it('dado o cursor na beirada esquerda de uma tarefa, então os colchetes aparecem na margem', () => {
+      const { container, api } = montar('- [ ] uma tarefa');
+      act(() => api().irPara(0));
+
+      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('- [ ] ');
+    });
+
+    it('dado o cursor na beirada esquerda de uma citação, então o ">" aparece na margem', () => {
+      const { container, api } = montar('> citado');
+      act(() => api().irPara(0));
+
+      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('> ');
+    });
+
+    it('dado o cursor dentro do sinal revelado, então ele continua na margem', () => {
+      const { container, api } = montar('# Olá');
+      act(() => api().irPara(1));
+
+      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('# ');
+    });
+
+    it('dado o sinal na margem, quando o cursor sai para o texto, então ele volta a ficar escondido', () => {
+      const { container, api } = montar('# Olá');
+      act(() => api().irPara(0));
+      expect(container.querySelector('.ao-vivo-na-margem')).not.toBeNull();
+
+      act(() => api().irPara(5));
+
+      expect(container.querySelector('.ao-vivo-na-margem')).toBeNull();
+    });
+
+    it('dado o cursor na beirada de um título, quando aperto Backspace, então o "#" sai e o texto não junta com a linha de cima', () => {
+      const { api, conteudo, textoAtual } = montar('acima\n# Olá');
+
+      // O cursor vai para o começo da segunda linha.
+      act(() => api().irPara(6));
+      expect(textoAtual()).toBe('acima\n# Olá');
+
+      fireEvent.keyDown(conteudo(), { key: 'Backspace' });
+
+      expect(textoAtual()).toBe('acima\n Olá');
     });
   });
 });
