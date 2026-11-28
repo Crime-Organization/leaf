@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port 8095 --strictPort",
+    "dev": "vite --port 8100 --strictPort",
     "build": "npm run tipos && vite build",
-    "preview": "vite preview --port 8096",
+    "preview": "vite preview --port 8101",
     "tipos": "tsc --noEmit",
     "testar": "vitest run",
     "testar-telas": "vitest run",

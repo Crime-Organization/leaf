@@ -28,7 +28,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 ```
 cd app
 npm install
-npm run dev        # abre em http://localhost:8095
+npm run dev        # abre em http://localhost:8100
 ```
 
 Outros comandos:
