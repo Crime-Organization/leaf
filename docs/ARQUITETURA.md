@@ -127,7 +127,21 @@ Decisão: guardar localmente **apenas as anotações que a pessoa abriu**, cifra
 
 ### D7. Pasta local e SEMPER são o mesmo formato
 
-O arquivo `.md` do Leaf tem o mesmo frontmatter do export do SEMPER (D2 em diante). Assim:
+O arquivo `.md` do Leaf tem o mesmo frontmatter do export do SEMPER (`anotacaoEmMarkdown.ts`): `codigo`, `criada`, `atualizada`, `responsavel`, `pasta`, `etiquetas`, `ligada_a`. Nada de formato próprio. Assim:
+
+- o que o Leaf grava pode ser importado no SEMPER;
+- o que o SEMPER exporta pode ser aberto no Leaf;
+- e, no futuro, "pasta local" e "anotações do SEMPER" podem ser a mesma árvore de arquivos, com a pasta sendo a fonte da verdade.
+
+### D8. Identidade visual: a do SEMPER, não uma invenção
+
+Decisão do dono: **manter as opções do SEMPER**. O Leaf usa as mesmas variáveis e as mesmas regras de estilo dele:
+
+- as variáveis de `app/src/estilo.css` (`--accent: #377D22`, `--ink`, `--text`, `--muted`, `--line`, `--soft`, `--bg`…), com o mesmo bloco de tema escuro (`prefers-color-scheme` e `data-tema`);
+- a fonte **Lato**, servida pelo próprio aplicativo (`@fontsource/lato`, como no SEMPER — nada é buscado no Google, e funciona offline);
+- o bloco `.editor-ao-vivo` e as classes `.ao-vivo-*` copiados sem mudança, com as mesmas medidas: `--texto-nota` (16px), `--passo-da-nota` (1.65), `--texto-nota-titulo-1/2/3`, `--recuo-da-lista`, `--tamanho-da-caixinha`, `--texto-tabela`.
+
+O Leaf acrescenta só a **casca** que o SEMPER não tem (barra do topo com a marca, pé com a contagem e o selo) e a coluna de leitura centralizada — porque lá a anotação abre dentro de uma janela, não numa janela própria.
 
 - o que o Leaf grava pode ser importado no SEMPER;
 - o que o SEMPER exporta pode ser aberto no Leaf;
@@ -163,7 +177,8 @@ O Leaf **não** copia `PaginaModulo`, Kanban, permissões nem o painel de cartã
 
 ## 6. O que ainda não está decidido
 
-- Nome e identidade visual do Leaf (o SEMPER é verde e Lato; o Leaf pode seguir ou ter marca própria).
 - Se o Leaf edita metadados do SEMPER (responsável, etiquetas, itens ligados) ou só o texto.
 - O que acontece quando a pessoa abre a mesma anotação no navegador e no Leaf ao mesmo tempo (a proposta de D5 cobre o caso, mas falta a tela de escolha).
 - Importar do Obsidian: a pasta existente vira pasta local do Leaf? **(a confirmar com o dono)**
+
+Identidade visual e formato de arquivo **já estão decididos** (D8 e D7): os do SEMPER.

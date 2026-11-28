@@ -1,55 +1,147 @@
 /* ============================================================================
-   Leaf — folha de estilo única, sem pré-processador e sem dependências.
+   Leaf — folha de estilo única.
+
+   A identidade é a do SEMPER, não uma invenção deste projeto: as variáveis e as
+   regras do editor ao vivo foram copiadas de Crime-Organization/semper
+   (app/src/estilo.css e DESIGN.md). O verde #377D22, a Lato e os cinzas quentes
+   são os mesmos; o Leaf só acrescenta a casca (barra do topo e pé), que o
+   SEMPER não tem porque lá a anotação abre dentro de uma janela.
+
    Nada de cor, tamanho ou fonte soltos: tudo vem das variáveis abaixo.
    ========================================================================== */
 
+/* ---------------------------------------------------- tokens do SEMPER ---- */
 :root {
   color-scheme: light;
 
-  --papel: #faf8f4;
-  --papel-alto: #fffefb;
-  --tinta: #1b1a18;
-  --tinta-fraca: #5c574e;
-  --tinta-apagada: #8d867a;
-  --linha: #e6e0d5;
-  --linha-forte: #d3cabc;
-  --realce: #0f766e;
-  --realce-forte: #0a5c56;
-  --realce-fundo: #dcece9;
-  --codigo-fundo: #f0ece4;
-  --selecao: rgba(15, 118, 110, 0.16);
+  --superficie: #ffffff; /* fundo de cartões, campos, listas e painéis */
+  --soft2: #f1f1ed;
+  --sel: #1a1916; /* aba ativa, selo e botão escuros */
+  --sel-txt: #ffffff;
+  --dark-borda: #1a1916;
+  --erro-forte: #b42318;
+  --erro-borda: #f3c1bc;
 
-  --fonte-texto: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --fonte-leitura: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --fonte-codigo: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  --accent: #377d22;
+  --accent-hover: #2f6b1d;
+  --accent-bright: #5fae3e;
+  --accent-ink: #2b6119;
+  --accent-deep: #1f4712;
+  --accent-tint: #eef5ea;
+  --on-accent: #ffffff;
 
-  --altura-topo: 52px;
+  --dark: #1a1916;
+  --card: #2c2a26;
+  --ink: #1a1916;
+  --text: #3d3b36;
+  --text2: #57554f;
+  --muted: #6b6a63;
+  --faint: #8a8981;
+  --gray: #a8a79f;
+  --line: #ebebe6;
+  --line2: #dcdcd4;
+  --soft: #f5f5f2;
+  --bg: #fbfbf9;
+  --white: #ffffff;
+  --ok: #2e7d4f;
+  --erro: #b42318;
+
+  --font: 'Lato', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-codigo: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Os títulos da nota, medidos a partir da letra da nota, como no Obsidian */
+  --texto-nota-titulo-1: 1.6em;
+  --texto-nota-titulo-2: 1.35em;
+  --texto-nota-titulo-3: 1.15em;
+  /* A caixinha da lista de tarefas */
+  --tamanho-da-caixinha: 16px;
+  /* As tabelas dentro do texto: um ponto abaixo do texto, para caber mais colunas */
+  --texto-tabela: 14px;
+  /* A letra da nota e o passo de linha do corpo de leitura do DESIGN.md (16/1.65) */
+  --texto-nota: 16px;
+  --passo-da-nota: 1.65;
+  /* O texto corrido das telas e a letra miúda das dicas */
+  --texto-corrido: 15px;
+  --texto-miudo: 12px;
+  /* A altura mínima da caixa de escrever */
+  --altura-do-texto: 260px;
+  /* O recuo das listas (a bolinha e a caixinha entram nele) */
+  --recuo-da-lista: 1.5em;
+  /* O alvo do dedo, o desenho dos botões da barra de formatação */
+  --alvo-de-toque: 44px;
+  --botao-mini: 32px;
+  --botao-da-formatacao: var(--botao-mini);
+  --vao-do-titulo-a-descricao: 14px;
+
+  /* Casca do Leaf: a coluna de leitura e as alturas da moldura */
+  --largura-da-coluna: 46rem;
+  --altura-topo: 56px;
   --altura-pe: 30px;
-  --largura-texto: 44rem;
 }
 
+/* O tema escuro, iguaizinho ao do SEMPER: segue o aparelho, ou o data-tema do <html>. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema='claro']) {
     color-scheme: dark;
-
-    --papel: #17181a;
-    --papel-alto: #1d1f21;
-    --tinta: #eceae4;
-    --tinta-fraca: #a8a49c;
-    --tinta-apagada: #78746d;
-    --linha: #2c3033;
-    --linha-forte: #3a3f43;
-    --realce: #4fc3b5;
-    --realce-forte: #7fd8cd;
-    --realce-fundo: #223634;
-    --codigo-fundo: #262a2d;
-    --selecao: rgba(79, 195, 181, 0.22);
+    --superficie: #22211d;
+    --soft2: #181715;
+    --sel: #eceae3;
+    --sel-txt: #1a1916;
+    --dark-borda: #34322d;
+    --erro-forte: #c2412d;
+    --erro-borda: #6e2a22;
+    --accent-bright: #6cbf47;
+    --accent-ink: #8bd06a;
+    --accent-deep: #a9de8f;
+    --accent-tint: #1d2a17;
+    --dark: #262420;
+    --card: #2c2a26;
+    --ink: #f1efe9;
+    --text: #d8d6ce;
+    --text2: #c2c0b7;
+    --muted: #a6a49b;
+    --faint: #8a887f;
+    --line: #2d2b27;
+    --line2: #3a3833;
+    --soft: #1a1916;
+    --bg: #131210;
+    --white: #22211d;
+    --ok: #3fa06a;
+    --erro: #f28b78;
   }
 }
 
-*,
-*::before,
-*::after {
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --superficie: #22211d;
+  --soft2: #181715;
+  --sel: #eceae3;
+  --sel-txt: #1a1916;
+  --dark-borda: #34322d;
+  --erro-forte: #c2412d;
+  --erro-borda: #6e2a22;
+  --accent-bright: #6cbf47;
+  --accent-ink: #8bd06a;
+  --accent-deep: #a9de8f;
+  --accent-tint: #1d2a17;
+  --dark: #262420;
+  --card: #2c2a26;
+  --ink: #f1efe9;
+  --text: #d8d6ce;
+  --text2: #c2c0b7;
+  --muted: #a6a49b;
+  --faint: #8a887f;
+  --line: #2d2b27;
+  --line2: #3a3833;
+  --soft: #1a1916;
+  --bg: #131210;
+  --white: #22211d;
+  --ok: #3fa06a;
+  --erro: #f28b78;
+}
+
+/* ------------------------------------------------------------ base -------- */
+* {
   box-sizing: border-box;
 }
 
@@ -61,21 +153,156 @@ body,
 
 body {
   margin: 0;
-  background: var(--papel);
-  color: var(--tinta);
-  font-family: var(--fonte-texto);
-  font-size: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--texto-corrido);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 :focus-visible {
-  outline: 2px solid var(--realce);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* ---------------------------------------------------------------- estrutura */
+/* ============================================================================
+   O EDITOR AO VIVO — regras do SEMPER, sem mudança
+   (app/src/estilo.css: o bloco ".editor-ao-vivo" e as classes "ao-vivo-*")
+   ========================================================================== */
+.editor-ao-vivo .cm-editor {
+  font: inherit;
+  font-size: var(--texto-nota);
+  line-height: var(--passo-da-nota);
+  color: var(--ink);
+  background: none;
+}
+.editor-ao-vivo .cm-editor.cm-focused,
+.editor-ao-vivo .cm-editor .cm-content:focus-visible {
+  outline: 0;
+}
+.editor-ao-vivo .cm-editor .cm-scroller {
+  font-family: inherit;
+  line-height: inherit;
+  overflow: visible;
+}
+.editor-ao-vivo .cm-editor .cm-content {
+  min-height: var(--altura-do-texto);
+  padding: 0;
+  caret-color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.editor-ao-vivo .cm-editor .cm-line {
+  padding: 0;
+}
+.editor-ao-vivo .cm-editor .cm-placeholder {
+  color: var(--faint);
+}
+
+.ao-vivo-negrito {
+  font-weight: 800;
+  color: var(--ink);
+}
+.ao-vivo-italico {
+  font-style: italic;
+}
+.ao-vivo-tachado {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.ao-vivo-link {
+  color: var(--accent-ink);
+  font-weight: 700;
+  border-bottom: 1px solid currentColor;
+}
+.ao-vivo-codigo {
+  font-family: var(--font-codigo);
+  font-size: 0.88em;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.editor-ao-vivo .cm-editor :is(.ao-vivo-linha-titulo-1, .ao-vivo-linha-titulo-2, .ao-vivo-linha-titulo-3) {
+  padding-top: 0.5em;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.ao-vivo-linha-titulo-1 {
+  font-size: var(--texto-nota-titulo-1);
+}
+.ao-vivo-linha-titulo-2 {
+  font-size: var(--texto-nota-titulo-2);
+}
+.ao-vivo-linha-titulo-3 {
+  font-size: var(--texto-nota-titulo-3);
+}
+
+.editor-ao-vivo .cm-editor :is(.ao-vivo-linha-lista, .ao-vivo-linha-tarefa) {
+  padding-left: var(--recuo-da-lista);
+  text-indent: calc(-1 * var(--recuo-da-lista));
+}
+.ao-vivo-marcador {
+  display: inline-block;
+  width: var(--recuo-da-lista);
+  text-indent: 0;
+}
+.ao-vivo-marcador::before {
+  content: '•';
+  color: var(--muted);
+}
+.ao-vivo-caixinha {
+  font: inherit;
+  width: var(--tamanho-da-caixinha);
+  height: var(--tamanho-da-caixinha);
+  margin: 0 calc(var(--recuo-da-lista) - var(--tamanho-da-caixinha)) 0 0;
+  vertical-align: -0.15em;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.ao-vivo-linha-marcada {
+  color: var(--muted);
+}
+.editor-ao-vivo .cm-editor .ao-vivo-linha-citacao {
+  padding-left: 14px;
+  border-left: 2px solid var(--line2);
+  color: var(--text2);
+}
+.editor-ao-vivo .cm-editor :is(.ao-vivo-linha-cerca, .ao-vivo-linha-codigo) {
+  padding: 0 14px;
+  font-family: var(--font-codigo);
+  font-size: 0.88em;
+  background: var(--soft);
+}
+.ao-vivo-linha-cerca {
+  color: var(--faint);
+}
+.ao-vivo-linha-tabela {
+  font-family: var(--font-codigo);
+  font-size: var(--texto-tabela);
+}
+.ao-vivo-divisoria-linha {
+  display: inline-block;
+  width: 100%;
+  vertical-align: middle;
+  border-top: 1px solid var(--line2);
+}
+
+/* ============================================================================
+   A CASCA DO LEAF — o que o SEMPER não tem, porque lá a anotação abre numa janela
+   ========================================================================== */
 .app {
   display: grid;
   grid-template-rows: var(--altura-topo) minmax(0, 1fr) var(--altura-pe);
@@ -87,8 +314,8 @@ body {
   align-items: center;
   gap: 14px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--linha);
-  background: var(--papel);
+  border-bottom: 1px solid var(--line);
+  background: var(--superficie);
   min-width: 0;
 }
 
@@ -106,11 +333,10 @@ body {
   width: 26px;
   height: 26px;
   border-radius: 7px;
-  background: linear-gradient(150deg, var(--realce), var(--realce-forte));
-  color: #fff;
-  font-family: var(--fonte-leitura);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 900;
 }
 
 .marca-desenho i {
@@ -123,30 +349,30 @@ body {
 }
 
 .marca-nome {
-  font-weight: 650;
-  font-size: 14px;
+  font-weight: 900;
+  font-size: 15px;
   letter-spacing: -0.01em;
 }
 
 .documento-nome {
-  font-size: 13px;
-  color: var(--tinta-fraca);
+  font-size: var(--texto-miudo);
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
   padding-left: 14px;
-  border-left: 1px solid var(--linha);
+  border-left: 1px solid var(--line);
 }
 
 .selo {
   margin-left: auto;
   padding: 3px 9px;
   border-radius: 20px;
-  background: var(--realce-fundo);
-  color: var(--realce-forte);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   flex: none;
 }
@@ -155,7 +381,7 @@ body {
   display: flex;
   min-height: 0;
   min-width: 0;
-  background: var(--papel-alto);
+  background: var(--bg);
 }
 
 .pe {
@@ -163,10 +389,10 @@ body {
   align-items: center;
   gap: 16px;
   padding: 0 16px;
-  border-top: 1px solid var(--linha);
-  background: var(--papel);
+  border-top: 1px solid var(--line);
+  background: var(--superficie);
   font-size: 11.5px;
-  color: var(--tinta-apagada);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   white-space: nowrap;
@@ -174,12 +400,14 @@ body {
 
 .pe-recado {
   margin-left: auto;
-  color: var(--tinta-apagada);
+  color: var(--faint);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ------------------------------------------------------------------ editor */
+/* A coluna de leitura do Leaf: o editor ocupa a janela inteira, então o texto
+   fica centrado numa coluna, como uma folha. A letra e o passo continuam os do
+   SEMPER (--texto-nota / --passo-da-nota). */
 .editor-ao-vivo {
   display: flex;
   flex: 1;
@@ -190,194 +418,31 @@ body {
 .editor-ao-vivo .cm-editor {
   flex: 1;
   min-width: 0;
-  background: transparent;
-  color: var(--tinta);
-  font-family: var(--fonte-leitura);
-  font-size: 17px;
-  line-height: 1.72;
-  caret-color: var(--realce);
 }
 
-.editor-ao-vivo .cm-editor.cm-focused {
-  outline: none;
-}
-
-.editor-ao-vivo .cm-scroller {
+.editor-ao-vivo .cm-editor .cm-scroller {
   overflow-y: auto;
-  padding: 30px 0 45vh;
-  font-family: inherit;
+  padding: 28px 0 45vh;
   scrollbar-width: thin;
 }
 
-.editor-ao-vivo .cm-content {
-  max-width: var(--largura-texto);
+.editor-ao-vivo .cm-editor .cm-content {
+  max-width: var(--largura-da-coluna);
   margin: 0 auto;
   padding: 0 32px;
-  caret-color: var(--realce);
 }
 
-.editor-ao-vivo .cm-line {
-  padding: 0;
-}
-
-.editor-ao-vivo .cm-selectionBackground,
-.editor-ao-vivo .cm-content ::selection {
-  background: var(--selecao) !important;
+.editor-ao-vivo .cm-selectionBackground {
+  background: var(--accent-tint) !important;
 }
 
 .editor-ao-vivo .cm-cursor {
-  border-left: 2px solid var(--realce);
-}
-
-/* ------------------------------------------------- linhas (o tipo de cada uma) */
-.ao-vivo-linha-texto {
-  margin: 0 0 0.65em;
-}
-
-.ao-vivo-linha-titulo-1 {
-  font-family: var(--fonte-texto);
-  font-size: 1.85em;
-  font-weight: 700;
-  letter-spacing: -0.024em;
-  line-height: 1.22;
-  padding-top: 0.5em;
-  padding-bottom: 0.12em;
-}
-
-.ao-vivo-linha-titulo-2 {
-  font-family: var(--fonte-texto);
-  font-size: 1.4em;
-  font-weight: 680;
-  letter-spacing: -0.018em;
-  line-height: 1.28;
-  padding-top: 0.55em;
-  padding-bottom: 0.1em;
-}
-
-.ao-vivo-linha-titulo-3 {
-  font-family: var(--fonte-texto);
-  font-size: 1.16em;
-  font-weight: 660;
-  letter-spacing: -0.012em;
-  padding-top: 0.35em;
-}
-
-.ao-vivo-linha-lista,
-.ao-vivo-linha-tarefa,
-.ao-vivo-linha-numerada {
-  padding-left: 0.25em;
-}
-
-.ao-vivo-linha-marcada {
-  color: var(--tinta-apagada);
-}
-
-.ao-vivo-linha-citacao {
-  border-left: 3px solid var(--realce);
-  padding-left: 1em;
-  color: var(--tinta-fraca);
-  font-style: italic;
-  margin: 0.35em 0;
-}
-
-.ao-vivo-linha-cerca {
-  font-family: var(--fonte-codigo);
-  font-size: 0.84em;
-  color: var(--tinta-apagada);
-  background: var(--codigo-fundo);
-  border-radius: 6px 6px 0 0;
-}
-
-.ao-vivo-linha-codigo {
-  font-family: var(--fonte-codigo);
-  font-size: 0.84em;
-  background: var(--codigo-fundo);
-  line-height: 1.6;
-}
-
-.ao-vivo-linha-tabela {
-  font-family: var(--fonte-codigo);
-  font-size: 0.86em;
-  color: var(--tinta-fraca);
-}
-
-.ao-vivo-linha-divisoria {
-  line-height: 0.2;
-  padding: 0.7em 0;
-}
-
-/* ------------------------------------------------------- trechos com destaque */
-.ao-vivo-negrito {
-  font-weight: 700;
-}
-
-.ao-vivo-italico {
-  font-style: italic;
-}
-
-.ao-vivo-tachado {
-  text-decoration: line-through;
-  color: var(--tinta-apagada);
-}
-
-.ao-vivo-codigo {
-  font-family: var(--fonte-codigo);
-  font-size: 0.88em;
-  background: var(--codigo-fundo);
-  border-radius: 4px;
-  padding: 0.1em 0.3em;
-}
-
-.ao-vivo-link {
-  color: var(--realce-forte);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-/* ------------------------------------------------------------- desenhos */
-.ao-vivo-marcador {
-  display: inline-block;
-  width: 0.36em;
-  height: 0.36em;
-  margin-right: 0.55em;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.5;
-  vertical-align: middle;
-}
-
-.ao-vivo-caixinha {
-  width: 0.95em;
-  height: 0.95em;
-  margin: 0 0.5em 0 0;
-  vertical-align: middle;
-  accent-color: var(--realce);
-  cursor: pointer;
-}
-
-.ao-vivo-divisoria-linha {
-  display: inline-block;
-  width: 100%;
-  height: 1px;
-  background: var(--linha-forte);
-  vertical-align: middle;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+  border-left: 2px solid var(--accent);
 }
 
 @media (max-width: 720px) {
-  .editor-ao-vivo .cm-content {
+  .editor-ao-vivo .cm-editor .cm-content {
     padding: 0 18px;
-  }
-  .editor-ao-vivo .cm-editor {
-    font-size: 16px;
   }
   .documento-nome {
     display: none;
@@ -385,5 +450,12 @@ body {
   .pe span:nth-child(2),
   .pe-recado {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
