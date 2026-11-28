@@ -1,0 +1,75 @@
+// Os desenhos dos botões da barra de formatação. Traço único, na cor do texto, no tamanho do SEMPER (15px).
+import type { ReactNode } from 'react';
+import type { NomeDoIcone } from './formatar';
+
+/** O tamanho dos ícones da barra, o mesmo do SEMPER. */
+const TAMANHO = 15;
+
+const DESENHOS: Record<NomeDoIcone, ReactNode> = {
+  // Cabeçalho: um "H" de título.
+  texto: <path d="M4 3v10M12 3v10M4 8h8" />,
+  // Lista com marcadores.
+  lista: (
+    <>
+      <circle cx="3.2" cy="4" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.2" cy="8" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.2" cy="12" r="1" fill="currentColor" stroke="none" />
+      <path d="M6.5 4h7M6.5 8h7M6.5 12h7" />
+    </>
+  ),
+  // Lista numerada.
+  numerada: (
+    <>
+      <path d="M6.5 4h7M6.5 8h7M6.5 12h7" />
+      <text x="1.4" y="5.6" fontSize="5" fill="currentColor" stroke="none">
+        1
+      </text>
+      <text x="1.4" y="9.6" fontSize="5" fill="currentColor" stroke="none">
+        2
+      </text>
+      <text x="1.4" y="13.6" fontSize="5" fill="currentColor" stroke="none">
+        3
+      </text>
+    </>
+  ),
+  // Lista de tarefas: a caixinha marcada.
+  caixinha: (
+    <>
+      <rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2.6" />
+      <path d="M5 8.2l2 2 4-4.5" />
+    </>
+  ),
+  // Citação.
+  citacao: (
+    <path d="M6 4.6C4.2 5.6 3.2 7 3.2 8.8c0 1.3.8 2.2 1.9 2.2 1 0 1.8-.8 1.8-1.8s-.7-1.7-1.6-1.7h-.3c.2-.9.9-1.6 1.8-2.1zM12.4 4.6c-1.8 1-2.8 2.4-2.8 4.2 0 1.3.8 2.2 1.9 2.2 1 0 1.8-.8 1.8-1.8s-.7-1.7-1.6-1.7h-.3c.2-.9.9-1.6 1.8-2.1z" />
+  ),
+  // Código.
+  codigo: <path d="M6 5L3 8l3 3M10 5l3 3-3 3" />,
+  // Link.
+  vinculo: (
+    <>
+      <path d="M6.6 9.4l2.8-2.8" />
+      <path d="M7.2 4.9l1.3-1.3a2.5 2.5 0 013.6 3.6l-1.3 1.3" />
+      <path d="M8.8 11.1l-1.3 1.3a2.5 2.5 0 01-3.6-3.6l1.3-1.3" />
+    </>
+  )
+};
+
+export function Icone({ nome }: { nome: NomeDoIcone }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={TAMANHO}
+      height={TAMANHO}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {DESENHOS[nome]}
+    </svg>
+  );
+}

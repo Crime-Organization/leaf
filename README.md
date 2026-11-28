@@ -20,6 +20,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 ### O que já funciona
 
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
+- **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e os atalhos **Ctrl+B** e **Ctrl+I**. Sem nada selecionado, a marca entra e o cursor fica no meio, pronto para escrever.
 - O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os 287 testes dessas regras rodam aqui, iguais aos de lá.
 - Contagem de palavras, caracteres e tempo de leitura no pé.
 

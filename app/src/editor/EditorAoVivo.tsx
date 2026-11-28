@@ -11,7 +11,7 @@ import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
 import { linhasAoVivo, marcacoesAoVivo, tomaOLugar, type LinhaAoVivo, type Marcacao, type MarcacaoDo, type TipoDaMarcacao, type Troca } from '../regras/aoVivo';
-import type { Marca } from '../regras/formatacao';
+import { alternarMarca, type Escolha, type Marca } from '../regras/formatacao';
 
 /** O prefixo das classes dos trechos e dos desenhos (as cores e os tamanhos ficam em estilo.css). */
 const CLASSE = 'ao-vivo-';
@@ -131,20 +131,53 @@ const aoVivo = StateField.define<AoVivo>({
   ]
 });
 
+/** O atalho que o SEMPER usa para o negrito e o itálico (a tabela ATALHOS do TextoFormatado). */
+const ATALHOS_DA_BARRA = [
+  { key: 'Mod-b', marca: 'negrito' as const },
+  { key: 'Mod-i', marca: 'italico' as const }
+];
+
+/** O que a barra de formatação precisa do editor: o texto e o trecho escolhidos, e o jeito de aplicar uma regra. */
+export interface ApiDoEditor {
+  /** O texto inteiro e o trecho escolhido, agora. */
+  escolha: () => Escolha | null;
+  /** Aplica uma regra de `regras/formatacao.ts` ao trecho escolhido, e deixa o trecho novo escolhido. */
+  aplicar: (regra: (escolha: Escolha) => Escolha) => void;
+  /** Devolve o foco para onde a pessoa escreve. */
+  focar: () => void;
+}
+
+/** Aplica a regra no editor: a regra devolve o texto novo, e o editor troca o texto e a escolha de uma vez. */
+function aplicarNoEditor(view: EditorView, regra: (escolha: Escolha) => Escolha) {
+  const texto = view.state.doc.toString();
+  const { from, to } = view.state.selection.main;
+  const resultado = regra({ texto, inicio: from, fim: to });
+  if (resultado.texto === texto) return;
+  view.dispatch({
+    changes: { from: 0, to: texto.length, insert: resultado.texto },
+    selection: { anchor: resultado.inicio, head: resultado.fim },
+    userEvent: 'input.formatar'
+  });
+}
+
 interface Props {
   /** O texto do documento. Mudar por fora troca o conteúdo do editor. */
   texto: string;
   /** Chamado a cada tecla, com o texto inteiro já alterado. */
   aoMudar: (texto: string) => void;
+  /** Recebe o que a barra de formatação precisa, assim que o editor existe. */
+  aoPronto?: (api: ApiDoEditor) => void;
   /** Falso enquanto o documento não está pronto para ser editado. */
   habilitado?: boolean;
 }
 
-export function EditorAoVivo({ texto, aoMudar, habilitado = true }: Props) {
+export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Props) {
   const alvo = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const mudar = useRef(aoMudar);
   mudar.current = aoMudar;
+  const pronto = useRef(aoPronto);
+  pronto.current = aoPronto;
 
   useEffect(() => {
     const pai = alvo.current;
@@ -152,7 +185,17 @@ export function EditorAoVivo({ texto, aoMudar, habilitado = true }: Props) {
 
     const extensoes: Extension[] = [
       history(),
-      keymap.of([...defaultKeymap, ...historyKeymap]),
+      keymap.of([
+        ...ATALHOS_DA_BARRA.map(({ key, marca }) => ({
+          key,
+          run: (view: EditorView) => {
+            aplicarNoEditor(view, escolha => alternarMarca(escolha, marca));
+            return true;
+          }
+        })),
+        ...defaultKeymap,
+        ...historyKeymap
+      ]),
       EditorView.lineWrapping,
       aoVivo,
       EditorState.readOnly.of(false),
@@ -167,6 +210,20 @@ export function EditorAoVivo({ texto, aoMudar, habilitado = true }: Props) {
     });
     editor.current = view;
     view.focus();
+
+    pronto.current?.({
+      escolha: () => {
+        const atual = editor.current;
+        if (!atual) return null;
+        const { from, to } = atual.state.selection.main;
+        return { texto: atual.state.doc.toString(), inicio: from, fim: to };
+      },
+      aplicar: regra => {
+        const atual = editor.current;
+        if (atual) aplicarNoEditor(atual, regra);
+      },
+      focar: () => editor.current?.focus()
+    });
 
     return () => {
       view.destroy();

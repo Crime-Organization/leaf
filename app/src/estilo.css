@@ -76,6 +76,7 @@
   /* Casca do Leaf: a coluna de leitura e as alturas da moldura */
   --largura-da-coluna: 46rem;
   --altura-topo: 56px;
+  --altura-barra: 48px;
   --altura-pe: 30px;
 }
 
@@ -301,11 +302,69 @@ textarea {
 }
 
 /* ============================================================================
+   A BARRA DE FORMATAÇÃO — as classes do SEMPER (.caixa-formatada-*)
+   ========================================================================== */
+.barra {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--superficie);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.barra::-webkit-scrollbar {
+  display: none;
+}
+
+.caixa-formatada-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.caixa-formatada-botao {
+  --fundo-do-botao: var(--superficie);
+  --borda-do-botao: var(--line2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--botao-da-formatacao);
+  height: var(--botao-da-formatacao);
+  padding: 0;
+  border: 1px solid var(--borda-do-botao);
+  border-radius: 8px;
+  background: var(--fundo-do-botao);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease-out,
+    border-color 0.12s ease-out;
+}
+.caixa-formatada-botao:hover:not(:disabled) {
+  --fundo-do-botao: var(--soft);
+  background: var(--soft);
+}
+.caixa-formatada-botao:active {
+  transform: translateY(1px);
+}
+
+.barra-forte {
+  font-weight: 900;
+}
+.barra-italico {
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* ============================================================================
    A CASCA DO LEAF — o que o SEMPER não tem, porque lá a anotação abre numa janela
    ========================================================================== */
 .app {
   display: grid;
-  grid-template-rows: var(--altura-topo) minmax(0, 1fr) var(--altura-pe);
+  grid-template-rows: var(--altura-topo) var(--altura-barra) minmax(0, 1fr) var(--altura-pe);
   height: 100dvh;
 }
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { EditorAoVivo } from './editor/EditorAoVivo';
+import { BarraDeFormatacao } from './editor/BarraDeFormatacao';
+import { EditorAoVivo, type ApiDoEditor } from './editor/EditorAoVivo';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 
 /** Quantas palavras há no texto (espaços em branco separam palavras). */
@@ -16,6 +17,8 @@ export function minutosDeLeitura(palavras: number): number {
 
 export default function App() {
   const [texto, setTexto] = useState(TEXTO_DE_BOAS_VINDAS);
+  /** O editor, para a barra de formatação. */
+  const [api, setApi] = useState<ApiDoEditor | null>(null);
 
   const palavras = useMemo(() => contarPalavras(texto), [texto]);
   const minutos = useMemo(() => minutosDeLeitura(palavras), [palavras]);
@@ -33,8 +36,10 @@ export default function App() {
         <span className="selo">Rascunho local</span>
       </header>
 
+      <BarraDeFormatacao editor={api} />
+
       <main className="area">
-        <EditorAoVivo texto={texto} aoMudar={setTexto} />
+        <EditorAoVivo texto={texto} aoMudar={setTexto} aoPronto={setApi} />
       </main>
 
       <footer className="pe">
