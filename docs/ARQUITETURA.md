@@ -164,6 +164,28 @@ Diferenças em relação ao SEMPER, registradas de propósito:
 
 A regra compartilhada continua intacta: `regras/aoVivo.ts` diz o que é sinal, o que é destaque e o que é desenho; quem escolhe entre esconder e mostrar na margem é só a tela do Leaf.
 
+### D10. A diagramação: a mesma da janela da anotação do SEMPER
+
+Decisão do dono (28/11), a partir de uma captura da tela do SEMPER: o Leaf segue a mesma ordem.
+
+```
+marca do aplicativo
+
+Título grande, editável no próprio lugar
+
+B I H • 1. ☑ ❝ </> 🔗        ← barra de formatação, discreta, presa no alto ao rolar
+
+texto, com a faixa da margem à esquerda
+```
+
+Como no SEMPER (`app/src/estilo.css`, o bloco `.editor-de-texto`):
+
+- **quem rola é a área, não o editor** (`.cm-scroller { overflow: visible }`), então o título e a barra acompanham o texto e a barra gruda no alto;
+- os botões da barra **não têm moldura**: são ícones apagados (opacidade 0,55) que ficam nítidos com o mouse ou o foco;
+- o título é um campo sem moldura, grande (2,3 rem, peso 900), editável no lugar.
+
+O que **não** veio da janela da anotação do SEMPER, por ora: responsável, participantes, etiquetas, itens ligados, histórico, comentários e a linha "Anotação 37EE5B22 · criada em…". O pé do Leaf mostra a contagem de palavras e o aviso de que ainda não grava.
+
 - o que o Leaf grava pode ser importado no SEMPER;
 - o que o SEMPER exporta pode ser aberto no Leaf;
 - e, no futuro, "pasta local" e "anotações do SEMPER" podem ser a mesma árvore de arquivos, com a pasta sendo a fonte da verdade.

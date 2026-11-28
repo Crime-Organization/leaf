@@ -78,7 +78,6 @@
   /* A faixa à esquerda do texto onde o sinal da linha aparece. O texto é alinhado depois dela. */
   --largura-da-margem: 3.2rem;
   --altura-topo: 56px;
-  --altura-barra: 48px;
   --altura-pe: 30px;
 }
 
@@ -321,14 +320,19 @@ textarea {
 
 /* ============================================================================
    A BARRA DE FORMATAÇÃO — as classes do SEMPER (.caixa-formatada-*)
+   Como no SEMPER: a barra fica abaixo do título e acima do texto, e gruda no
+   alto da área enquanto o texto rola.
    ========================================================================== */
 .barra {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--superficie);
+  margin: 0 0 14px;
+  padding: 6px 0 8px;
+  background: var(--bg);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -342,9 +346,10 @@ textarea {
   gap: 6px;
 }
 
+/* Discreto, como no editor do SEMPER: sem moldura, apagado, e nítido com o mouse ou o foco. */
 .caixa-formatada-botao {
-  --fundo-do-botao: var(--superficie);
-  --borda-do-botao: var(--line2);
+  --fundo-do-botao: transparent;
+  --borda-do-botao: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -358,13 +363,20 @@ textarea {
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
+  opacity: 0.55;
   transition:
+    opacity 0.15s ease-out,
     background-color 0.12s ease-out,
     border-color 0.12s ease-out;
 }
+.barra:is(:hover, :focus-within) .caixa-formatada-botao {
+  opacity: 1;
+}
 .caixa-formatada-botao:hover:not(:disabled) {
   --fundo-do-botao: var(--soft);
+  --borda-do-botao: var(--line);
   background: var(--soft);
+  border-color: var(--line);
 }
 .caixa-formatada-botao:active {
   transform: translateY(1px);
@@ -378,14 +390,17 @@ textarea {
   font-weight: 700;
 }
 
-/* O botão que troca o jeito de mostrar os sinais (o do SEMPER ou o apagado). */
-
 /* ============================================================================
-   A CASCA DO LEAF — o que o SEMPER não tem, porque lá a anotação abre numa janela
+   A CASCA DO LEAF — a diagramação do SEMPER: título grande, a barra de
+   formatação logo abaixo e, depois, o texto.
+
+   O que não veio são as partes que o SEMPER tem na janela da anotação e que
+   aqui não fazem falta por ora: responsável, participantes, etiquetas, itens
+   ligados, histórico e comentários.
    ========================================================================== */
 .app {
   display: grid;
-  grid-template-rows: var(--altura-topo) var(--altura-barra) minmax(0, 1fr) var(--altura-pe);
+  grid-template-rows: var(--altura-topo) minmax(0, 1fr) var(--altura-pe);
   height: 100dvh;
 }
 
@@ -434,17 +449,6 @@ textarea {
   letter-spacing: -0.01em;
 }
 
-.documento-nome {
-  font-size: var(--texto-miudo);
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
-}
-
 .selo {
   margin-left: auto;
   padding: 3px 9px;
@@ -457,11 +461,41 @@ textarea {
   flex: none;
 }
 
+/* Quem rola é a área inteira, como no SEMPER: o título e a barra rolam junto com o texto, e a barra gruda no alto. */
 .area {
-  display: flex;
-  min-height: 0;
-  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg);
+  scrollbar-width: thin;
+}
+
+/* A coluna: o título, a barra e o texto alinhados no mesmo eixo, com a faixa da margem reservada à esquerda. */
+.coluna {
+  max-width: var(--largura-da-coluna);
+  margin: 0 auto;
+  padding: 26px 32px 45vh calc(32px + var(--largura-da-margem));
+}
+
+/* O título grande, como no SEMPER: sem moldura, e é o próprio lugar da edição. */
+.titulo {
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 2.3rem;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.titulo::placeholder {
+  color: var(--faint);
+}
+.titulo:focus {
+  outline: none;
 }
 
 .pe {
@@ -485,32 +519,20 @@ textarea {
   text-overflow: ellipsis;
 }
 
-/* A coluna de leitura do Leaf: o editor ocupa a janela inteira, então o texto
-   fica centrado numa coluna, como uma folha. A letra e o passo continuam os do
-   SEMPER (--texto-nota / --passo-da-nota). */
+/* Como no SEMPER: quem rola é a área, não o editor — assim o título e a barra acompanham o texto. */
 .editor-ao-vivo {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-}
-
-.editor-ao-vivo .cm-editor {
-  flex: 1;
   min-width: 0;
 }
 
 .editor-ao-vivo .cm-editor .cm-scroller {
-  overflow-y: auto;
-  padding: 28px 0 45vh;
-  scrollbar-width: thin;
+  overflow: visible;
+  padding: 0;
 }
 
 .editor-ao-vivo .cm-editor .cm-content {
-  max-width: var(--largura-da-coluna);
-  margin: 0 auto;
-  /* O texto começa depois da faixa da margem, e é nessa faixa que o sinal aparece. */
-  padding: 0 32px 0 calc(32px + var(--largura-da-margem));
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 
 .editor-ao-vivo .cm-selectionBackground {
@@ -525,21 +547,14 @@ textarea {
   :root {
     --largura-da-margem: 2.4rem;
   }
-  .editor-ao-vivo .cm-editor .cm-content {
-    padding: 0 18px 0 calc(18px + var(--largura-da-margem));
+  .coluna {
+    padding: 18px 18px 40vh calc(18px + var(--largura-da-margem));
   }
-  .documento-nome {
-    display: none;
+  .titulo {
+    font-size: 1.6rem;
   }
   .pe span:nth-child(2),
   .pe-recado {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
   }
 }

@@ -16,6 +16,7 @@ export function minutosDeLeitura(palavras: number): number {
 }
 
 export default function App() {
+  const [titulo, setTitulo] = useState(TITULO_DE_BOAS_VINDAS);
   const [texto, setTexto] = useState(TEXTO_DE_BOAS_VINDAS);
   /** O editor, para a barra de formatação. */
   const [api, setApi] = useState<ApiDoEditor | null>(null);
@@ -32,18 +33,29 @@ export default function App() {
           </span>
           <span className="marca-nome">Leaf</span>
         </div>
-        <span className="documento-nome">{TITULO_DE_BOAS_VINDAS}</span>
         <span className="selo">Rascunho local</span>
       </header>
 
-      <BarraDeFormatacao editor={api} />
-
+      {/* A diagramação do SEMPER: o título grande, a barra de formatação logo abaixo e, depois, o texto. */}
       <main className="area">
-        <EditorAoVivo texto={texto} aoMudar={setTexto} aoPronto={setApi} />
+        <div className="coluna">
+          <input
+            className="titulo"
+            value={titulo}
+            onChange={evento => setTitulo(evento.target.value)}
+            placeholder="Documento sem título"
+            aria-label="Título do documento"
+            maxLength={300}
+          />
+          <BarraDeFormatacao editor={api} />
+          <EditorAoVivo texto={texto} aoMudar={setTexto} aoPronto={setApi} />
+        </div>
       </main>
 
       <footer className="pe">
-        <span>{palavras} {palavras === 1 ? 'palavra' : 'palavras'}</span>
+        <span>
+          {palavras} {palavras === 1 ? 'palavra' : 'palavras'}
+        </span>
         <span>{texto.length} caracteres</span>
         <span>{minutos} min de leitura</span>
         <span className="pe-recado">Nada foi gravado ainda — abrir pasta é a próxima etapa</span>
