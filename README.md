@@ -50,6 +50,7 @@ Detalhes de cada etapa, e o porquê de cada decisão, em [docs/ARQUITETURA.md](d
 ## Documentos
 
 - [ARQUITETURA.md](docs/ARQUITETURA.md) — o que já existe no SEMPER, as decisões e o modelo de dados
+- [AGENTS.md](AGENTS.md) — como trabalhar neste repositório, incluindo a regra de nunca editar o SEMPER direto
 
 ## Licença
 

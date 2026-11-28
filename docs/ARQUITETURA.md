@@ -117,7 +117,7 @@ alter table public.anotacoes add column versao bigint not null default 0;
 
 O gatilho `carimbo` passa a incrementar `versao`. O Leaf manda sempre `update … where id = ? and versao = <a que ele leu>`; se nenhuma linha voltar, houve edição concorrente, e a pessoa escolhe: **manter o meu**, **manter o do servidor**, ou **ver a diferença**.
 
-Isso é uma mudança no SEMPER, então entra pela regra de lá: tarefa no quadro antes, migração só acrescentando, versão anterior do site continuando a funcionar.
+Isso é uma mudança no SEMPER e **não sai do Leaf direto para lá**. O caminho é: preparar num **branch** do repositório do SEMPER, apresentar o que mudou para o dono revisar, e só depois juntar ao `main`. Na hora de juntar, valem as regras do SEMPER: tarefa no quadro antes, migração só acrescentando, versão anterior do site continuando a funcionar. Ver [AGENTS.md](../AGENTS.md).
 
 ### D6. Espelho local cifrado, e só do que foi aberto
 
