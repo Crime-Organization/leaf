@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { BarraDeFormatacao } from './BarraDeFormatacao';
-import { EditorAoVivo, type ApiDoEditor } from './EditorAoVivo';
+import { EditorAoVivo, type ApiDoEditor, type ModoDaMarcacao } from './EditorAoVivo';
 
 afterEach(cleanup);
 
@@ -10,10 +10,15 @@ afterEach(cleanup);
 function Cenario({ inicial }: { inicial: string }) {
   const [texto, setTexto] = useState(inicial);
   const [api, setApi] = useState<ApiDoEditor | null>(null);
+  const [modo, setModo] = useState<ModoDaMarcacao>('escondida');
   return (
     <>
-      <BarraDeFormatacao editor={api} />
-      <EditorAoVivo texto={texto} aoMudar={setTexto} aoPronto={setApi} />
+      <BarraDeFormatacao
+        editor={api}
+        modoDaMarcacao={modo}
+        aoTrocarModoDaMarcacao={() => setModo(atual => (atual === 'suave' ? 'escondida' : 'suave'))}
+      />
+      <EditorAoVivo texto={texto} aoMudar={setTexto} aoPronto={setApi} modoDaMarcacao={modo} />
     </>
   );
 }
@@ -24,7 +29,10 @@ const botao = (nome: string) => screen.getByRole('button', { name: nome });
 describe('BarraDeFormatacao', () => {
   it('quando a barra aparece, então há um botão para cada item, com o nome do SEMPER', () => {
     render(<Cenario inicial={''} />);
-    const nomes = screen.getAllByRole('button').map(b => b.getAttribute('aria-label'));
+    const barra = screen.getByRole('toolbar', { name: 'Formatação do texto' });
+    const nomes = within(barra)
+      .getAllByRole('button')
+      .map(b => b.getAttribute('aria-label'));
     expect(nomes).toEqual([
       'Negrito (Ctrl+B)',
       'Itálico (Ctrl+I)',
@@ -36,6 +44,33 @@ describe('BarraDeFormatacao', () => {
       'Código',
       'Link'
     ]);
+  });
+
+  it('quando a barra aparece, então o botão da marcação começa desligado: o modo do SEMPER', () => {
+    render(<Cenario inicial={''} />);
+    expect(botao('Mostrar marcação').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('dado o modo escondido, quando aperto Mostrar marcação, então os sinais aparecem apagados', () => {
+    const { container } = render(<Cenario inicial={'# Título'} />);
+    expect(container.querySelector('.cm-content')?.textContent).toBe('Título');
+
+    fireEvent.click(botao('Mostrar marcação'));
+
+    expect(container.querySelector('.cm-content')?.textContent).toContain('#');
+    expect(container.querySelector('.ao-vivo-suave')).not.toBeNull();
+    expect(botao('Marcação à vista').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('dado o modo à vista, quando aperto o botão de novo, então os sinais somem outra vez', () => {
+    const { container } = render(<Cenario inicial={'# Título'} />);
+    fireEvent.click(botao('Mostrar marcação'));
+    expect(container.querySelector('.ao-vivo-suave')).not.toBeNull();
+
+    fireEvent.click(botao('Marcação à vista'));
+
+    expect(container.querySelector('.ao-vivo-suave')).toBeNull();
+    expect(container.querySelector('.cm-content')?.textContent).toBe('Título');
   });
 
   it('dado um texto simples, quando aperto Cabeçalho, então a linha vira título de nível 2', () => {

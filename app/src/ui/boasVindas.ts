@@ -7,6 +7,8 @@ Este é o editor do Leaf: **o texto continua sendo Markdown puro**, mas você v�
 
 Para formatar sem decorar a sintaxe, use a **barra acima do texto** — ou os atalhos **Ctrl+B** (negrito) e **Ctrl+I** (itálico). Se não houver nada selecionado, a marca entra e o cursor fica no meio, pronto para você escrever.
 
+Quer ver os sinais do Markdown? O botão **Mostrar marcação**, à direita da barra, deixa o "#", os "**" e os "-" à vista, apagados. Como eles continuam sendo texto de verdade, ponha o cursor na beirada esquerda da linha e apague ou escreva em cima deles. O botão de novo esconde tudo.
+
 ## O que já funciona
 
 A formatação aparece sozinha, na linha em que você está e nas outras também:

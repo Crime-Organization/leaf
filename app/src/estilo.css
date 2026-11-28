@@ -301,12 +301,23 @@ textarea {
   border-top: 1px solid var(--line2);
 }
 
+/* O modo suave (escolha do dono, 28/11): o sinal do Markdown não some nem vira desenho — fica à vista, apagado.
+   Como continua sendo texto de verdade, o cursor entra nele e o Backspace apaga: é assim que se tira a marcação
+   da linha com o cursor na beirada esquerda. */
+.ao-vivo-suave {
+  font-family: var(--font-codigo);
+  font-size: 0.9em;
+  color: var(--faint);
+  opacity: 0.45;
+}
+
 /* ============================================================================
    A BARRA DE FORMATAÇÃO — as classes do SEMPER (.caixa-formatada-*)
    ========================================================================== */
 .barra {
   display: flex;
   align-items: center;
+  gap: 10px;
   padding: 0 12px;
   border-bottom: 1px solid var(--line);
   background: var(--superficie);
@@ -357,6 +368,33 @@ textarea {
 .barra-italico {
   font-style: italic;
   font-weight: 700;
+}
+
+/* O botão que troca o jeito de mostrar os sinais (o do SEMPER ou o apagado). */
+.barra-modo {
+  margin-left: auto;
+  height: var(--botao-da-formatacao);
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--muted);
+  font-size: var(--texto-miudo);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
+}
+.barra-modo:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.barra-modo[aria-pressed='true'] {
+  background: var(--accent-tint);
+  border-color: transparent;
+  color: var(--accent-ink);
 }
 
 /* ============================================================================

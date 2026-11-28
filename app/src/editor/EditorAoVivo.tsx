@@ -6,7 +6,7 @@
 //   - a barra de formatação e os atalhos Ctrl+B / Ctrl+I (`formatacao.ts`);
 //   - a leitura formatada sem edição (`TextoFormatado`).
 // A regra já está aqui inteira: é ela que manda, não esta tela.
-import { EditorState, StateField, type Extension, type Range } from '@codemirror/state';
+import { Compartment, EditorState, StateField, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
@@ -107,13 +107,39 @@ interface AoVivo {
   atomicas: DecorationSet;
 }
 
-function montar(texto: string): AoVivo {
+/**
+ * Como o editor mostra os sinais do Markdown (escolha do dono, 28/11):
+ *   'escondida' — o do SEMPER: o sinal some e a lista vira bolinha, a tarefa vira caixinha;
+ *   'suave'     — o sinal fica à vista, apagado, como texto de verdade.
+ */
+export type ModoDaMarcacao = 'escondida' | 'suave';
+
+/**
+ * Os sinais que, no modo suave, aparecem apagados em vez de sumirem: o começo de linha (título, citação, lista e
+ * tarefa), os sinais do meio da linha (negrito, itálico, código, link) e a linha divisória. Como viram texto de
+ * verdade, dá para apagar e escrever em cima deles — basta pôr o cursor na beirada esquerda da linha.
+ */
+const APARECE_NO_SUAVE: Record<TipoDaMarcacao, boolean> = {
+  linha: false,
+  esconder: true,
+  destaque: false,
+  marcador: true,
+  caixinha: true,
+  divisoria: true
+};
+
+function montar(texto: string, modo: ModoDaMarcacao): AoVivo {
   const linhas = linhasAoVivo(texto);
   const todas: Range<Decoration>[] = [];
   const atomicas: Range<Decoration>[] = [];
   for (const m of marcacoesAoVivo(linhas)) {
     // Um trecho vazio (que a regra não desenha) não vira decoração: o CodeMirror recusa intervalo vazio em "replace".
     if (m.tipo !== 'linha' && m.inicio === m.fim) continue;
+    // No modo suave o sinal não é escondido nem trocado por um desenho: ele fica ali, apagado, como texto de verdade.
+    if (modo === 'suave' && m.tipo !== 'linha' && APARECE_NO_SUAVE[m.tipo]) {
+      todas.push(Decoration.mark({ class: CLASSE + 'suave' }).range(m.inicio, m.fim));
+      continue;
+    }
     const faixa = decoracao(m);
     todas.push(faixa);
     if (tomaOLugar(m) && m.tipo !== 'linha') atomicas.push(faixa);
@@ -121,15 +147,19 @@ function montar(texto: string): AoVivo {
   return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true) };
 }
 
-/** As linhas lidas do texto, refeitas só quando ele muda: o desenho, as teclas e a escrita leem daqui. */
-const aoVivo = StateField.define<AoVivo>({
-  create: s => montar(s.doc.toString()),
-  update: (valor, tr) => (tr.docChanged ? montar(tr.newDoc.toString()) : valor),
-  provide: f => [
-    EditorView.decorations.from(f, v => v.todas),
-    EditorView.atomicRanges.of(view => view.state.field(f).atomicas)
-  ]
-});
+/**
+ * As linhas lidas do texto, refeitas só quando ele muda: o desenho, as teclas e a escrita leem daqui. O modo entra
+ * por um `Compartment`, para trocar sem perder o texto, o cursor nem o histórico do Ctrl+Z.
+ */
+const campoAoVivo = (modo: ModoDaMarcacao) =>
+  StateField.define<AoVivo>({
+    create: s => montar(s.doc.toString(), modo),
+    update: (valor, tr) => (tr.docChanged ? montar(tr.newDoc.toString(), modo) : valor),
+    provide: f => [
+      EditorView.decorations.from(f, v => v.todas),
+      EditorView.atomicRanges.of(view => view.state.field(f).atomicas)
+    ]
+  });
 
 /** O atalho que o SEMPER usa para o negrito e o itálico (a tabela ATALHOS do TextoFormatado). */
 const ATALHOS_DA_BARRA = [
@@ -167,17 +197,23 @@ interface Props {
   aoMudar: (texto: string) => void;
   /** Recebe o que a barra de formatação precisa, assim que o editor existe. */
   aoPronto?: (api: ApiDoEditor) => void;
+  /** Como os sinais do Markdown aparecem. O padrão é o do SEMPER: escondidos. */
+  modoDaMarcacao?: ModoDaMarcacao;
   /** Falso enquanto o documento não está pronto para ser editado. */
   habilitado?: boolean;
 }
 
-export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Props) {
+export function EditorAoVivo({ texto, aoMudar, aoPronto, modoDaMarcacao = 'escondida', habilitado = true }: Props) {
   const alvo = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const mudar = useRef(aoMudar);
   mudar.current = aoMudar;
   const pronto = useRef(aoPronto);
   pronto.current = aoPronto;
+  /** O compartimento do modo das marcações: trocar por dentro não perde texto, cursor nem histórico. */
+  const compartimentoDoModo = useRef<Compartment | null>(null);
+  if (!compartimentoDoModo.current) compartimentoDoModo.current = new Compartment();
+  const compartimento = compartimentoDoModo.current;
 
   useEffect(() => {
     const pai = alvo.current;
@@ -197,7 +233,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
         ...historyKeymap
       ]),
       EditorView.lineWrapping,
-      aoVivo,
+      compartimento.of(campoAoVivo(modoDaMarcacao)),
       EditorState.readOnly.of(false),
       EditorView.updateListener.of(update => {
         if (update.docChanged) mudar.current(update.state.doc.toString());
@@ -241,6 +277,13 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
     if (atual === texto) return;
     view.dispatch({ changes: { from: 0, to: atual.length, insert: texto } });
   }, [texto]);
+
+  // A pessoa trocou o modo de mostrar os sinais: refaz as decorações sem tocar no texto.
+  useEffect(() => {
+    const view = editor.current;
+    if (!view) return;
+    view.dispatch({ effects: compartimento.reconfigure(campoAoVivo(modoDaMarcacao)) });
+  }, [modoDaMarcacao, compartimento]);
 
   return <div className="editor-ao-vivo" ref={alvo} data-habilitado={habilitado} />;
 }

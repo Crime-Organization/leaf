@@ -49,4 +49,46 @@ describe('EditorAoVivo', () => {
     expect(container.querySelector('.ao-vivo-linha-titulo-1')).toBeNull();
     expect(container.querySelector('.cm-content')?.textContent).toContain('só palavras comuns aqui');
   });
+
+  describe('no modo suave (os sinais à vista)', () => {
+    it('dado um título, então o "#" fica apagado na linha, e a linha continua sendo título', () => {
+      const { container } = render(<EditorAoVivo texto={'# Olá'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
+
+      expect(container.querySelector('.ao-vivo-linha-titulo-1')).not.toBeNull();
+      expect(container.querySelector('.ao-vivo-suave')).not.toBeNull();
+      // O sinal continua sendo texto de verdade: é o que deixa apagar e escrever em cima dele.
+      expect(container.querySelector('.ao-vivo-linha-titulo-1')?.textContent).toBe('# Olá');
+    });
+
+    it('dado um trecho em negrito, então os asteriscos aparecem apagados em volta do texto', () => {
+      const { container } = render(<EditorAoVivo texto={'um **forte** texto'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
+
+      expect(container.querySelector('.ao-vivo-negrito')).not.toBeNull();
+      expect(container.querySelector('.cm-content')?.textContent).toBe('um **forte** texto');
+    });
+
+    it('dado um item de lista, então o "-" aparece no lugar da bolinha', () => {
+      const { container } = render(<EditorAoVivo texto={'- um item'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
+
+      expect(container.querySelector('.ao-vivo-marcador')).toBeNull();
+      expect(container.querySelector('.cm-content')?.textContent).toContain('- um item');
+    });
+
+    it('dado um item de tarefa, então os colchetes aparecem no lugar da caixinha', () => {
+      const { container } = render(<EditorAoVivo texto={'- [x] pronta'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
+
+      expect(container.querySelector('.ao-vivo-caixinha')).toBeNull();
+      expect(container.querySelector('.cm-content')?.textContent).toContain('[x]');
+    });
+
+    it('dado o modo escondido de novo, então os sinais voltam a sumir', () => {
+      const { container, rerender } = render(<EditorAoVivo texto={'# Olá'} aoMudar={semMudanca} modoDaMarcacao="suave" />);
+      expect(container.querySelector('.ao-vivo-suave')).not.toBeNull();
+
+      rerender(<EditorAoVivo texto={'# Olá'} aoMudar={semMudanca} modoDaMarcacao="escondida" />);
+
+      expect(container.querySelector('.ao-vivo-suave')).toBeNull();
+      expect(container.querySelector('.ao-vivo-linha-titulo-1')?.textContent).toBe('Olá');
+    });
+  });
 });

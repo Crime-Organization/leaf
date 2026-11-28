@@ -143,6 +143,21 @@ Decisão do dono: **manter as opções do SEMPER**. O Leaf usa as mesmas variáv
 
 O Leaf acrescenta só a **casca** que o SEMPER não tem (barra do topo com a marca, pé com a contagem e o selo) e a coluna de leitura centralizada — porque lá a anotação abre dentro de uma janela, não numa janela própria.
 
+### D9. Os sinais à vista: opção do Leaf, que o SEMPER não tem
+
+Pedido do dono (28/11): ver o código da marcação, apagado, e poder editar os marcadores com o cursor na beirada esquerda da linha.
+
+O SEMPER faz o contrário desde a #368: os sinais ficam **sempre** escondidos, também na linha do cursor, e o cursor pula por cima deles. Para não contrariar a decisão dele, o Leaf ganhou os dois modos, com um botão:
+
+| Modo | O que faz | De quem é |
+|---|---|---|
+| **escondida** (padrão) | o sinal some; a lista vira bolinha, a tarefa vira caixinha clicável | SEMPER |
+| **suave** | o sinal fica à vista, apagado (opacidade 0,45, fonte de código), como texto normal: apaga-se e escreve-se em cima | Leaf |
+
+**A regra compartilhada não muda.** `regras/aoVivo.ts` continua dizendo o que é sinal, o que é destaque e o que é desenho. O que muda é só a tela: no modo suave, a marcação dos tipos `esconder`, `marcador`, `caixinha` e `divisoria` vira `Decoration.mark` (texto apagado) em vez de `Decoration.replace` (texto sumido ou desenho). Quem troca é um `Compartment` do CodeMirror, que não perde texto, cursor nem histórico do Ctrl+Z.
+
+Consequência registrada: no modo suave a caixinha de tarefa **não** é clicável, porque os colchetes viram texto. Clicar para marcar é do modo escondido.
+
 - o que o Leaf grava pode ser importado no SEMPER;
 - o que o SEMPER exporta pode ser aberto no Leaf;
 - e, no futuro, "pasta local" e "anotações do SEMPER" podem ser a mesma árvore de arquivos, com a pasta sendo a fonte da verdade.
@@ -182,3 +197,22 @@ O Leaf **não** copia `PaginaModulo`, Kanban, permissões nem o painel de cartã
 - Importar do Obsidian: a pasta existente vira pasta local do Leaf? **(a confirmar com o dono)**
 
 Identidade visual e formato de arquivo **já estão decididos** (D8 e D7): os do SEMPER.
+
+---
+
+## 7. O que ainda dá para trazer do SEMPER
+
+Levantado em 28/11, do que sobrou de `regras/aoVivo.ts`, `regras/formatacao.ts`, `regras/pastas.ts` e do módulo Documentos.
+
+| Peça | Para quê no Leaf |
+|---|---|
+| `apagar`, `ondeEscrever`, `posicaoDoCursor`, `soEscondido` | Backspace e Delete que não desmancham a formatação em volta, e cursor que pula os sinais (hoje a seta anda por dentro do `**`) |
+| `continuarLista` | Enter continua a lista e a numeração, em vez de criar uma linha solta |
+| `marcarNoCursor` + `escreverComMarca` | B/I com o cursor parado ligam a marca para o que se digitar, sem mostrar `****` |
+| `diferenca`, `acompanharValor`, `caberNoLimite` | quando o arquivo muda por fora (outro programa, sincronização), aplicar só a diferença e respeitar o teto de 20.000 caracteres |
+| `TextoFormatado` | o modo leitura, sem edição |
+| `regras/pastas.ts` — `arvoreDePastas`, `caminhoDaPasta`, `pastasDescendentes`, `erroDoNomeDaPasta`, `erroAoMoverPasta` | a árvore de pastas do disco, já com as mensagens prontas |
+| `regras/anotacaoEmMarkdown.ts` | o frontmatter, na ida e na volta |
+| `ui/Etiquetas` | quando as etiquetas entrarem |
+
+O que **não** se traz: `PaginaModulo`, Kanban, permissões por escritório e o painel de cartão — o Leaf não é módulo de gestão.
