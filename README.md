@@ -12,10 +12,34 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 |---|---|
 | Repositório | criado |
 | Arquitetura | registrada em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
-| Editor | **a portar** — vem das regras puras do SEMPER |
-| Aplicativo | ainda não tem código |
+| Editor ao vivo | **funcionando** — regras do SEMPER portadas, 298 testes passando |
+| Pastas no disco | próxima etapa |
+| Casca Tauri | etapa 2 |
+| Sync com o SEMPER | etapa 3 |
 
-Este repositório nasceu com o levantamento do módulo de Documentos do SEMPER e as decisões de arquitetura. O código do aplicativo começa na etapa 1 do roteiro, abaixo.
+### O que já funciona
+
+- O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
+- O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os 287 testes dessas regras rodam aqui, iguais aos de lá.
+- Contagem de palavras, caracteres e tempo de leitura no pé.
+
+### Como rodar
+
+```
+cd app
+npm install
+npm run dev        # abre em http://localhost:8095
+```
+
+Outros comandos:
+
+```
+npm run verificar  # tipos + testes
+npm run testar     # só os testes
+npm run build      # build de produção em app/dist
+```
+
+As versões do CodeMirror são as mesmas do SEMPER, de propósito: as regras dependem do comportamento de decoração daquelas versões.
 
 ---
 

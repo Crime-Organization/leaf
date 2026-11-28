@@ -1,0 +1,389 @@
+/* ============================================================================
+   Leaf — folha de estilo única, sem pré-processador e sem dependências.
+   Nada de cor, tamanho ou fonte soltos: tudo vem das variáveis abaixo.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  --papel: #faf8f4;
+  --papel-alto: #fffefb;
+  --tinta: #1b1a18;
+  --tinta-fraca: #5c574e;
+  --tinta-apagada: #8d867a;
+  --linha: #e6e0d5;
+  --linha-forte: #d3cabc;
+  --realce: #0f766e;
+  --realce-forte: #0a5c56;
+  --realce-fundo: #dcece9;
+  --codigo-fundo: #f0ece4;
+  --selecao: rgba(15, 118, 110, 0.16);
+
+  --fonte-texto: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fonte-leitura: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --fonte-codigo: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+
+  --altura-topo: 52px;
+  --altura-pe: 30px;
+  --largura-texto: 44rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --papel: #17181a;
+    --papel-alto: #1d1f21;
+    --tinta: #eceae4;
+    --tinta-fraca: #a8a49c;
+    --tinta-apagada: #78746d;
+    --linha: #2c3033;
+    --linha-forte: #3a3f43;
+    --realce: #4fc3b5;
+    --realce-forte: #7fd8cd;
+    --realce-fundo: #223634;
+    --codigo-fundo: #262a2d;
+    --selecao: rgba(79, 195, 181, 0.22);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--realce);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- estrutura */
+.app {
+  display: grid;
+  grid-template-rows: var(--altura-topo) minmax(0, 1fr) var(--altura-pe);
+  height: 100dvh;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--linha);
+  background: var(--papel);
+  min-width: 0;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.marca-desenho {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(150deg, var(--realce), var(--realce-forte));
+  color: #fff;
+  font-family: var(--fonte-leitura);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.marca-desenho i {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-style: normal;
+  font-size: 9px;
+  opacity: 0.85;
+}
+
+.marca-nome {
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.documento-nome {
+  font-size: 13px;
+  color: var(--tinta-fraca);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--linha);
+}
+
+.selo {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--realce-fundo);
+  color: var(--realce-forte);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+
+.area {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  background: var(--papel-alto);
+}
+
+.pe {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border-top: 1px solid var(--linha);
+  background: var(--papel);
+  font-size: 11.5px;
+  color: var(--tinta-apagada);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.pe-recado {
+  margin-left: auto;
+  color: var(--tinta-apagada);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------ editor */
+.editor-ao-vivo {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.editor-ao-vivo .cm-editor {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--tinta);
+  font-family: var(--fonte-leitura);
+  font-size: 17px;
+  line-height: 1.72;
+  caret-color: var(--realce);
+}
+
+.editor-ao-vivo .cm-editor.cm-focused {
+  outline: none;
+}
+
+.editor-ao-vivo .cm-scroller {
+  overflow-y: auto;
+  padding: 30px 0 45vh;
+  font-family: inherit;
+  scrollbar-width: thin;
+}
+
+.editor-ao-vivo .cm-content {
+  max-width: var(--largura-texto);
+  margin: 0 auto;
+  padding: 0 32px;
+  caret-color: var(--realce);
+}
+
+.editor-ao-vivo .cm-line {
+  padding: 0;
+}
+
+.editor-ao-vivo .cm-selectionBackground,
+.editor-ao-vivo .cm-content ::selection {
+  background: var(--selecao) !important;
+}
+
+.editor-ao-vivo .cm-cursor {
+  border-left: 2px solid var(--realce);
+}
+
+/* ------------------------------------------------- linhas (o tipo de cada uma) */
+.ao-vivo-linha-texto {
+  margin: 0 0 0.65em;
+}
+
+.ao-vivo-linha-titulo-1 {
+  font-family: var(--fonte-texto);
+  font-size: 1.85em;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+  line-height: 1.22;
+  padding-top: 0.5em;
+  padding-bottom: 0.12em;
+}
+
+.ao-vivo-linha-titulo-2 {
+  font-family: var(--fonte-texto);
+  font-size: 1.4em;
+  font-weight: 680;
+  letter-spacing: -0.018em;
+  line-height: 1.28;
+  padding-top: 0.55em;
+  padding-bottom: 0.1em;
+}
+
+.ao-vivo-linha-titulo-3 {
+  font-family: var(--fonte-texto);
+  font-size: 1.16em;
+  font-weight: 660;
+  letter-spacing: -0.012em;
+  padding-top: 0.35em;
+}
+
+.ao-vivo-linha-lista,
+.ao-vivo-linha-tarefa,
+.ao-vivo-linha-numerada {
+  padding-left: 0.25em;
+}
+
+.ao-vivo-linha-marcada {
+  color: var(--tinta-apagada);
+}
+
+.ao-vivo-linha-citacao {
+  border-left: 3px solid var(--realce);
+  padding-left: 1em;
+  color: var(--tinta-fraca);
+  font-style: italic;
+  margin: 0.35em 0;
+}
+
+.ao-vivo-linha-cerca {
+  font-family: var(--fonte-codigo);
+  font-size: 0.84em;
+  color: var(--tinta-apagada);
+  background: var(--codigo-fundo);
+  border-radius: 6px 6px 0 0;
+}
+
+.ao-vivo-linha-codigo {
+  font-family: var(--fonte-codigo);
+  font-size: 0.84em;
+  background: var(--codigo-fundo);
+  line-height: 1.6;
+}
+
+.ao-vivo-linha-tabela {
+  font-family: var(--fonte-codigo);
+  font-size: 0.86em;
+  color: var(--tinta-fraca);
+}
+
+.ao-vivo-linha-divisoria {
+  line-height: 0.2;
+  padding: 0.7em 0;
+}
+
+/* ------------------------------------------------------- trechos com destaque */
+.ao-vivo-negrito {
+  font-weight: 700;
+}
+
+.ao-vivo-italico {
+  font-style: italic;
+}
+
+.ao-vivo-tachado {
+  text-decoration: line-through;
+  color: var(--tinta-apagada);
+}
+
+.ao-vivo-codigo {
+  font-family: var(--fonte-codigo);
+  font-size: 0.88em;
+  background: var(--codigo-fundo);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+
+.ao-vivo-link {
+  color: var(--realce-forte);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------- desenhos */
+.ao-vivo-marcador {
+  display: inline-block;
+  width: 0.36em;
+  height: 0.36em;
+  margin-right: 0.55em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+  vertical-align: middle;
+}
+
+.ao-vivo-caixinha {
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0 0.5em 0 0;
+  vertical-align: middle;
+  accent-color: var(--realce);
+  cursor: pointer;
+}
+
+.ao-vivo-divisoria-linha {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  background: var(--linha-forte);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .editor-ao-vivo .cm-content {
+    padding: 0 18px;
+  }
+  .editor-ao-vivo .cm-editor {
+    font-size: 16px;
+  }
+  .documento-nome {
+    display: none;
+  }
+  .pe span:nth-child(2),
+  .pe-recado {
+    display: none;
+  }
+}

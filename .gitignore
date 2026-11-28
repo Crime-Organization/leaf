@@ -7,6 +7,9 @@ dist-desktop/
 target/
 src-tauri/target/
 
+# cache do npm (fica dentro do projeto em ambiente restrito)
+.npm-cache/
+
 # rascunhos e material de pesquisa (não fazem parte do produto)
 .rascunho/
 .research/

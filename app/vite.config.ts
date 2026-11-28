@@ -1,0 +1,13 @@
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    // "threads" em vez do padrão "forks": os testes rodam sem abrir processo filho, o que
+    // também faz a bateria funcionar em ambiente restrito (sem canal nomeado do Windows).
+    pool: 'threads'
+  }
+});
