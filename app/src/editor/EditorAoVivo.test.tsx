@@ -166,6 +166,18 @@ describe('EditorAoVivo', () => {
       expect(textoAtual()).toBe('- um\n');
     });
 
+    it.each([
+      ['texto comum', 'um **forte**', 'um **forte**\n'],
+      ['item de lista', '- um **forte**', '- um **forte**\n- ']
+    ])('dado o cursor no fim do negrito, antes do sinal que fecha, num %s, quando aperto Enter, então o negrito fica inteiro', (_tipo, texto, esperado) => {
+      const { api, conteudo, textoAtual } = montar(texto);
+      act(() => api().irPara(texto.length - 2));
+
+      fireEvent.keyDown(conteudo(), { key: 'Enter' });
+
+      expect(textoAtual()).toBe(esperado);
+    });
+
     it('dado o cursor na margem de um item, quando aperto Enter, então só entra uma linha antes dele', () => {
       const { api, conteudo, textoAtual } = montar('- um');
       act(() => api().irPara(0));

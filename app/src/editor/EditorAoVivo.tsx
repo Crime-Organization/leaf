@@ -278,7 +278,11 @@ function trocarAvisando(view: EditorView, resultado: Escolha, evento: string) {
 /** O Enter que continua a lista, ou sai dela num item vazio (`continuarLista`). Fora dela, o Enter de sempre. */
 function enterNaLista(view: EditorView): boolean {
   if (naMargem(view.state)) return false;
-  const resultado = continuarLista(linhaDoCursor(view), escolhaDe(view));
+  const linha = linhaDoCursor(view);
+  const { empty, head } = view.state.selection.main;
+  // Só há sinais escondidos dali ao fim da linha: o Enter vem depois deles, senão o "**" que fecha desceria sozinho.
+  if (empty && soEscondido(view.state.field(aoVivo).linhas, head, linha.fim)) view.dispatch({ selection: { anchor: linha.fim } });
+  const resultado = continuarLista(linha, escolhaDe(view));
   if (!resultado) return false;
   trocarAvisando(view, resultado, 'input');
   return true;
