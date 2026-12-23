@@ -7,9 +7,9 @@
 // lugar. Ali o sinal volta a ser texto de verdade: o Backspace tira um sinal e o que se digita entra na posição.
 // Em qualquer outra posição da linha, o sinal fica escondido, como no SEMPER.
 //
-// O Enter, o Backspace e o Delete seguem as regras do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
+// O Enter, o Backspace, o Delete e o que se digita seguem as regras do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
 // Ainda falta, em relação ao SEMPER: as setas pularem os sinais escondidos (`soEscondido`).
-import { EditorState, StateField, type Extension, type Range } from '@codemirror/state';
+import { EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
@@ -17,18 +17,24 @@ import {
   apagar,
   continuarLista,
   diferenca,
+  escreverComMarca,
+  escreverNoEscolhido,
   formatacaoTirada,
   linhaDaPosicao,
   linhasAoVivo,
   marcacoesAoVivo,
+  marcarNoCursor,
+  ondeEscrever,
+  soEscondido,
   tomaOLugar,
   type LinhaAoVivo,
   type Marcacao,
   type MarcacaoDo,
+  type MarcaPendente,
   type TipoDaMarcacao,
   type Troca
 } from '../regras/aoVivo';
-import { alternarMarca, comecoDaLinha, type Escolha, type Marca } from '../regras/formatacao';
+import { alternarMarca, comecoDaLinha, type Escolha, type Marca, type MarcaDoBotao } from '../regras/formatacao';
 
 /** O prefixo das classes dos trechos e dos desenhos (as cores e os tamanhos ficam em estilo.css). */
 const CLASSE = 'ao-vivo-';
@@ -216,6 +222,8 @@ export interface ApiDoEditor {
   escolha: () => Escolha | null;
   /** Aplica uma regra de `regras/formatacao.ts` ao trecho escolhido, e deixa o trecho novo escolhido. */
   aplicar: (regra: (escolha: Escolha) => Escolha) => void;
+  /** Liga ou desliga o negrito, o itálico ou o código no trecho escolhido ou, sem trecho, para o que se digitar. */
+  marcar: (marca: MarcaDoBotao) => void;
   /** Devolve o foco para onde a pessoa escreve. */
   focar: () => void;
   /** Leva o cursor para uma posição e deixa o texto em volta escolhido. */
@@ -228,16 +236,20 @@ function escolhaDe(view: EditorView): Escolha {
   return { texto: view.state.doc.toString(), inicio: from, fim: to };
 }
 
-/** Põe no editor o resultado de uma regra: só o trecho que mudou, com a escolha nova. */
-function trocar(view: EditorView, resultado: Escolha, evento: string) {
-  const { inicio, fim, texto } = diferenca(view.state.doc.toString(), resultado.texto);
-  view.dispatch({
+/** A mudança que leva ao resultado de uma regra: só o trecho que mudou, com a escolha nova. */
+function mudancaPara(antes: string, resultado: Escolha, evento: string) {
+  const { inicio, fim, texto } = diferenca(antes, resultado.texto);
+  return {
     changes: { from: inicio, to: fim, insert: texto },
     selection: { anchor: resultado.inicio, head: resultado.fim },
     scrollIntoView: true,
     userEvent: evento
-  });
+  };
 }
+
+/** Põe no editor o resultado de uma regra. */
+const trocar = (view: EditorView, resultado: Escolha, evento: string) =>
+  view.dispatch(mudancaPara(view.state.doc.toString(), resultado, evento));
 
 /** Aplica a regra no editor: a regra devolve o texto novo, e o editor troca o texto e a escolha de uma vez. */
 function aplicarNoEditor(view: EditorView, regra: (escolha: Escolha) => Escolha) {
@@ -295,6 +307,75 @@ const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): 
   return true;
 };
 
+/** Liga, desliga ou esquece a marca pendente. */
+const porPendente = StateEffect.define<MarcaPendente | null>();
+
+/**
+ * A marca que o B, o I ou o Código ligou ou desligou com o cursor parado: vale para o que se digitar ali. Some quando o
+ * cursor vai para outro lugar ou o texto muda de outro jeito.
+ */
+const marcaPendente = StateField.define<MarcaPendente | null>({
+  create: () => null,
+  update: (pendente, tr) => {
+    for (const efeito of tr.effects) if (efeito.is(porPendente)) return efeito.value;
+    if (!pendente || tr.docChanged) return null;
+    // O foco que volta ao editor pode repor o cursor no mesmo lugar: aí a marca fica.
+    const cursor = tr.newSelection.main;
+    return cursor.empty && cursor.head === pendente.posicao ? pendente : null;
+  }
+});
+
+/** Põe ou tira a marca do trecho escolhido; sem trecho, da palavra do cursor ou do que se digitar (`marcarNoCursor`). */
+function marcar(view: EditorView, marca: MarcaDoBotao) {
+  const { texto, inicio, fim } = escolhaDe(view);
+  if (inicio !== fim) {
+    aplicarNoEditor(view, escolha => alternarMarca(escolha, marca));
+    return;
+  }
+  // Apertar de novo antes de digitar desiste da marca.
+  if (view.state.field(marcaPendente)?.marca === marca) {
+    view.dispatch({ effects: porPendente.of(null) });
+    return;
+  }
+  const resultado = marcarNoCursor(view.state.field(aoVivo).linhas, texto, inicio, marca);
+  if ('troca' in resultado) trocar(view, resultado.troca, 'input.formatar');
+  else view.dispatch({ selection: { anchor: resultado.pendente.posicao }, effects: porPendente.of(resultado.pendente) });
+}
+
+/** Os eventos de quem digita ou cola. shortcut: a palavra que o teclado do celular vai compondo fica de fora, como no SEMPER; rever com o app de celular. */
+const ESCRITA = new Set(['input.type', 'input.paste']);
+
+/**
+ * O que se digita ou cola entra do lado do sinal escondido que mantém a formatação (`ondeEscrever`), com a marca pendente
+ * se houver (`escreverComMarca`), e por cima de um trecho escolhido sem desmanchar a linha (`escreverNoEscolhido`).
+ */
+const escreverNoLugar = EditorState.transactionFilter.of(tr => {
+  const evento = tr.annotation(Transaction.userEvent);
+  if (!tr.docChanged || !evento || !ESCRITA.has(evento) || naMargem(tr.startState)) return tr;
+  const trocas: Troca[] = [];
+  tr.changes.iterChanges((inicio, fim, _a, _b, texto) => trocas.push({ inicio, fim, texto: texto.toString() }));
+  if (trocas.length !== 1) return tr;
+
+  const { inicio, fim, texto } = trocas[0];
+  const { linhas } = tr.startState.field(aoVivo);
+  const antes = tr.startState.doc.toString();
+  if (fim > inicio) {
+    const resultado = escreverNoEscolhido(linhas, { texto: antes, inicio, fim }, texto);
+    return resultado ? mudancaPara(antes, resultado, evento) : tr;
+  }
+
+  const pendente = tr.startState.field(marcaPendente);
+  // A marca vale no lugar em que foi ligada; um sinal escondido no meio não conta, porque na tela é o mesmo lugar.
+  if (pendente && (pendente.posicao === inicio || soEscondido(linhas, Math.min(inicio, pendente.posicao), Math.max(inicio, pendente.posicao)))) {
+    const resultado = escreverComMarca(linhas, antes, pendente, texto);
+    return { ...mudancaPara(antes, resultado.escolha, evento), effects: porPendente.of(resultado.pendente) };
+  }
+
+  const onde = ondeEscrever(linhas, antes, inicio, texto);
+  if (onde === inicio) return tr;
+  return { changes: { from: onde, insert: texto }, selection: { anchor: onde + texto.length }, scrollIntoView: true, userEvent: evento };
+});
+
 interface Props {
   /** O texto do documento. Mudar por fora troca o conteúdo do editor. */
   texto: string;
@@ -328,7 +409,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
         ...ATALHOS_DA_BARRA.map(({ key, marca }) => ({
           key,
           run: (view: EditorView) => {
-            aplicarNoEditor(view, escolha => alternarMarca(escolha, marca));
+            marcar(view, marca);
             return true;
           }
         })),
@@ -337,6 +418,8 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       ]),
       EditorView.lineWrapping,
       aoVivo,
+      marcaPendente,
+      escreverNoLugar,
       EditorState.readOnly.of(false),
       EditorView.updateListener.of(update => {
         if (update.docChanged) mudar.current(update.state.doc.toString());
@@ -363,6 +446,9 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       aplicar: regra => {
         const atual = editor.current;
         if (atual) aplicarNoEditor(atual, regra);
+      },
+      marcar: marca => {
+        if (editor.current) marcar(editor.current, marca);
       },
       focar: () => editor.current?.focus(),
       irPara: (inicio, fim) => {

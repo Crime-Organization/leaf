@@ -5,7 +5,7 @@ export const TEXTO_DE_BOAS_VINDAS = `# Bem-vindo ao Leaf
 
 Este é o editor do Leaf: **o texto continua sendo Markdown puro**, mas você vê o documento formatado enquanto escreve. Nada de marcação à mostra.
 
-Para formatar sem decorar a sintaxe, use a **barra acima do texto** — ou os atalhos **Ctrl+B** (negrito) e **Ctrl+I** (itálico). Se não houver nada selecionado, a marca entra e o cursor fica no meio, pronto para você escrever.
+Para formatar sem decorar a sintaxe, use a **barra acima do texto** — ou os atalhos **Ctrl+B** (negrito) e **Ctrl+I** (itálico). Se não houver nada selecionado, o que você escrever em seguida já sai formatado.
 
 Os sinais do Markdown ficam guardados na **margem à esquerda**. Leve o cursor para a beirada esquerda de uma linha e o sinal dela aparece ali, na margem, sem empurrar o texto: o "#", o "-", o ">" ficam à vista. Nessa posição, o Backspace tira o sinal e o que você digitar entra no lugar dele. Saindo da beirada, o sinal volta a se esconder.
 

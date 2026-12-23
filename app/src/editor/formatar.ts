@@ -12,7 +12,8 @@ import {
   linkPermitido,
   porLink,
   tirarLink,
-  type Escolha
+  type Escolha,
+  type MarcaDoBotao
 } from '../regras/formatacao';
 
 /** Os desenhos dos botões que não são letra. */
@@ -28,6 +29,8 @@ export interface ItemDaBarra {
   icone?: NomeDoIcone;
   /** O que o botão faz com o texto e o trecho escolhido. */
   regra?: (escolha: Escolha) => Escolha;
+  /** A marca que, sem nada escolhido, vale para o que se digitar, em vez de a regra pôr os sinais vazios no texto. */
+  marca?: MarcaDoBotao;
 }
 
 /**
@@ -35,14 +38,14 @@ export interface ItemDaBarra {
  * citação, código e link.
  */
 export const ITENS_DA_BARRA: ItemDaBarra[] = [
-  { rotulo: 'Negrito (Ctrl+B)', letra: 'B', regra: escolha => alternarMarca(escolha, 'negrito') },
-  { rotulo: 'Itálico (Ctrl+I)', letra: 'I', regra: escolha => alternarMarca(escolha, 'italico') },
+  { rotulo: 'Negrito (Ctrl+B)', letra: 'B', marca: 'negrito', regra: escolha => alternarMarca(escolha, 'negrito') },
+  { rotulo: 'Itálico (Ctrl+I)', letra: 'I', marca: 'italico', regra: escolha => alternarMarca(escolha, 'italico') },
   { rotulo: 'Cabeçalho', icone: 'texto', regra: alternarTitulo },
   { rotulo: 'Lista', icone: 'lista', regra: alternarLista },
   { rotulo: 'Lista numerada', icone: 'numerada', regra: escolha => alternarInicioDeLinha(escolha, 'numerada') },
   { rotulo: 'Lista de tarefas', icone: 'caixinha', regra: escolha => alternarInicioDeLinha(escolha, 'tarefa') },
   { rotulo: 'Citação', icone: 'citacao', regra: escolha => alternarInicioDeLinha(escolha, 'citacao') },
-  { rotulo: 'Código', icone: 'codigo', regra: alternarCodigo },
+  { rotulo: 'Código', icone: 'codigo', marca: 'codigo', regra: alternarCodigo },
   { rotulo: 'Link', icone: 'vinculo' }
 ];
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { EditorView } from '@codemirror/view';
 import { useState } from 'react';
 import { BarraDeFormatacao } from './BarraDeFormatacao';
 import { EditorAoVivo, type ApiDoEditor } from './EditorAoVivo';
@@ -17,6 +18,20 @@ function Cenario({ inicial }: { inicial: string }) {
     </>
   );
 }
+
+/** O editor que está na tela. */
+function editorNaTela(): EditorView {
+  const view = EditorView.findFromDOM(document.querySelector<HTMLElement>('.cm-editor')!);
+  if (!view) throw new Error('O editor não foi desenhado.');
+  return view;
+}
+
+/** Escreve letra a letra onde está o cursor, como o teclado faz. */
+function digitar(texto: string) {
+  for (const letra of texto) act(() => editorNaTela().dispatch(editorNaTela().state.replaceSelection(letra), { userEvent: 'input.type' }));
+}
+
+const textoDoEditor = () => editorNaTela().state.doc.toString();
 
 /** O botão da barra com esse nome (o mesmo nome que o leitor de tela lê). */
 const botao = (nome: string) => screen.getByRole('button', { name: nome });
@@ -93,5 +108,49 @@ describe('BarraDeFormatacao', () => {
     fireEvent.click(botao('Cabeçalho'));
 
     expect(container.querySelector('.ao-vivo-linha-titulo-2')).toBeNull();
+  });
+
+  describe('sem nada escolhido', () => {
+    it.each([
+      ['Negrito (Ctrl+B)', '**'],
+      ['Itálico (Ctrl+I)', '*'],
+      ['Código', '`']
+    ])('quando aperto %s, então nenhum sinal entra no texto, e o que digito sai formatado', (nome, sinal) => {
+      render(<Cenario inicial={''} />);
+
+      fireEvent.click(botao(nome));
+      expect(textoDoEditor()).toBe('');
+
+      digitar('forte');
+      expect(textoDoEditor()).toBe(`${sinal}forte${sinal}`);
+    });
+
+    it('dado o negrito ligado, quando aperto de novo antes de digitar, então o texto sai comum', () => {
+      render(<Cenario inicial={''} />);
+      fireEvent.click(botao('Negrito (Ctrl+B)'));
+      fireEvent.click(botao('Negrito (Ctrl+B)'));
+
+      digitar('comum');
+
+      expect(textoDoEditor()).toBe('comum');
+    });
+
+    it('dado um trecho em negrito, quando digito um espaço no fim dele, então os sinais continuam valendo', () => {
+      render(<Cenario inicial={''} />);
+      fireEvent.click(botao('Negrito (Ctrl+B)'));
+
+      digitar('forte e');
+
+      expect(textoDoEditor()).toMatch(/^\*\*forte( e\*\*|\*\* e)$/);
+    });
+  });
+
+  it('dado o cursor na margem, quando digito, então o texto entra no próprio sinal', () => {
+    render(<Cenario inicial={'# Olá'} />);
+    act(() => editorNaTela().dispatch({ selection: { anchor: 0 } }));
+
+    digitar('#');
+
+    expect(textoDoEditor()).toBe('## Olá');
   });
 });

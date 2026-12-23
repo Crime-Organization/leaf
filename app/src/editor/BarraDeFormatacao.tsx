@@ -45,7 +45,9 @@ export function BarraDeFormatacao({ editor }: Props) {
       apertarLink();
       return;
     }
-    editor.aplicar(item.regra);
+    const escolha = editor.escolha();
+    if (item.marca && escolha?.inicio === escolha?.fim) editor.marcar(item.marca);
+    else editor.aplicar(item.regra);
     editor.focar();
   }
 
