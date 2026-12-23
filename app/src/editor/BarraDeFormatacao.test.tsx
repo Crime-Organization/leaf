@@ -4,19 +4,11 @@ import { EditorView } from '@codemirror/view';
 import { useState } from 'react';
 import { BarraDeFormatacao } from './BarraDeFormatacao';
 import { EditorAoVivo, type ApiDoEditor } from './EditorAoVivo';
+import { simularJanelas } from '../testes/janelas';
 
 afterEach(cleanup);
 
-// O jsdom não abre nem fecha o <dialog>; aqui basta ele ficar aberto e avisar quando fecha.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
+beforeAll(simularJanelas);
 
 /** A barra e o editor juntos, como ficam na tela, com um texto de partida. */
 function Cenario({ inicial }: { inicial: string }) {

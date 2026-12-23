@@ -1,0 +1,162 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import App from '../App';
+import { digitar, editorNaTela, textoDoEditor } from '../testes/editorNaTela';
+import { simularJanelas } from '../testes/janelas';
+import type { Arquivo } from './arquivos';
+
+beforeAll(simularJanelas);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** Um arquivo no disco de mentira, que se lê e se grava como o do navegador. */
+function arquivoFalso(name: string, conteudo: string | Uint8Array<ArrayBuffer> = '') {
+  const disco = { conteudo, falhar: false };
+  const arquivo = {
+    name,
+    // O File do jsdom não tem arrayBuffer().
+    getFile: async () => ({
+      arrayBuffer: async () => (typeof disco.conteudo === 'string' ? new TextEncoder().encode(disco.conteudo) : disco.conteudo).buffer
+    }),
+    createWritable: async () => {
+      if (disco.falhar) throw new DOMException('sumiu', 'NotFoundError');
+      let novo = '';
+      return { write: async (parte: string) => { novo += parte; }, close: async () => { disco.conteudo = novo; } };
+    }
+  } as unknown as Arquivo;
+  return { arquivo, disco };
+}
+
+const botao = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }));
+const titulo = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Título do documento' });
+const situacao = () => screen.getByRole('status').textContent;
+const janela = () => screen.queryByRole('dialog');
+
+/** Abre o Leaf e, nele, o arquivo dado. */
+async function abrirNoLeaf(arquivo: Arquivo) {
+  vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
+  render(<App />);
+  botao('Abrir arquivo (Ctrl+O)');
+  await waitFor(() => expect(situacao()).toBe(arquivo.name));
+}
+
+describe('abrir e salvar', () => {
+  it('dado um arquivo aberto, quando escrevo e salvo, então só o texto muda no disco', async () => {
+    const { arquivo, disco } = arquivoFalso('nota.md', '---\ncodigo: A1\n---\n\n# Título\n\ntexto');
+    await abrirNoLeaf(arquivo);
+    expect(titulo().value).toBe('Título');
+    expect(textoDoEditor()).toBe('texto');
+
+    act(() => editorNaTela().dispatch({ selection: { anchor: 5 } }));
+    digitar('!');
+    expect(situacao()).toBe('nota.md · não salvo');
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    await waitFor(() => expect(situacao()).toBe('nota.md'));
+    expect(disco.conteudo).toBe('---\ncodigo: A1\n---\n\n# Título\n\ntexto!');
+  });
+
+  it('dado um documento novo, quando salvo, então o Leaf pergunta onde, com o título como nome', async () => {
+    const { arquivo, disco } = arquivoFalso('Minha nota.md');
+    const escolher = vi.fn(async (_opcoes: object) => arquivo);
+    vi.stubGlobal('showSaveFilePicker', escolher);
+    render(<App />);
+    botao('Novo documento');
+    await waitFor(() => expect(titulo().value).toBe(''));
+    fireEvent.change(titulo(), { target: { value: 'Minha nota' } });
+    digitar('oi');
+    botao('Salvar (Ctrl+S)');
+    await waitFor(() => expect(situacao()).toBe('Minha nota.md'));
+    expect(escolher.mock.calls[0][0]).toMatchObject({ suggestedName: 'Minha nota.md' });
+    expect(disco.conteudo).toBe('# Minha nota\n\noi');
+  });
+
+  it('dado outro documento aberto, quando desfaço, então o texto do anterior não volta', async () => {
+    await abrirNoLeaf(arquivoFalso('nota.md', 'texto').arquivo);
+    fireEvent.keyDown(editorNaTela().contentDOM, { key: 'z', ctrlKey: true });
+    expect(textoDoEditor()).toBe('texto');
+  });
+
+  it('dado um navegador que não grava em arquivos, quando salvo, então o arquivo é baixado', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    let baixado = '';
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      baixado = this.download;
+    });
+    render(<App />);
+    botao('Salvar (Ctrl+S)');
+    await waitFor(() => expect(situacao()).toBe('Bem-vindo ao Leaf.md'));
+    expect(baixado).toBe('Bem-vindo ao Leaf.md');
+  });
+
+  it('dado o seletor aberto, quando desisto, então nada muda', async () => {
+    vi.stubGlobal('showOpenFilePicker', async () => { throw new DOMException('', 'AbortError'); });
+    render(<App />);
+    await act(async () => botao('Abrir arquivo (Ctrl+O)'));
+    expect(titulo().value).toBe('Bem-vindo ao Leaf');
+    expect(janela()).toBeNull();
+  });
+});
+
+describe('sem perder o que foi escrito', () => {
+  it('dadas mudanças não salvas, quando começo outro documento, então o Leaf pergunta; cancelar mantém tudo', async () => {
+    render(<App />);
+    fireEvent.change(titulo(), { target: { value: 'Rascunho meu' } });
+    botao('Novo documento');
+    await waitFor(() => expect(janela()).not.toBeNull());
+    botao('Cancelar');
+    await waitFor(() => expect(janela()).toBeNull());
+    expect(titulo().value).toBe('Rascunho meu');
+
+    botao('Novo documento');
+    await waitFor(() => expect(janela()).not.toBeNull());
+    botao('Não salvar');
+    await waitFor(() => expect(titulo().value).toBe(''));
+  });
+
+  it('dado que outro programa mudou o arquivo, quando salvo, então o Leaf pergunta antes de gravar por cima', async () => {
+    const { arquivo, disco } = arquivoFalso('nota.md', 'texto');
+    await abrirNoLeaf(arquivo);
+    disco.conteudo = 'mudou por fora';
+    digitar('x');
+    botao('Salvar (Ctrl+S)');
+    await waitFor(() => expect(janela()).not.toBeNull());
+    expect(disco.conteudo).toBe('mudou por fora');
+    botao('Gravar por cima');
+    await waitFor(() => expect(situacao()).toBe('nota.md'));
+    expect(disco.conteudo).toBe('xtexto');
+  });
+
+  it('dado um arquivo que não se consegue gravar, então o Leaf avisa e oferece outro arquivo', async () => {
+    const { arquivo, disco } = arquivoFalso('nota.md', 'texto');
+    await abrirNoLeaf(arquivo);
+    disco.falhar = true;
+    digitar('x');
+    botao('Salvar (Ctrl+S)');
+    await waitFor(() => expect(janela()).not.toBeNull());
+    const outro = arquivoFalso('outra.md');
+    vi.stubGlobal('showSaveFilePicker', async () => outro.arquivo);
+    botao('Salvar em outro arquivo');
+    await waitFor(() => expect(situacao()).toBe('outra.md'));
+    expect(outro.disco.conteudo).toBe('xtexto');
+  });
+
+  it('dado um arquivo que não é UTF-8, quando abro, então o Leaf recusa em vez de trocar os acentos', async () => {
+    const { arquivo } = arquivoFalso('velho.txt', new Uint8Array([0x61, 0xe7, 0xe3, 0x6f]));
+    vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
+    render(<App />);
+    botao('Abrir arquivo (Ctrl+O)');
+    await waitFor(() => expect(janela()?.textContent).toContain('UTF-8'));
+    expect(titulo().value).toBe('Bem-vindo ao Leaf');
+  });
+
+  it('dadas mudanças não salvas, quando fecho a página, então o navegador pergunta; sem mudanças, não', () => {
+    const fechar = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    render(<App />);
+    expect(fechar()).toBe(false);
+    fireEvent.change(titulo(), { target: { value: 'x' } });
+    expect(fechar()).toBe(true);
+  });
+});

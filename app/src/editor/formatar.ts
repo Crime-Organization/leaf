@@ -17,7 +17,7 @@ import {
 } from '../regras/formatacao';
 
 /** Os desenhos dos botões que não são letra. */
-export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'lupa';
+export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'lupa' | 'novo' | 'abrir' | 'salvar';
 
 /** Um botão da barra. Sem `regra`, ele precisa de algo antes de agir (o Link pede o endereço). */
 export interface ItemDaBarra {

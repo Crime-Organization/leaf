@@ -625,6 +625,7 @@ textarea {
 }
 .janela-acoes {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
@@ -706,15 +707,30 @@ textarea {
 }
 
 .selo {
+  display: inline-flex;
+  min-width: 0;
   margin-left: auto;
   padding: 3px 9px;
   border-radius: 20px;
-  background: var(--accent-tint);
-  color: var(--accent-ink);
+  background: var(--soft);
+  color: var(--muted);
   font-size: 11px;
   font-weight: 700;
-  white-space: nowrap;
+  white-space: pre;
+}
+.selo.alterado {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+.selo-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topo-botoes {
+  display: flex;
   flex: none;
+  gap: 4px;
 }
 
 .topo-botao {
@@ -784,12 +800,6 @@ textarea {
   white-space: nowrap;
 }
 
-.pe-recado {
-  margin-left: auto;
-  color: var(--faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* Como no SEMPER: quem rola é a área, não o editor — assim o título e a barra acompanham o texto. */
 .editor-ao-vivo {
@@ -825,8 +835,8 @@ textarea {
   .titulo {
     font-size: 1.6rem;
   }
-  .pe span:nth-child(2),
-  .pe-recado {
+  .marca-nome,
+  .pe span:nth-child(2) {
     display: none;
   }
 }
