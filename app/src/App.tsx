@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { useDocumento } from './arquivos/useDocumento';
-import { BarraDeFormatacao } from './editor/BarraDeFormatacao';
-import { EditorAoVivo, type ApiDoEditor } from './editor/EditorAoVivo';
+import { useMemo, useRef } from 'react';
+import { useDocumentos } from './arquivos/useDocumentos';
+import type { ApiDoEditor } from './editor/EditorAoVivo';
 import { Icone } from './editor/Icone';
 import type { NomeDoIcone } from './editor/formatar';
 import { documentoNovo } from './regras/arquivoMarkdown';
+import { Abas } from './ui/Abas';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
+import { DocumentoNaTela } from './ui/DocumentoNaTela';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
 
 const BOAS_VINDAS = documentoNovo(TITULO_DE_BOAS_VINDAS, TEXTO_DE_BOAS_VINDAS);
@@ -24,10 +24,11 @@ export function minutosDeLeitura(palavras: number): number {
 }
 
 export default function App() {
-  const { titulo, texto, numero, nome, alterado, pergunta, mudar, novo, abrir, salvar } = useDocumento(BOAS_VINDAS);
-  /** O editor, para a barra de formatação. */
-  const [api, setApi] = useState<ApiDoEditor | null>(null);
+  const { abas, ativa, pergunta, mudar, mostrar, novo, abrir, salvar, fechar } = useDocumentos(BOAS_VINDAS);
+  /** O editor de cada aba. */
+  const editores = useRef(new Map<number, ApiDoEditor>());
 
+  const { texto } = abas.find(a => a.numero === ativa)!.documento;
   const palavras = useMemo(() => contarPalavras(texto), [texto]);
   const minutos = useMemo(() => minutosDeLeitura(palavras), [palavras]);
 
@@ -35,7 +36,7 @@ export default function App() {
     { nome: 'Novo documento', icone: 'novo', aoApertar: novo },
     { nome: 'Abrir arquivo (Ctrl+O)', icone: 'abrir', aoApertar: abrir },
     { nome: 'Salvar (Ctrl+S)', icone: 'salvar', aoApertar: salvar },
-    { nome: 'Localizar e substituir (Ctrl+F)', icone: 'lupa', aoApertar: () => api?.localizar() }
+    { nome: 'Localizar e substituir (Ctrl+F)', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() }
   ];
 
   return (
@@ -47,10 +48,7 @@ export default function App() {
           </span>
           <span className="marca-nome">Leaf</span>
         </div>
-        <span className={alterado ? 'selo alterado' : 'selo'} role="status">
-          <span className="selo-nome">{nome ?? 'Rascunho'}</span>
-          {alterado && ' · não salvo'}
-        </span>
+        <Abas abas={abas} ativa={ativa} aoMostrar={mostrar} aoFechar={fechar} />
         <div className="topo-botoes">
           {botoes.map(({ nome: rotulo, icone, aoApertar }) => (
             <button key={rotulo} type="button" className="topo-botao" aria-label={rotulo} title={rotulo} onClick={aoApertar}>
@@ -60,22 +58,17 @@ export default function App() {
         </div>
       </header>
 
-      {/* A diagramação do SEMPER: o título grande, a barra de formatação logo abaixo e, depois, o texto. */}
-      <main className="area">
-        <div className="coluna">
-          <input
-            className="titulo"
-            value={titulo}
-            onChange={evento => mudar({ titulo: evento.target.value })}
-            placeholder="Documento sem título"
-            aria-label="Título do documento"
-            maxLength={300}
-          />
-          <BarraDeFormatacao editor={api} />
-          <EditorAoVivo key={numero} texto={texto} aoMudar={novoTexto => mudar({ texto: novoTexto })} aoPronto={setApi} />
-          {api && createPortal(<BarraDeFormatacao editor={api} noTrecho />, api.lugarDaBarra)}
-        </div>
-      </main>
+      {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer. */}
+      {abas.map(({ numero, documento }) => (
+        <DocumentoNaTela
+          key={numero}
+          titulo={documento.titulo}
+          texto={documento.texto}
+          aVista={numero === ativa}
+          aoMudar={mudanca => mudar(numero, mudanca)}
+          aoPronto={api => editores.current.set(numero, api)}
+        />
+      ))}
 
       <footer className="pe">
         <span>

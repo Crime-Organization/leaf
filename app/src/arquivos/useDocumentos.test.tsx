@@ -25,14 +25,18 @@ function arquivoFalso(name: string, conteudo: string | Uint8Array<ArrayBuffer> =
       if (disco.falhar) throw new DOMException('sumiu', 'NotFoundError');
       let novo = '';
       return { write: async (parte: string) => { novo += parte; }, close: async () => { disco.conteudo = novo; } };
-    }
+    },
+    isSameEntry: async (outro: unknown) => outro === arquivo
   } as unknown as Arquivo;
   return { arquivo, disco };
 }
 
 const botao = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }));
 const titulo = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Título do documento' });
-const situacao = () => screen.getByRole('status').textContent;
+const abas = () => screen.getByRole('navigation', { name: 'Documentos abertos' });
+/** O nome da aba à vista, com "não salvo" quando é o caso. */
+const situacao = () => abas().querySelector('[aria-current]')!.getAttribute('aria-label');
+const nomesDasAbas = () => Array.from(abas().querySelectorAll('.aba-nome'), a => a.getAttribute('aria-label'));
 const janela = () => screen.queryByRole('dialog');
 
 /** Abre o Leaf e, nele, o arquivo dado. */
@@ -52,7 +56,7 @@ describe('abrir e salvar', () => {
 
     act(() => editorNaTela().dispatch({ selection: { anchor: 5 } }));
     digitar('!');
-    expect(situacao()).toBe('nota.md · não salvo');
+    expect(situacao()).toBe('nota.md, não salvo');
     fireEvent.keyDown(window, { key: 's', ctrlKey: true });
     await waitFor(() => expect(situacao()).toBe('nota.md'));
     expect(disco.conteudo).toBe('---\ncodigo: A1\n---\n\n# Título\n\ntexto!');
@@ -73,7 +77,7 @@ describe('abrir e salvar', () => {
     expect(disco.conteudo).toBe('# Minha nota\n\noi');
   });
 
-  it('dado outro documento aberto, quando desfaço, então o texto do anterior não volta', async () => {
+  it('dado um documento recém-aberto, quando desfaço, então o texto do anterior não volta', async () => {
     await abrirNoLeaf(arquivoFalso('nota.md', 'texto').arquivo);
     fireEvent.keyDown(editorNaTela().contentDOM, { key: 'z', ctrlKey: true });
     expect(textoDoEditor()).toBe('texto');
@@ -101,19 +105,30 @@ describe('abrir e salvar', () => {
 });
 
 describe('sem perder o que foi escrito', () => {
-  it('dadas mudanças não salvas, quando começo outro documento, então o Leaf pergunta; cancelar mantém tudo', async () => {
+  it('dadas mudanças não salvas, quando fecho a aba, então o Leaf pergunta; cancelar mantém tudo', async () => {
     render(<App />);
     fireEvent.change(titulo(), { target: { value: 'Rascunho meu' } });
-    botao('Novo documento');
-    await waitFor(() => expect(janela()).not.toBeNull());
+    botao('Fechar Rascunho meu');
+    await waitFor(() => expect(janela()?.textContent).toContain('"Rascunho meu"'));
     botao('Cancelar');
     await waitFor(() => expect(janela()).toBeNull());
     expect(titulo().value).toBe('Rascunho meu');
 
-    botao('Novo documento');
+    botao('Fechar Rascunho meu');
     await waitFor(() => expect(janela()).not.toBeNull());
     botao('Não salvar');
-    await waitFor(() => expect(titulo().value).toBe(''));
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Documento sem título']));
+  });
+
+  it('dadas mudanças não salvas, quando fecho a aba e mando salvar, então grava e fecha', async () => {
+    const { arquivo, disco } = arquivoFalso('nota.md', 'texto');
+    await abrirNoLeaf(arquivo);
+    digitar('x');
+    botao('Fechar nota.md');
+    await waitFor(() => expect(janela()).not.toBeNull());
+    botao('Salvar');
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf']));
+    expect(disco.conteudo).toBe('xtexto');
   });
 
   it('dado que outro programa mudou o arquivo, quando salvo, então o Leaf pergunta antes de gravar por cima', async () => {
@@ -158,5 +173,42 @@ describe('sem perder o que foi escrito', () => {
     expect(fechar()).toBe(false);
     fireEvent.change(titulo(), { target: { value: 'x' } });
     expect(fechar()).toBe(true);
+  });
+});
+
+describe('as abas', () => {
+  it('dados dois arquivos abertos, quando troco de aba, então cada uma guarda o seu texto e o que dá para desfazer', async () => {
+    await abrirNoLeaf(arquivoFalso('um.md', 'primeiro').arquivo);
+    digitar('x');
+    const { arquivo } = arquivoFalso('dois.md', 'segundo');
+    vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
+    botao('Abrir arquivo (Ctrl+O)');
+    await waitFor(() => expect(situacao()).toBe('dois.md'));
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'um.md, não salvo', 'dois.md']);
+    expect(textoDoEditor()).toBe('segundo');
+
+    botao('um.md, não salvo');
+    expect(textoDoEditor()).toBe('xprimeiro');
+    fireEvent.keyDown(editorNaTela().contentDOM, { key: 'z', ctrlKey: true });
+    expect(textoDoEditor()).toBe('primeiro');
+    expect(situacao()).toBe('um.md');
+  });
+
+  it('dado um arquivo já aberto, quando o abro de novo, então vou para a aba dele', async () => {
+    await abrirNoLeaf(arquivoFalso('nota.md', 'texto').arquivo);
+    botao('Bem-vindo ao Leaf');
+    botao('Abrir arquivo (Ctrl+O)');
+    await waitFor(() => expect(situacao()).toBe('nota.md'));
+    expect(nomesDasAbas()).toHaveLength(2);
+  });
+
+  it('dado um documento novo em branco, quando abro um arquivo, então ele ocupa o lugar dessa aba', async () => {
+    const { arquivo } = arquivoFalso('nota.md', 'texto');
+    vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
+    render(<App />);
+    botao('Novo documento');
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Documento sem título']);
+    botao('Abrir arquivo (Ctrl+O)');
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'nota.md']));
   });
 });

@@ -184,7 +184,7 @@ Como no SEMPER (`app/src/estilo.css`, o bloco `.editor-de-texto`):
 - os botões da barra **não têm moldura**: são ícones apagados (opacidade 0,55) que ficam nítidos com o mouse ou o foco;
 - o título é um campo sem moldura, grande (2,3 rem, peso 900), editável no lugar.
 
-O que **não** veio da janela da anotação do SEMPER, por ora: responsável, participantes, etiquetas, itens ligados, histórico, comentários e a linha "Anotação 37EE5B22 · criada em…". O pé do Leaf mostra a contagem de palavras e o aviso de que ainda não grava.
+O que **não** veio da janela da anotação do SEMPER, por ora: responsável, participantes, etiquetas, itens ligados, histórico, comentários e a linha "Anotação 37EE5B22 · criada em…". O pé do Leaf mostra a contagem de palavras.
 
 ### D11. O rumo do programa
 
@@ -230,6 +230,19 @@ O grupo 1 da D11. O que é só do Leaf fica em arquivos próprios (`regras/tabel
 - O que se digita colado à tabela vai para um parágrafo próprio, e a barra não age sobre uma escolha que encosta nela: um sinal ali desmancharia o Markdown escondido.
 
 Limites conhecidos: numa célula só valem negrito, itálico e código (o link se escreve com os sinais); não há botão de alinhamento, mas o que o texto já tem é respeitado.
+
+### D15. Abrir, salvar e as abas
+
+- **Um arquivo por vez**, aberto pelo seletor do aparelho. A pasta inteira continua sendo a etapa seguinte.
+- **O formato é o da D7.** Abrir e salvar sem mexer devolve o arquivo igual: propriedades, quebras de linha do Windows e tudo o mais. Sem "# " na primeira linha, o título mostrado é o nome do arquivo, e ele só é escrito se a pessoa o mudar.
+- **Onde o navegador deixa** (Chrome e Edge no computador), o Leaf grava no próprio arquivo. **Onde não deixa** (Firefox, Safari, iPhone), salvar baixa uma cópia. O aplicativo da D3 acaba com essa diferença.
+- **Contra perda:** pergunta antes de fechar uma aba ou a página com mudanças; se outro programa mexeu no arquivo, pergunta antes de gravar por cima; recusa arquivo que não é UTF-8, em vez de trocar os acentos.
+- **Uma aba por documento aberto** (pedido do dono, 23/12/2026), na mesma linha do ícone e do nome do Leaf, com um ponto nas que têm mudanças por salvar. Cada aba guarda o cursor, a rolagem e o que dá para desfazer. O mesmo arquivo não abre em duas.
+- Limite: ao recarregar ou fechar o Leaf, as abas não voltam sozinhas.
+
+### D16. As pastas do SEMPER dentro do Leaf
+
+Pedido do dono (23/12/2026): navegar no Leaf pelos documentos sincronizados com o SEMPER, nas **pastas do SEMPER na nuvem**, e abrir dali cada um numa aba. Depende da entrada com a conta e da sincronização (D4 a D6), que vêm antes. As regras da árvore já existem no SEMPER (`regras/pastas.ts`, seção 7).
 
 ---
 

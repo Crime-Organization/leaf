@@ -2,7 +2,7 @@
 // não deixa (Firefox, Safari, boa parte dos celulares), abre pelo seletor de arquivos e salva baixando uma cópia.
 
 /** O arquivo que a pessoa escolheu, para gravar nele de novo. */
-export type Arquivo = Pick<FileSystemFileHandle, 'name' | 'getFile' | 'createWritable'>;
+export type Arquivo = Pick<FileSystemFileHandle, 'name' | 'getFile' | 'createWritable' | 'isSameEntry'>;
 
 export interface ArquivoAberto {
   nome: string;

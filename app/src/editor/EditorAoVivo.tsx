@@ -128,7 +128,7 @@ const decoracao = (m: Marcacao) => (DECORACAO[m.tipo] as (m: Marcacao) => Range<
 
 /** Se a pessoa usa o dedo (celular ou tablet), e não o mouse. A mesma condição tira a faixa da margem em estilo.css. */
 const NO_TOQUE = '(pointer: coarse)';
-const porToque = () => window.matchMedia?.(NO_TOQUE).matches ?? false;   // o jsdom dos testes não tem matchMedia
+export const porToque = () => window.matchMedia?.(NO_TOQUE).matches ?? false;   // o jsdom dos testes não tem matchMedia
 
 /** O editor ganhou ou perdeu o foco. */
 const mudouOFoco = StateEffect.define<boolean>();

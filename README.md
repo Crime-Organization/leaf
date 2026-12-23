@@ -13,6 +13,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 | Repositório | criado |
 | Arquitetura | registrada em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
 | Editor ao vivo | **funcionando** — regras do SEMPER portadas e testadas |
+| Abrir e salvar `.md`, em abas | **funcionando** |
 | Pastas no disco | próxima etapa |
 | Casca Tauri | etapa 2 |
 | Sync com o SEMPER | etapa 3 |
@@ -21,6 +22,8 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
 - **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e os atalhos **Ctrl+B** e **Ctrl+I**. Sem nada selecionado, o que se escrever em seguida já sai formatado, sem sinais à mostra.
+- **Abrir e salvar** arquivos `.md` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
+- **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar.
 - **Menu "/":** numa linha, "/" abre a lista do que inserir (títulos, listas, citação, tabela, código, divisória), com busca pelo nome.
 - **Barra junto do trecho escolhido**, no computador, com os mesmos botões.
 - **Tabela editável no lugar:** Tab e Enter andam pelas células e criam linhas; os botões embaixo põem e tiram linhas e colunas.
@@ -86,7 +89,7 @@ As etapas do programa:
 
 1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER e uma pasta local aberta.
 2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos; depois, Android e iPhone.
-3. **Login e espelho** — entrar com a conta do SEMPER e manter as anotações no disco, cifradas, só as que a pessoa abriu.
+3. **Login e espelho** — entrar com a conta do SEMPER e navegar pelas pastas de lá; manter as anotações no disco, cifradas, só as que a pessoa abriu.
 4. **Sincronização** — fila de envio, detecção de edição concorrente e resolução por escolha da pessoa.
 
 Detalhes de cada etapa, e o porquê de cada decisão, em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

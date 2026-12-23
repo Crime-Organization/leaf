@@ -706,27 +706,6 @@ textarea {
   letter-spacing: -0.01em;
 }
 
-.selo {
-  display: inline-flex;
-  min-width: 0;
-  margin-left: auto;
-  padding: 3px 9px;
-  border-radius: 20px;
-  background: var(--soft);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: pre;
-}
-.selo.alterado {
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-}
-.selo-nome {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .topo-botoes {
   display: flex;
   flex: none;
@@ -749,12 +728,122 @@ textarea {
   background: var(--soft);
 }
 
+/* As abas, na linha da marca: rolam de lado quando não cabem. A ativa se emenda no documento: tem o fundo dele e cobre a
+   linha de baixo do topo (por isso a fileira desce 1px). */
+.abas {
+  --altura-da-aba: 36px;
+  --botao-da-aba: 22px;
+  --folga-da-aba: calc((var(--altura-topo) - var(--altura-da-aba)) / 2);
+  --curva-da-aba: 10px;
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  gap: 2px;
+  min-width: 0;
+  margin-bottom: -1px;
+  padding: 0 var(--curva-da-aba);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.aba {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 88px;
+  max-width: 220px;
+  margin-top: var(--folga-da-aba);
+  padding-bottom: var(--folga-da-aba);
+  color: var(--muted);
+}
+.aba:not(.ativa):hover .aba-nome {
+  background: var(--soft);
+  color: var(--text);
+}
+.aba.ativa {
+  border-radius: var(--curva-da-aba) var(--curva-da-aba) 0 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+/* As duas curvas para fora, no pé da aba ativa. */
+.aba.ativa::before,
+.aba.ativa::after {
+  position: absolute;
+  bottom: 0;
+  width: var(--curva-da-aba);
+  height: var(--curva-da-aba);
+  content: '';
+}
+.aba.ativa::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent var(--curva-da-aba), var(--bg) calc(var(--curva-da-aba) + 0.5px));
+}
+.aba.ativa::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent var(--curva-da-aba), var(--bg) calc(var(--curva-da-aba) + 0.5px));
+}
+.aba button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+/* O nome ocupa a aba inteira, para o clique valer em qualquer ponto dela; o "fechar" fica por cima, à direita. */
+.aba-nome {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: var(--altura-da-aba);
+  padding: 0 calc(var(--botao-da-aba) + 10px) 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.aba-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aba-ponto {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+}
+.aba-fechar {
+  position: absolute;
+  top: calc((var(--altura-da-aba) - var(--botao-da-aba)) / 2);
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: var(--botao-da-aba);
+  height: var(--botao-da-aba);
+  padding: 0;
+  border-radius: 6px;
+  opacity: 0;
+}
+.aba-fechar svg {
+  width: 12px;
+  height: 12px;
+}
+.aba:hover .aba-fechar,
+.aba.ativa .aba-fechar,
+.aba-fechar:focus-visible {
+  opacity: 0.65;
+}
+.aba .aba-fechar:hover {
+  background: var(--line2);
+  opacity: 1;
+}
+
 /* Quem rola é a área inteira, como no SEMPER: o título e a barra rolam junto com o texto, e a barra gruda no alto. */
 .area {
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--bg);
   scrollbar-width: thin;
+}
+.area[hidden] {
+  display: none;
 }
 
 /* A coluna: o título, a barra e o texto alinhados no mesmo eixo, com a faixa da margem reservada à esquerda. */
@@ -826,6 +915,13 @@ textarea {
 }
 
 @media (max-width: 720px) {
+  .topo {
+    gap: 8px;
+    padding: 0 8px;
+  }
+  .topo-botoes {
+    gap: 0;
+  }
   :root {
     --largura-da-margem: 2.4rem;
   }
@@ -843,6 +939,22 @@ textarea {
 
 /* No celular a faixa da margem não ocupa espaço. A mesma condição de NO_TOQUE, em EditorAoVivo.tsx. */
 @media (pointer: coarse) {
+  .abas {
+    --altura-da-aba: 40px;
+    --botao-da-aba: 32px;
+  }
+  .aba {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 170px;
+  }
+  /* Sem mouse, o "fechar" escondido seria tocado sem querer: só a aba à vista o tem. */
+  .aba:not(.ativa) .aba-fechar {
+    display: none;
+  }
+  .aba:not(.ativa) .aba-nome {
+    padding-right: 12px;
+  }
   :root {
     --largura-da-margem: 0px;
   }

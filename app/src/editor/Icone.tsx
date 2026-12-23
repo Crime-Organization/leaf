@@ -51,6 +51,8 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   abrir: <path d="M2 12.5v-9h4l1.5 2H14v7z" />,
   // Salvar: a seta que desce para a bandeja.
   salvar: <path d="M8 2.5v7M5 7l3 3 3-3M2.5 10.5v3h11v-3" />,
+  // Fechar: o x.
+  fechar: <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />,
   // Localizar.
   lupa: (
     <>

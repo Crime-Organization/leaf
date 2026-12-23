@@ -7,7 +7,7 @@ Para formatar sem decorar a sintaxe, use a **barra acima do texto** — ou os at
 
 Escreva **/** numa linha para abrir o menu do que inserir: títulos, listas, tabela. No computador, escolha um trecho e a barra aparece junto dele. A lupa no alto, ou **Ctrl+F**, localiza e substitui.
 
-No alto ficam **novo**, **abrir** (Ctrl+O) e **salvar** (Ctrl+S). O documento é um arquivo .md comum, no seu aparelho.
+No alto ficam **novo**, **abrir** (Ctrl+O) e **salvar** (Ctrl+S). O documento é um arquivo .md comum, no seu aparelho, e cada um que você abre fica numa aba.
 
 Os sinais do Markdown ficam guardados na **margem à esquerda**. Leve o cursor para a beirada esquerda de uma linha e o sinal dela aparece ali, na margem, sem empurrar o texto: o "#", o "-", o ">" ficam à vista. Nessa posição, o Backspace tira o sinal e o que você digitar entra no lugar dele. Saindo da beirada, o sinal volta a se esconder. No celular não há margem: toque numa linha para ver os sinais dela.
 

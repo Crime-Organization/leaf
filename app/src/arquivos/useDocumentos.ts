@@ -1,12 +1,12 @@
-// O documento aberto: o que está escrito, em que arquivo fica e se já foi salvo. Quem fala com o disco é arquivos.ts.
+// Os documentos abertos, um por aba: o que está escrito, em que arquivo fica e se já foi salvo. Quem fala com o disco é arquivos.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, type Documento } from '../regras/arquivoMarkdown';
 import type { Pergunta } from '../ui/JanelaDePergunta';
 import { abrirArquivo, conteudoNoDisco, gravar, NaoEhTexto, salvarComo, type Arquivo } from './arquivos';
 
-interface Aberto {
+export interface Aberto {
   documento: Documento;
-  /** Muda a cada documento: o editor recomeça, para o Ctrl+Z não trazer o texto do anterior. */
+  /** O número da aba, que não se repete. */
   numero: number;
   /** O nome do arquivo, ou null enquanto não há um. */
   nome: string | null;
@@ -45,30 +45,70 @@ const MUDOU_POR_FORA: Pergunta = {
   cancelar: 'Cancelar'
 };
 const HA_MUDANCAS: Pergunta = {
-  titulo: 'Salvar antes de sair deste documento?',
-  texto: 'Há mudanças que ainda não foram salvas. Sem salvar, elas se perdem.',
+  titulo: 'Salvar antes de fechar?',
+  texto: 'Sem salvar, elas se perdem.',
   opcoes: [NAO_SALVAR, SALVAR],
   cancelar: 'Cancelar'
 };
 
-export function useDocumento(inicial: Documento) {
-  const [aberto, setAberto] = useState<Aberto>(() => {
-    const salvo = escreverDocumento(inicial);
-    return { documento: inicial, numero: 0, nome: null, arquivo: null, salvo, noDisco: salvo };
-  });
+type Onde = Pick<Aberto, 'nome' | 'arquivo'>;
+const SEM_ARQUIVO: Onde = { nome: null, arquivo: null };
+
+const abaCom = (numero: number, documento: Documento, onde: Onde, noDisco = ''): Aberto => ({
+  documento, numero, ...onde, salvo: escreverDocumento(documento), noDisco
+});
+
+/** Se a aba tem mudanças que ainda não foram para o arquivo. */
+export const naoSalvo = (a: Aberto) => escreverDocumento(a.documento) !== a.salvo;
+/** O nome da aba: o do arquivo ou, enquanto não há um, o título. */
+export const nomeDaAba = (a: Aberto) => a.nome ?? (a.documento.titulo.trim() || 'Documento sem título');
+/** Uma aba nova em que nada se escreveu: abrir um arquivo a aproveita, em vez de deixá-la sobrando. */
+const emBranco = (a: Aberto) => !a.nome && escreverDocumento(a.documento) === '';
+
+/** As abas e a que está à vista. Há sempre pelo menos uma. */
+interface Abas {
+  abas: Aberto[];
+  ativa: number;
+}
+
+export function useDocumentos(inicial: Documento) {
+  const [estado, setEstado] = useState<Abas>(() => ({ abas: [abaCom(0, inicial, SEM_ARQUIVO)], ativa: 0 }));
+  const ultimoNumero = useRef(0);
   const [pergunta, setPergunta] = useState<(Pergunta & { numero: number; responder: (opcao: string | null) => void }) | null>(null);
   /** Quantas perguntas já houve: cada uma é uma janela nova, mesmo que o texto se repita. */
   const perguntas = useRef(0);
   /** O estado de agora, para as ações que esperam o disco ou a resposta da pessoa. */
-  const atual = useRef(aberto);
-  atual.current = aberto;
+  const atual = useRef(estado);
+  atual.current = estado;
   /** Uma ação de cada vez: dois Ctrl+S seguidos não gravam um por cima do outro. */
   const ocupado = useRef(false);
 
-  const alterado = useMemo(() => escreverDocumento(aberto.documento) !== aberto.salvo, [aberto]);
+  const algumaMudanca = useMemo(() => estado.abas.some(naoSalvo), [estado.abas]);
 
-  const mudar = (mudanca: Partial<Pick<Documento, 'titulo' | 'texto'>>) =>
-    setAberto(a => ({ ...a, documento: { ...a.documento, ...mudanca } }));
+  const aba = (numero: number) => atual.current.abas.find(a => a.numero === numero);
+  const mudarAba = (numero: number, mudanca: (a: Aberto) => Aberto) =>
+    setEstado(e => ({ ...e, abas: e.abas.map(a => (a.numero === numero ? mudanca(a) : a)) }));
+
+  const mudar = (numero: number, mudanca: Partial<Pick<Documento, 'titulo' | 'texto'>>) =>
+    mudarAba(numero, a => ({ ...a, documento: { ...a.documento, ...mudanca } }));
+
+  const mostrar = (numero: number) => setEstado(e => ({ ...e, ativa: numero }));
+
+  function porAba(documento: Documento, onde: Onde, noDisco?: string) {
+    const nova = abaCom(++ultimoNumero.current, documento, onde, noDisco);
+    setEstado(e => ({ abas: [...e.abas.filter(a => !(onde.nome && emBranco(a))), nova], ativa: nova.numero }));
+  }
+
+  function tirarAba(numero: number) {
+    // Fechar a última deixa um documento novo no lugar.
+    const reserva = abaCom(++ultimoNumero.current, documentoNovo(), SEM_ARQUIVO);
+    setEstado(e => {
+      const onde = e.abas.findIndex(a => a.numero === numero);
+      const abas = e.abas.filter(a => a.numero !== numero);
+      if (!abas.length) return { abas: [reserva], ativa: reserva.numero };
+      return { abas, ativa: e.ativa === numero ? abas[Math.min(onde, abas.length - 1)].numero : e.ativa };
+    });
+  }
 
   const perguntar = (p: Pergunta) =>
     new Promise<string | null>(pronto => {
@@ -82,12 +122,12 @@ export function useDocumento(inicial: Documento) {
       });
     });
 
-  /** Grava o documento. Diz se ficou salvo. */
-  async function gravarDocumento(): Promise<boolean> {
-    const { documento, nome, arquivo, noDisco } = atual.current;
+  /** Grava o documento da aba. Diz se ficou salvo. */
+  async function gravarDocumento(numero: number): Promise<boolean> {
+    const { documento, nome, arquivo, noDisco } = aba(numero)!;
     const conteudo = escreverDocumento(documento);
     const marcarSalvo = (onde: { nome: string; arquivo: Arquivo | null }) =>
-      setAberto(a => ({ ...a, ...onde, salvo: conteudo, noDisco: conteudo }));
+      mudarAba(numero, a => ({ ...a, ...onde, salvo: conteudo, noDisco: conteudo }));
 
     async function emOutroArquivo() {
       const onde = await salvarComo(nome ?? nomeDoArquivo(documento.titulo), conteudo);
@@ -116,18 +156,6 @@ export function useDocumento(inicial: Documento) {
     }
   }
 
-  /** Se dá para trocar de documento: nada a perder, ou a pessoa salvou, ou disse que não quer salvar. */
-  async function podeTrocar(): Promise<boolean> {
-    const { documento, salvo } = atual.current;
-    if (escreverDocumento(documento) === salvo) return true;
-    const resposta = await perguntar(HA_MUDANCAS);
-    return resposta === SALVAR ? gravarDocumento() : resposta === NAO_SALVAR;
-  }
-
-  function trocar(documento: Documento, onde: Pick<Aberto, 'nome' | 'arquivo'>, noDisco: string) {
-    setAberto(a => ({ documento, ...onde, numero: a.numero + 1, salvo: escreverDocumento(documento), noDisco }));
-  }
-
   const umaDeCadaVez = async (acao: () => Promise<unknown>) => {
     if (ocupado.current) return;
     ocupado.current = true;
@@ -138,17 +166,31 @@ export function useDocumento(inicial: Documento) {
     }
   };
 
-  const salvar = () => umaDeCadaVez(gravarDocumento);
+  const salvar = () => umaDeCadaVez(() => gravarDocumento(atual.current.ativa));
 
-  const novo = () =>
+  const novo = () => porAba(documentoNovo(), SEM_ARQUIVO);
+
+  const fechar = (numero: number) =>
     umaDeCadaVez(async () => {
-      if (await podeTrocar()) trocar(documentoNovo(), { nome: null, arquivo: null }, '');
+      const fechando = aba(numero);
+      if (!fechando) return;
+      if (naoSalvo(fechando)) {
+        mostrar(numero);   // para a pessoa ver de que documento se fala
+        const resposta = await perguntar({ ...HA_MUDANCAS, texto: `"${nomeDaAba(fechando)}" tem mudanças que ainda não foram salvas. ${HA_MUDANCAS.texto}` });
+        if (resposta === null || (resposta === SALVAR && !(await gravarDocumento(numero)))) return;
+      }
+      tirarAba(numero);
     });
+
+  /** A aba que já tem esse arquivo. */
+  async function abaDoArquivo(arquivo: Arquivo | null) {
+    for (const a of atual.current.abas) if (arquivo && a.arquivo && (await a.arquivo.isSameEntry(arquivo as FileSystemFileHandle))) return a;
+    return null;
+  }
 
   async function abrir() {
     if (ocupado.current) return;
-    // Fora da vez: há navegador que não avisa quando a pessoa fecha o seletor, e a vez ficaria presa. E o seletor vem antes da
-    // pergunta porque o navegador só o abre logo depois de um clique.
+    // Fora da vez: há navegador que não avisa quando a pessoa fecha o seletor, e a vez ficaria presa.
     let escolhido: Awaited<ReturnType<typeof abrirArquivo>>;
     try {
       escolhido = await abrirArquivo();
@@ -158,18 +200,19 @@ export function useDocumento(inicial: Documento) {
     }
     if (!escolhido) return;
     const { nome, arquivo, conteudo } = escolhido;
-    await umaDeCadaVez(async () => {
-      if (await podeTrocar()) trocar(lerDocumento(conteudo, nome), { nome, arquivo }, conteudo);
-    });
+    // O mesmo arquivo em duas abas acabaria com uma apagando o que a outra salvou.
+    const jaAberta = await abaDoArquivo(arquivo);
+    if (jaAberta) mostrar(jaAberta.numero);
+    else porAba(lerDocumento(conteudo, nome), { nome, arquivo }, conteudo);
   }
 
   // Fechar a página com mudanças: o navegador pergunta antes.
   useEffect(() => {
-    if (!alterado) return;
+    if (!algumaMudanca) return;
     const segurar = (evento: BeforeUnloadEvent) => evento.preventDefault();
     window.addEventListener('beforeunload', segurar);
     return () => window.removeEventListener('beforeunload', segurar);
-  }, [alterado]);
+  }, [algumaMudanca]);
 
   const acoes = useRef({ salvar, abrir });
   acoes.current = { salvar, abrir };
@@ -185,6 +228,5 @@ export function useDocumento(inicial: Documento) {
     return () => window.removeEventListener('keydown', aoApertar);
   }, []);
 
-  const { documento, numero, nome } = aberto;
-  return { titulo: documento.titulo, texto: documento.texto, numero, nome, alterado, pergunta, mudar, novo, abrir, salvar };
+  return { ...estado, pergunta, mudar, mostrar, novo, abrir, salvar, fechar };
 }

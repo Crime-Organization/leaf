@@ -29,7 +29,9 @@ function Cenario({ inicial }: { inicial: string }) {
 }
 
 export function editorNaTela(): EditorView {
-  const view = EditorView.findFromDOM(document.querySelector<HTMLElement>('.cm-editor')!);
+  // Com várias abas, o da que está à vista.
+  const naTela = Array.from(document.querySelectorAll<HTMLElement>('.cm-editor')).find(e => !e.closest('[hidden]'))!;
+  const view = EditorView.findFromDOM(naTela);
   if (!view) throw new Error('O editor não foi desenhado.');
   return view;
 }
