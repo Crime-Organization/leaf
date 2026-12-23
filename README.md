@@ -21,6 +21,10 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
 - **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e os atalhos **Ctrl+B** e **Ctrl+I**. Sem nada selecionado, o que se escrever em seguida já sai formatado, sem sinais à mostra.
+- **Menu "/":** numa linha, "/" abre a lista do que inserir (títulos, listas, citação, tabela, código, divisória), com busca pelo nome.
+- **Barra junto do trecho escolhido**, no computador, com os mesmos botões.
+- **Tabela editável no lugar:** Tab e Enter andam pelas células e criam linhas; os botões embaixo põem e tiram linhas e colunas.
+- **Localizar e substituir** (Ctrl+F ou a lupa no alto), só no que se vê: os sinais escondidos ficam de fora.
 - **Listas:** o Enter continua a lista (bolinha, número ou tarefa) e, num item vazio, sai dela.
 - **Apagar** ao lado de um negrito, itálico ou código não estraga a formatação.
 - **Link:** o botão pede o endereço numa janela do próprio Leaf, e Ctrl+clique abre o link (só `https`, `http` e `mailto`).
@@ -71,7 +75,7 @@ Um aplicativo de janela própria, com ícone no menu Iniciar, que:
 
 Decidido pelo dono em 23/12/2026 (ver D11 em [docs/ARQUITETURA.md](docs/ARQUITETURA.md)). O editor cresce nesta ordem:
 
-1. menu "/", barra ao selecionar, edição de tabela, localizar e substituir;
+1. menu "/", barra ao selecionar, edição de tabela, localizar e substituir (**pronto**);
 2. marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé;
 3. sumário, recolher seções, arrastar parágrafos;
 4. ligações `[[` e quem aponta para o documento.

@@ -13,7 +13,8 @@
 // O Enter, o Backspace, o Delete e o que se digita seguem as regras do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
 // Ainda falta, em relação ao SEMPER: as setas pularem os sinais escondidos (`soEscondido`).
 import { EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
-import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
+import { openSearchPanel } from '@codemirror/search';
+import { Decoration, EditorView, keymap, showTooltip, WidgetType, type DecorationSet, type Tooltip } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
 import {
@@ -38,10 +39,12 @@ import {
   type TipoDaMarcacao,
   type Troca
 } from '../regras/aoVivo';
-import { alternarMarca, comecoDaLinha, type Escolha, type Marca, type MarcaDoBotao } from '../regras/formatacao';
+import { alternarMarca, comecoDaLinha, type Escolha, type Intervalo, type MarcaDoBotao } from '../regras/formatacao';
+import { buscaNoTexto } from './busca';
+import { abrirLinkDoClique, atributosDoLink, CLASSE, classesDoDestaque } from './destaques';
+import { menuDoTexto } from './menuDoTexto';
+import { celulaEmFoco, entrarNaTabela, ESCRITA_NA_TABELA, marcarNaCelula, TabelaAoVivo } from './tabelaAoVivo';
 
-/** O prefixo das classes dos trechos e dos desenhos (as cores e os tamanhos ficam em estilo.css). */
-const CLASSE = 'ao-vivo-';
 /** O prefixo das classes de cada tipo de linha. */
 const CLASSE_DA_LINHA = 'ao-vivo-linha-';
 /** O que o leitor de tela diz no lugar da bolinha. */
@@ -108,17 +111,13 @@ class Caixinha extends WidgetType {
   ignoreEvent() { return true; }
 }
 
-/** As classes de um trecho destacado (negrito, itálico, tachado, código, link). */
-const classesDoDestaque = (marcas: Marca[], link?: string) =>
-  [...marcas, ...(link ? ['link'] : [])].map(m => CLASSE + m).join(' ');
-
 /** A decoração de cada tipo de marcação da regra. */
 const DECORACAO: { [T in TipoDaMarcacao]: (m: MarcacaoDo<T>) => Range<Decoration> } = {
   linha: m => Decoration.line({ class: m.classe.split(' ').map(c => CLASSE_DA_LINHA + c).join(' ') }).range(m.inicio),
   esconder: m => Decoration.replace(m.leitura ? { widget: new Leitura(m.leitura) } : {}).range(m.inicio, m.fim),
   destaque: m => Decoration.mark({
     class: classesDoDestaque(m.marcas, m.link),
-    attributes: m.link ? { 'data-endereco': m.link, title: 'Ctrl+clique para abrir o link' } : undefined
+    attributes: m.link ? atributosDoLink(m.link) : undefined
   }).range(m.inicio, m.fim),
   marcador: m => Decoration.replace({ widget: new Bolinha() }).range(m.inicio, m.fim),
   caixinha: m => Decoration.replace({ widget: new Caixinha(m.marcada, m.troca, m.nome) }).range(m.inicio, m.fim),
@@ -140,6 +139,10 @@ interface AoVivo {
   todas: DecorationSet;
   atomicas: DecorationSet;
   comFoco: boolean;
+  /** Onde estão as tabelas desenhadas. */
+  tabelas: Intervalo[];
+  /** A pessoa está escrevendo uma tabela à mão: ela fica em texto até o cursor sair. */
+  tabelaEmTexto: boolean;
 }
 
 /** As marcações que desenham o começo da linha (o título, a lista e a tarefa). */
@@ -180,14 +183,37 @@ function linhaDaMargem(linhas: LinhaAoVivo[], state: EditorState): LinhaAoVivo |
   return selecao.head < linha.inicio + linha.prefixo ? linha : null;
 }
 
+/** Os trechos do texto que são tabela. */
+function tabelasDe(linhas: LinhaAoVivo[]): Intervalo[] {
+  const tabelas: Intervalo[] = [];
+  linhas.forEach((linha, i) => {
+    if (linha.tipo !== 'tabela') return;
+    if (linhas[i - 1]?.tipo === 'tabela') tabelas[tabelas.length - 1].fim = linha.fim;
+    else tabelas.push({ inicio: linha.inicio, fim: linha.fim });
+  });
+  return tabelas;
+}
+
 /** Monta as decorações do texto, com o sinal da linha do cursor à vista: na margem ou, no celular, no próprio lugar. */
-function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean): AoVivo {
+function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean, tabelaEmTexto: boolean): AoVivo {
   const naMargem = linhaDaMargem(linhas, state);
   const tocada = comFoco && porToque() ? linhas[linhaDaPosicao(linhas, state.selection.main.head)] : null;
   const todas: Range<Decoration>[] = [];
   const atomicas: Range<Decoration>[] = [];
 
+  // Fica em texto a tabela que se está escrevendo à mão, e aquela em que a busca achou um trecho.
+  const { from, to, empty } = state.selection.main;
+  const emTexto = (t: Intervalo) => (tabelaEmTexto || !empty) && from >= t.inicio && to <= t.fim;
+  const tabelas = tabelasDe(linhas).filter(t => !emTexto(t));
+  for (const { inicio, fim } of tabelas) {
+    const tabela = Decoration.replace({ widget: new TabelaAoVivo(state.sliceDoc(inicio, fim)), block: true }).range(inicio, fim);
+    todas.push(tabela);
+    atomicas.push(tabela);
+  }
+
   for (const m of marcacoesAoVivo(linhas)) {
+    if (tabelas.some(t => m.inicio >= t.inicio && m.inicio <= t.fim)) continue;
+
     // Um trecho vazio (que a regra não desenha) não vira decoração: o CodeMirror recusa intervalo vazio em "replace".
     if (m.tipo !== 'linha' && m.inicio === m.fim) continue;
 
@@ -210,7 +236,7 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean): 
     if (tomaOLugar(m) && m.tipo !== 'linha') atomicas.push(faixa);
   }
 
-  return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true), comFoco };
+  return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true), comFoco, tabelas, tabelaEmTexto };
 }
 
 /**
@@ -218,13 +244,15 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean): 
  * escrita leem daqui.
  */
 const aoVivo = StateField.define<AoVivo>({
-  create: state => desenhar(linhasAoVivo(state.doc.toString()), state, false),
+  create: state => desenhar(linhasAoVivo(state.doc.toString()), state, false, false),
   update: (valor, tr) => {
     let { comFoco } = valor;
     for (const efeito of tr.effects) if (efeito.is(mudouOFoco)) comFoco = efeito.value;
     if (!tr.docChanged && !tr.selection && comFoco === valor.comFoco) return valor;
     const linhas = tr.docChanged ? linhasAoVivo(tr.newDoc.toString()) : valor.linhas;
-    return desenhar(linhas, tr.state, comFoco);
+    const digitou = tr.docChanged && tr.isUserEvent('input.type') && !tr.isUserEvent(ESCRITA_NA_TABELA);
+    const naTabela = linhas[linhaDaPosicao(linhas, tr.state.selection.main.head)].tipo === 'tabela';
+    return desenhar(linhas, tr.state, comFoco, naTabela && (digitou || valor.tabelaEmTexto));
   },
   provide: f => [
     EditorView.decorations.from(f, v => v.todas),
@@ -246,6 +274,12 @@ export interface ApiDoEditor {
   aplicar: (regra: (escolha: Escolha) => Escolha) => void;
   /** Liga ou desliga o negrito, o itálico ou o código no trecho escolhido ou, sem trecho, para o que se digitar. */
   marcar: (marca: MarcaDoBotao) => void;
+  /** Se a pessoa está escrevendo numa célula de tabela, onde só cabem negrito, itálico e código. */
+  naCelula: () => boolean;
+  /** Abre o painel de localizar e substituir. */
+  localizar: () => void;
+  /** Onde desenhar a barra que aparece junto do trecho escolhido. */
+  lugarDaBarra: HTMLElement;
   /** Devolve o foco para onde a pessoa escreve. */
   focar: () => void;
   /** Leva o cursor para uma posição e deixa o texto em volta escolhido. */
@@ -273,8 +307,15 @@ function mudancaPara(antes: string, resultado: Escolha, evento: string) {
 const trocar = (view: EditorView, resultado: Escolha, evento: string) =>
   view.dispatch(mudancaPara(view.state.doc.toString(), resultado, evento));
 
+/** Se o cursor ou o trecho escolhido encosta numa tabela desenhada: um sinal posto ali desmancharia o Markdown dela. */
+const encostaEmTabela = (state: EditorState) => {
+  const { from, to } = state.selection.main;
+  return state.field(aoVivo).tabelas.some(t => from <= t.fim && to >= t.inicio);
+};
+
 /** Aplica a regra no editor: a regra devolve o texto novo, e o editor troca o texto e a escolha de uma vez. */
 function aplicarNoEditor(view: EditorView, regra: (escolha: Escolha) => Escolha) {
+  if (encostaEmTabela(view.state)) return;
   const escolha = escolhaDe(view);
   const resultado = regra(escolha);
   if (resultado.texto !== escolha.texto) trocar(view, resultado, 'input.formatar');
@@ -326,6 +367,10 @@ function apagarOMarcadorNoComeco(view: EditorView): boolean {
 
 /** O Backspace ("paraTras") e o Delete que apagam o que a pessoa vê, sem desmanchar a formatação (`apagar`). */
 const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): boolean => {
+  // Ao lado de uma tabela, apagar entra nela, em vez de juntar a linha com o Markdown que não se vê.
+  const { empty, head } = view.state.selection.main;
+  const vizinha = view.state.field(aoVivo).tabelas.find(t => (paraTras ? head === t.fim || head === t.fim + 1 : head === t.inicio || head === t.inicio - 1));
+  if (empty && vizinha) return entrarNaTabela(view, vizinha.inicio, !paraTras);
   if (naMargem(view.state)) return false;
   const { linhas } = view.state.field(aoVivo);
   const escolha = escolhaDe(view);
@@ -336,6 +381,48 @@ const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): 
   trocarAvisando(view, resultado, evento);
   return true;
 };
+
+/** A seta que chega a uma tabela entra nela, em vez de pular por cima. */
+const setaParaTabela = (paraBaixo: boolean) => (view: EditorView): boolean => {
+  const atual = view.state.selection.main;
+  if (!atual.empty) return false;
+  const { tabelas } = view.state.field(aoVivo);
+  const alvo = view.moveVertically(atual, paraBaixo).head;
+  const tabela = paraBaixo
+    ? tabelas.find(t => t.inicio >= atual.head && alvo >= t.inicio)
+    : tabelas.filter(t => t.fim <= atual.head && alvo <= t.fim).at(-1);
+  return tabela ? entrarNaTabela(view, tabela.inicio, paraBaixo) : false;
+};
+
+/** O que se digita colado a uma tabela desenhada vai para um parágrafo próprio, e não para dentro do Markdown dela. */
+const escreverForaDaTabela = EditorState.transactionFilter.of(tr => {
+  if (!tr.docChanged || tr.isUserEvent(ESCRITA_NA_TABELA) || !(tr.isUserEvent('input.type') || tr.isUserEvent('input.paste'))) return tr;
+  const { head, empty } = tr.startState.selection.main;
+  const tabela = tr.startState.field(aoVivo).tabelas.find(t => head === t.inicio || head === t.fim);
+  if (!empty || !tabela) return tr;
+  let escrito = '';
+  tr.changes.iterChanges((_de, _ate, _a, _b, texto) => { escrito += texto.toString(); });
+  const antes = head === tabela.fim ? '\n\n' : '';
+  const depois = antes ? '' : '\n\n';
+  return {
+    changes: { from: head, insert: antes + escrito + depois },
+    selection: { anchor: head + antes.length + escrito.length },
+    scrollIntoView: true,
+    userEvent: 'input'
+  };
+});
+
+/**
+ * A barra junto do trecho escolhido. Só no computador: no celular, o menu do próprio aparelho (copiar, colar) abre ali, e a
+ * barra de cima está sempre à mão.
+ */
+function barraNoTrecho(lugar: HTMLElement): Extension {
+  const criar = () => ({ dom: lugar });
+  return showTooltip.compute([aoVivo, 'selection'], (state): Tooltip | null => {
+    const { from, empty } = state.selection.main;
+    return empty || !state.field(aoVivo).comFoco || porToque() ? null : { pos: from, above: true, create: criar };
+  });
+}
 
 /** Liga, desliga ou esquece a marca pendente. */
 const porPendente = StateEffect.define<MarcaPendente | null>();
@@ -357,6 +444,11 @@ const marcaPendente = StateField.define<MarcaPendente | null>({
 
 /** Põe ou tira a marca do trecho escolhido; sem trecho, da palavra do cursor ou do que se digitar (`marcarNoCursor`). */
 function marcar(view: EditorView, marca: MarcaDoBotao) {
+  if (celulaEmFoco(view)) {
+    marcarNaCelula(view, marca);
+    return;
+  }
+  if (encostaEmTabela(view.state)) return;
   const { texto, inicio, fim } = escolhaDe(view);
   if (inicio !== fim) {
     aplicarNoEditor(view, escolha => alternarMarca(escolha, marca));
@@ -406,21 +498,8 @@ const escreverNoLugar = EditorState.transactionFilter.of(tr => {
   return { changes: { from: onde, insert: texto }, selection: { anchor: onde + texto.length }, scrollIntoView: true, userEvent: evento };
 });
 
-/** O link de e-mail abre no programa de e-mail, e não numa aba. */
-const DE_EMAIL = 'mailto:';
-
-/** Ctrl+clique (ou Cmd+clique) abre o link; o clique simples põe o cursor nele. A regra só marca endereço permitido. */
-const cliqueNoLink = EditorView.domEventHandlers({
-  mousedown: evento => {
-    if (!evento.ctrlKey && !evento.metaKey) return false;
-    const endereco = evento.target instanceof Element && evento.target.closest('[data-endereco]')?.getAttribute('data-endereco');
-    if (!endereco) return false;
-    evento.preventDefault();
-    if (endereco.startsWith(DE_EMAIL)) window.location.assign(endereco);
-    else window.open(endereco, '_blank', 'noopener,noreferrer');
-    return true;
-  }
-});
+/** Onde o "/" é só uma barra. */
+const SEM_MENU = new Set<LinhaAoVivo['tipo']>(['cerca', 'codigo', 'tabela']);
 
 interface Props {
   /** O texto do documento. Mudar por fora troca o conteúdo do editor. */
@@ -445,6 +524,8 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
     const pai = alvo.current;
     if (!pai) return;
 
+    const lugarDaBarra = document.createElement('div');
+    lugarDaBarra.className = 'barra-no-trecho';
     const extensoes: Extension[] = [
       history(),
       keymap.of([
@@ -452,6 +533,8 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
         { key: 'Backspace', run: apagarOMarcadorNoComeco },
         { key: 'Backspace', run: apagarAoVivo(true, 'delete.backward') },
         { key: 'Delete', run: apagarAoVivo(false, 'delete.forward') },
+        { key: 'ArrowDown', run: setaParaTabela(true) },
+        { key: 'ArrowUp', run: setaParaTabela(false) },
         ...ATALHOS_DA_BARRA.map(({ key, marca }) => ({
           key,
           run: (view: EditorView) => {
@@ -467,7 +550,20 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       EditorView.focusChangeEffect.of((_estado, comFoco) => mudouOFoco.of(comFoco)),
       marcaPendente,
       escreverNoLugar,
-      cliqueNoLink,
+      escreverForaDaTabela,
+      barraNoTrecho(lugarDaBarra),
+      buscaNoTexto(state => state.field(aoVivo).linhas),
+      menuDoTexto({
+        podeAbrir: (state, posicao) => {
+          const { linhas } = state.field(aoVivo);
+          return !SEM_MENU.has(linhas[linhaDaPosicao(linhas, posicao)].tipo);
+        },
+        aoEscolher: (visor, resultado) => {
+          trocar(visor, resultado, 'input.menu');
+          entrarNaTabela(visor, resultado.inicio, true);
+        }
+      }),
+      EditorView.domEventHandlers({ mousedown: abrirLinkDoClique }),
       EditorState.readOnly.of(false),
       EditorView.updateListener.of(update => {
         if (update.docChanged) mudar.current(update.state.doc.toString());
@@ -499,6 +595,11 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       marcar: marca => {
         if (editor.current) marcar(editor.current, marca);
       },
+      naCelula: () => !!editor.current && celulaEmFoco(editor.current) !== null,
+      localizar: () => {
+        if (editor.current) openSearchPanel(editor.current);
+      },
+      lugarDaBarra,
       focar: () => editor.current?.focus(),
       irPara: (inicio, fim) => {
         const atual = editor.current;

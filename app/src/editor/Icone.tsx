@@ -45,6 +45,13 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   ),
   // Código.
   codigo: <path d="M6 5L3 8l3 3M10 5l3 3-3 3" />,
+  // Localizar.
+  lupa: (
+    <>
+      <circle cx="7" cy="7" r="4.2" />
+      <path d="M10.2 10.2L13.5 13.5" />
+    </>
+  ),
   // Link.
   vinculo: (
     <>

@@ -77,6 +77,8 @@
   --largura-da-coluna: 46rem;
   /* A faixa à esquerda do texto onde o sinal da linha aparece. O texto é alinhado depois dela. */
   --largura-da-margem: 3.2rem;
+  /* A barra de formatação: o botão e a folga de cima (6px) e de baixo (8px) */
+  --altura-da-barra: calc(var(--botao-da-formatacao) + 14px);
   --altura-topo: 56px;
   --altura-pe: 30px;
 }
@@ -348,7 +350,6 @@ textarea {
 
 .caixa-formatada-barra {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -357,6 +358,7 @@ textarea {
   --fundo-do-botao: transparent;
   --borda-do-botao: transparent;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: var(--botao-da-formatacao);
@@ -394,6 +396,195 @@ textarea {
 .barra-italico {
   font-style: italic;
   font-weight: 700;
+}
+
+/* A barra do trecho escolhido e o menu do "/" flutuam sobre o texto. */
+.editor-ao-vivo .cm-tooltip:is(.barra-no-trecho, .menu-do-texto) {
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.barra-no-trecho {
+  padding: 4px;
+}
+.barra-no-trecho .caixa-formatada-botao {
+  opacity: 1;
+}
+.editor-ao-vivo .cm-tooltip.menu-do-texto > ul {
+  max-height: 20em;
+  padding: 4px;
+  font-family: inherit;
+}
+.editor-ao-vivo .cm-tooltip.menu-do-texto > ul > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: var(--texto-corrido);
+}
+.editor-ao-vivo .cm-tooltip.menu-do-texto > ul > li[aria-selected] {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+.menu-do-texto .cm-completionDetail {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-codigo);
+  font-size: var(--texto-miudo);
+  font-style: normal;
+}
+
+/* ============================================================================
+   LOCALIZAR E SUBSTITUIR — o painel do CodeMirror, preso logo abaixo da barra
+   ========================================================================== */
+.editor-ao-vivo .cm-editor .cm-panels {
+  z-index: 2;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--text);
+}
+.editor-ao-vivo .cm-editor .cm-panels-top {
+  top: var(--altura-da-barra);
+  margin-bottom: 14px;
+}
+.editor-ao-vivo .cm-editor .cm-panel.cm-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 44px 10px 10px;
+}
+/* O que é de substituir fica numa segunda linha. */
+.cm-panel.cm-search::after {
+  flex-basis: 100%;
+  order: 1;
+  content: '';
+}
+.cm-panel.cm-search [name^='replace'] {
+  order: 2;
+}
+.editor-ao-vivo .cm-editor .cm-search .cm-textfield {
+  flex: 1 1 200px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--texto-nota);
+}
+.editor-ao-vivo .cm-editor .cm-search .cm-button {
+  min-height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.editor-ao-vivo .cm-editor .cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+/* Selecionar tudo e expressão regular são ferramentas de programador. */
+.editor-ao-vivo .cm-editor .cm-search :is(br, [name='select'], label:has([name='re'])) {
+  display: none;
+}
+.editor-ao-vivo .cm-editor .cm-search [name='close'] {
+  top: 6px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+  font-size: 20px;
+  cursor: pointer;
+}
+.editor-ao-vivo .cm-editor .cm-searchMatch {
+  border-radius: 3px;
+  background: var(--accent-tint);
+  outline: 1px solid var(--accent);
+}
+.editor-ao-vivo .cm-editor .cm-searchMatch-selected {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ============================================================================
+   A TABELA — desenhada no texto, com as células editáveis
+   ========================================================================== */
+.tabela {
+  position: relative;
+  padding: 6px 0;
+}
+.tabela-rolagem {
+  overflow-x: auto;
+}
+.tabela table {
+  border-collapse: collapse;
+  font-size: var(--texto-tabela);
+}
+.tabela :is(th, td) {
+  min-width: 90px;
+  max-width: 320px;
+  padding: 0;
+  border: 1px solid var(--line2);
+  vertical-align: top;
+}
+.tabela th {
+  background: var(--soft);
+  font-weight: 700;
+}
+.tabela-celula {
+  min-height: 34px;
+  padding: 6px 10px;
+  white-space: pre-wrap;
+  cursor: text;
+}
+.tabela-celula:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tabela-botoes {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  display: none;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--superficie);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.tabela:focus-within .tabela-botoes {
+  display: flex;
+}
+.tabela-botoes button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.tabela-botoes button:hover {
+  background: var(--soft);
 }
 
 /* ============================================================================
@@ -524,6 +715,22 @@ textarea {
   font-weight: 700;
   white-space: nowrap;
   flex: none;
+}
+
+.topo-botao {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+}
+.topo-botao:hover {
+  background: var(--soft);
 }
 
 /* Quem rola é a área inteira, como no SEMPER: o título e a barra rolam junto com o texto, e a barra gruda no alto. */

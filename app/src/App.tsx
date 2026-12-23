@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BarraDeFormatacao } from './editor/BarraDeFormatacao';
 import { EditorAoVivo, type ApiDoEditor } from './editor/EditorAoVivo';
+import { Icone } from './editor/Icone';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 
 /** Quantas palavras há no texto (espaços em branco separam palavras). */
@@ -34,6 +36,15 @@ export default function App() {
           <span className="marca-nome">Leaf</span>
         </div>
         <span className="selo">Rascunho local</span>
+        <button
+          type="button"
+          className="topo-botao"
+          aria-label="Localizar e substituir (Ctrl+F)"
+          title="Localizar e substituir (Ctrl+F)"
+          onClick={() => api?.localizar()}
+        >
+          <Icone nome="lupa" />
+        </button>
       </header>
 
       {/* A diagramação do SEMPER: o título grande, a barra de formatação logo abaixo e, depois, o texto. */}
@@ -49,6 +60,7 @@ export default function App() {
           />
           <BarraDeFormatacao editor={api} />
           <EditorAoVivo texto={texto} aoMudar={setTexto} aoPronto={setApi} />
+          {api && createPortal(<BarraDeFormatacao editor={api} noTrecho />, api.lugarDaBarra)}
         </div>
       </main>
 

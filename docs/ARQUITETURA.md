@@ -218,6 +218,19 @@ No celular não existe a margem da D9, e a faixa dela não ocupa espaço. Os sin
 - Mesmo à vista, os sinais seguem protegidos pelas regras da D12: apagar tira a letra, não o sinal. Para tirar a formatação, usa-se o botão ou o Backspace no começo da linha.
 - O editor não pega o foco ao abrir, para não mostrar sinais nem abrir o teclado antes do toque.
 
+### D14. Menu "/", barra do trecho, tabela e localizar
+
+O grupo 1 da D11. O que é só do Leaf fica em arquivos próprios (`regras/tabela.ts`, `regras/menuDeInserir.ts`, `editor/tabelaAoVivo.ts`, `editor/menuDoTexto.ts`, `editor/busca.ts`), para `aoVivo.ts` e `formatacao.ts` continuarem iguais aos do SEMPER.
+
+- **Peças oficiais** do CodeMirror para o menu (`@codemirror/autocomplete`) e para localizar (`@codemirror/search`), em versão exata. Elas não mudam as versões travadas de `state`, `view` e `commands`.
+- **Menu "/"** abre no começo da linha ou depois de um espaço; não abre em código nem em tabela.
+- **Barra do trecho** só no computador: no celular, o menu do próprio aparelho (copiar, colar) abre no mesmo lugar, e a barra de cima está sempre à mão.
+- **Localizar** só acha o que se vê. Sem isso, "substituir tudo" num traço desmancharia listas e tabelas.
+- **Tabela** é desenhada e editada no lugar; o texto continua Markdown. Mudar uma célula reescreve a tabela com espaços padronizados. A tabela fica em texto enquanto se escreve uma à mão e enquanto a busca tem um trecho escolhido nela.
+- O que se digita colado à tabela vai para um parágrafo próprio, e a barra não age sobre uma escolha que encosta nela: um sinal ali desmancharia o Markdown escondido.
+
+Limites conhecidos: numa célula só valem negrito, itálico e código (o link se escreve com os sinais); não há botão de alinhamento, mas o que o texto já tem é respeitado.
+
 ---
 
 ## 4. Limites que a interface precisa mostrar
