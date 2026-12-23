@@ -318,6 +318,12 @@ textarea {
   color: var(--muted);
 }
 
+/* No celular não há margem: os sinais da linha tocada aparecem no próprio lugar, apagados para não competir com o texto. */
+.ao-vivo-sinal {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 /* ============================================================================
    A BARRA DE FORMATAÇÃO — as classes do SEMPER (.caixa-formatada-*)
    Como no SEMPER: a barra fica abaixo do título e acima do texto, e gruda no
@@ -615,5 +621,12 @@ textarea {
   .pe span:nth-child(2),
   .pe-recado {
     display: none;
+  }
+}
+
+/* No celular a faixa da margem não ocupa espaço. A mesma condição de NO_TOQUE, em EditorAoVivo.tsx. */
+@media (pointer: coarse) {
+  :root {
+    --largura-da-margem: 0px;
   }
 }

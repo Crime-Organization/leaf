@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { EditorAoVivo, type ApiDoEditor } from './EditorAoVivo';
 
 afterEach(cleanup);
@@ -241,6 +241,69 @@ describe('EditorAoVivo', () => {
       fireEvent.mouseDown(screen.getByText(/site/), { ctrlKey: true });
 
       expect(abrir).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('no celular', () => {
+    // O jsdom não tem matchMedia; o CodeMirror também a usa, para saber da impressão, e registra um ouvinte nela.
+    beforeEach(() =>
+      vi.stubGlobal('matchMedia', (consulta: string) =>
+        Object.assign(new EventTarget(), { matches: consulta === '(pointer: coarse)', addListener: () => {}, removeListener: () => {} })
+      )
+    );
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** O texto de cada linha, como aparece na tela. */
+    const linhasNaTela = (container: HTMLElement) => Array.from(container.querySelectorAll('.cm-line'), linha => linha.textContent);
+
+    /** Toca numa posição do texto e espera a tela mostrar os sinais. */
+    async function tocar(tela: ReturnType<typeof montar>, posicao: number) {
+      act(() => tela.api().irPara(posicao));
+      await waitFor(() => expect(tela.container.querySelector('.ao-vivo-sinal')).not.toBeNull());
+    }
+
+    it('quando o editor aparece, então nenhum sinal está à vista e o teclado não abre sozinho', () => {
+      const { container, conteudo } = montar('# Olá\n- um **forte**');
+
+      expect(linhasNaTela(container)).toEqual(['Olá', 'um forte']);
+      expect(document.activeElement).not.toBe(conteudo());
+    });
+
+    it('quando toco numa linha e depois em outra, então só a tocada mostra os sinais', async () => {
+      const tela = montar('# Olá\n- um **forte**');
+
+      await tocar(tela, 10);
+      expect(linhasNaTela(tela.container)).toEqual(['Olá', '- um **forte**']);
+
+      act(() => tela.api().irPara(3));
+      expect(linhasNaTela(tela.container)).toEqual(['# Olá', 'um forte']);
+    });
+
+    it('dada a linha tocada, quando saio do texto, então os sinais somem', async () => {
+      const tela = montar('# Olá');
+      await tocar(tela, 3);
+
+      act(() => tela.conteudo().blur());
+
+      await waitFor(() => expect(linhasNaTela(tela.container)).toEqual(['Olá']));
+    });
+
+    it('dados os sinais à vista, quando apago logo depois do negrito, então a formatação fica', async () => {
+      const tela = montar('um **forte**');
+      await tocar(tela, 12);
+
+      fireEvent.keyDown(tela.conteudo(), { key: 'Backspace' });
+
+      expect(tela.textoAtual()).toBe('um **fort**');
+    });
+
+    it('dado o cursor antes do sinal de uma tarefa, quando aperto Backspace, então a linha vira texto comum e não junta com a de cima', async () => {
+      const tela = montar('acima\n- [ ] ligar');
+      await tocar(tela, 6);
+
+      fireEvent.keyDown(tela.conteudo(), { key: 'Backspace' });
+
+      expect(tela.textoAtual()).toBe('acima\nligar');
     });
   });
 });

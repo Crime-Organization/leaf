@@ -196,6 +196,9 @@ Decisões do dono (23/12/2026):
 - **Ordem do que entra no editor:** (1) menu "/", barra ao selecionar, edição de tabela, localizar e substituir; (2) marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé; (3) sumário, recolher seções, arrastar parágrafos; (4) ligações `[[` e quem aponta para o documento.
 - **Não copiar nem adaptar código do Flowplan**, que é AGPL-3.0.
 
+- **Android e iPhone**, os dois.
+- **Sinais no celular:** "escondidos até eu clicar em cima do texto e eles aparecerem" (ver D13).
+
 ### D12. As teclas seguem o SEMPER, menos na margem
 
 O Enter, o Backspace, o Delete e o que se digita usam as regras de `regras/aoVivo.ts`, como no SEMPER. Com o cursor **na margem** (D9), elas não valem: ali o sinal é texto comum. Por isso não veio o `posicaoDoCursor`, que tira o cursor da beirada da linha.
@@ -206,6 +209,14 @@ Duas diferenças em relação à tela do SEMPER, a propor lá (as regras compart
 - apertar o B, o I ou o Código de novo, antes de digitar, desiste da marca.
 
 Limite conhecido, igual ao do SEMPER: a palavra que o teclado do celular vai **compondo** não passa por essas regras, então o B sem nada escolhido pode não valer ali.
+
+### D13. No celular, os sinais aparecem ao tocar
+
+No celular não existe a margem da D9, e a faixa dela não ocupa espaço. Os sinais ficam escondidos; o toque numa linha mostra **todos os sinais daquela linha** (os do começo e os do meio, como `**`), no próprio lugar. Ao tocar em outra linha, ou sair do texto, eles somem. "Da linha tocada" é a leitura feita da resposta do dono; se ele corrigir, vale a correção.
+
+- Vale para quem usa o dedo (`pointer: coarse`), e não para janela estreita: tablet entra, computador não.
+- Mesmo à vista, os sinais seguem protegidos pelas regras da D12: apagar tira a letra, não o sinal. Para tirar a formatação, usa-se o botão ou o Backspace no começo da linha.
+- O editor não pega o foco ao abrir, para não mostrar sinais nem abrir o teclado antes do toque.
 
 ---
 

@@ -7,6 +7,9 @@
 // lugar. Ali o sinal volta a ser texto de verdade: o Backspace tira um sinal e o que se digita entra na posição.
 // Em qualquer outra posição da linha, o sinal fica escondido, como no SEMPER.
 //
+// NO CELULAR (pedido do dono, 23/12/2026) não há margem: os sinais ficam escondidos, e o toque numa linha mostra todos os
+// dela, no próprio lugar. As teclas continuam seguindo as regras, então apagar e escrever ali não estraga a formatação.
+//
 // O Enter, o Backspace, o Delete e o que se digita seguem as regras do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
 // Ainda falta, em relação ao SEMPER: as setas pularem os sinais escondidos (`soEscondido`).
 import { EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
@@ -25,6 +28,7 @@ import {
   marcacoesAoVivo,
   marcarNoCursor,
   ondeEscrever,
+  posicaoDoCursor,
   soEscondido,
   tomaOLugar,
   type LinhaAoVivo,
@@ -123,11 +127,19 @@ const DECORACAO: { [T in TipoDaMarcacao]: (m: MarcacaoDo<T>) => Range<Decoration
 
 const decoracao = (m: Marcacao) => (DECORACAO[m.tipo] as (m: Marcacao) => Range<Decoration>)(m);
 
+/** Se a pessoa usa o dedo (celular ou tablet), e não o mouse. A mesma condição tira a faixa da margem em estilo.css. */
+const NO_TOQUE = '(pointer: coarse)';
+const porToque = () => window.matchMedia?.(NO_TOQUE).matches ?? false;   // o jsdom dos testes não tem matchMedia
+
+/** O editor ganhou ou perdeu o foco. */
+const mudouOFoco = StateEffect.define<boolean>();
+
 /** Tudo o que o editor desenha de uma vez: as linhas lidas, as decorações e as que o cursor precisa pular inteiras. */
 interface AoVivo {
   linhas: LinhaAoVivo[];
   todas: DecorationSet;
   atomicas: DecorationSet;
+  comFoco: boolean;
 }
 
 /** As marcações que desenham o começo da linha (o título, a lista e a tarefa). */
@@ -161,16 +173,17 @@ function ehOPrefixoDa(m: Marcacao, linha: LinhaAoVivo): m is MarcacaoComFaixa {
  */
 function linhaDaMargem(linhas: LinhaAoVivo[], state: EditorState): LinhaAoVivo | null {
   const selecao = state.selection.main;
-  if (!selecao.empty) return null;
+  if (!selecao.empty || porToque()) return null;
   const linhaDoTexto = state.doc.lineAt(selecao.head);
   const linha = linhas.find(candidata => candidata.inicio === linhaDoTexto.from);
   if (!linha || linha.prefixo === 0) return null;
   return selecao.head < linha.inicio + linha.prefixo ? linha : null;
 }
 
-/** Monta as decorações do texto, com o sinal da linha do cursor indo para a margem. */
-function desenhar(linhas: LinhaAoVivo[], state: EditorState): AoVivo {
+/** Monta as decorações do texto, com o sinal da linha do cursor à vista: na margem ou, no celular, no próprio lugar. */
+function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean): AoVivo {
   const naMargem = linhaDaMargem(linhas, state);
+  const tocada = comFoco && porToque() ? linhas[linhaDaPosicao(linhas, state.selection.main.head)] : null;
   const todas: Range<Decoration>[] = [];
   const atomicas: Range<Decoration>[] = [];
 
@@ -185,12 +198,19 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState): AoVivo {
       continue;
     }
 
+    if (tocada && m.tipo !== 'linha' && tomaOLugar(m) && m.inicio >= tocada.inicio && m.fim <= tocada.fim) {
+      const sinal = Decoration.mark({ class: CLASSE + 'sinal' }).range(m.inicio, m.fim);
+      todas.push(sinal);
+      atomicas.push(sinal);
+      continue;
+    }
+
     const faixa = decoracao(m);
     todas.push(faixa);
     if (tomaOLugar(m) && m.tipo !== 'linha') atomicas.push(faixa);
   }
 
-  return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true) };
+  return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true), comFoco };
 }
 
 /**
@@ -198,11 +218,13 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState): AoVivo {
  * escrita leem daqui.
  */
 const aoVivo = StateField.define<AoVivo>({
-  create: state => desenhar(linhasAoVivo(state.doc.toString()), state),
+  create: state => desenhar(linhasAoVivo(state.doc.toString()), state, false),
   update: (valor, tr) => {
-    if (!tr.docChanged && !tr.selection) return valor;
+    let { comFoco } = valor;
+    for (const efeito of tr.effects) if (efeito.is(mudouOFoco)) comFoco = efeito.value;
+    if (!tr.docChanged && !tr.selection && comFoco === valor.comFoco) return valor;
     const linhas = tr.docChanged ? linhasAoVivo(tr.newDoc.toString()) : valor.linhas;
-    return desenhar(linhas, tr.state);
+    return desenhar(linhas, tr.state, comFoco);
   },
   provide: f => [
     EditorView.decorations.from(f, v => v.todas),
@@ -294,7 +316,7 @@ function enterNaLista(view: EditorView): boolean {
  */
 function apagarOMarcadorNoComeco(view: EditorView): boolean {
   const selecao = view.state.selection.main;
-  if (!selecao.empty) return false;
+  if (!selecao.empty || porToque()) return false;
   const linha = view.state.doc.lineAt(selecao.head);
   if (selecao.head !== linha.from) return false;
   if (comecoDaLinha(linha.text).length === 0) return false;
@@ -305,7 +327,11 @@ function apagarOMarcadorNoComeco(view: EditorView): boolean {
 /** O Backspace ("paraTras") e o Delete que apagam o que a pessoa vê, sem desmanchar a formatação (`apagar`). */
 const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): boolean => {
   if (naMargem(view.state)) return false;
-  const resultado = apagar(view.state.field(aoVivo).linhas, escolhaDe(view), paraTras);
+  const { linhas } = view.state.field(aoVivo);
+  const escolha = escolhaDe(view);
+  // Antes do sinal da linha é como no começo do texto dela: senão o Backspace a juntaria à de cima com o sinal solto.
+  if (escolha.inicio === escolha.fim) escolha.inicio = escolha.fim = posicaoDoCursor(linhas, escolha.inicio);
+  const resultado = apagar(linhas, escolha, paraTras);
   if (!resultado) return false;
   trocarAvisando(view, resultado, evento);
   return true;
@@ -438,6 +464,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       ]),
       EditorView.lineWrapping,
       aoVivo,
+      EditorView.focusChangeEffect.of((_estado, comFoco) => mudouOFoco.of(comFoco)),
       marcaPendente,
       escreverNoLugar,
       cliqueNoLink,
@@ -452,7 +479,8 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       parent: pai
     });
     editor.current = view;
-    view.focus();
+    // No celular, o foco mostraria os sinais e abriria o teclado antes de a pessoa tocar no texto.
+    if (!porToque()) view.focus();
     // O cursor começa no texto, logo depois do sinal da primeira linha (e não na margem): a margem só aparece
     // quando a pessoa leva o cursor para a beirada da linha.
     const primeira = linhasAoVivo(texto)[0];

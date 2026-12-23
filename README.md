@@ -26,6 +26,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Link:** o botão pede o endereço numa janela do próprio Leaf, e Ctrl+clique abre o link (só `https`, `http` e `mailto`).
 - **A mesma diagramação do SEMPER:** título grande editável no lugar, a barra de formatação logo abaixo (ícones discretos, presa no alto ao rolar) e depois o texto.
 - **Margem à esquerda:** o texto fica alinhado numa coluna com uma faixa reservada à esquerda. Levando o cursor para a beirada esquerda de uma linha, o sinal daquela linha (`#`, `-`, `>`, `- [ ] `) aparece nessa faixa — **sem empurrar o texto** — e ali o Backspace tira o sinal e o que se digita entra no lugar. Fora da beirada, o sinal fica escondido, como no SEMPER. Sem botão, sem comando.
+- **No celular** não há margem: os sinais ficam escondidos, e o toque numa linha mostra os dela.
 - O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os testes dessas regras rodam aqui, iguais aos de lá.
 - Contagem de palavras, caracteres e tempo de leitura no pé.
 
@@ -80,7 +81,7 @@ Por enquanto o editor é só de texto, tabelas e formatação: sem quadro branco
 As etapas do programa:
 
 1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER e uma pasta local aberta.
-2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos; depois, o celular.
+2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos; depois, Android e iPhone.
 3. **Login e espelho** — entrar com a conta do SEMPER e manter as anotações no disco, cifradas, só as que a pessoa abriu.
 4. **Sincronização** — fila de envio, detecção de edição concorrente e resolução por escolha da pessoa.
 
