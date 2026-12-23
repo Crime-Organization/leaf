@@ -203,4 +203,13 @@ describe('BarraDeFormatacao', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
   });
+
+  it('dado um endereço completo colado depois do "https://" do campo, então o link não fica com o começo dobrado', () => {
+    render(<Cenario inicial={'um texto'} />);
+    act(() => editorNaTela().dispatch({ selection: { anchor: 3, head: 8 } }));
+    fireEvent.click(botao('Link'));
+    fireEvent.change(screen.getByLabelText('Endereço do link'), { target: { value: 'https://https://exemplo.com/a' } });
+    fireEvent.click(botao('Pôr link'));
+    expect(textoDoEditor()).toBe('um [texto](https://exemplo.com/a)');
+  });
 });

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { TAMANHO_DO_ENDERECO } from '../regras/formatacao';
 
 const ENDERECO_INICIAL = 'https://';
+/** O "https://" que já estava no campo, quando a pessoa cola depois dele um endereço completo. */
+const COMECO_DOBRADO = /^https:\/\/(?=(https?:\/\/|mailto:))/i;
 
 interface Props {
   /** Tenta pôr o link. Devolve o motivo quando o endereço ou o trecho não serve, e a janela continua aberta. */
@@ -22,7 +24,7 @@ export function JanelaDoLink({ aoConfirmar, aoFechar }: Props) {
 
   function confirmar(evento: FormEvent) {
     evento.preventDefault();
-    const recusa = aoConfirmar(endereco.trim());
+    const recusa = aoConfirmar(endereco.trim().replace(COMECO_DOBRADO, ''));
     setMotivo(recusa);
     if (!recusa) janela.current?.close();
   }
