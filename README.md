@@ -1,6 +1,6 @@
 # Leaf
 
-Leitor e editor de documentos Markdown para o computador. Funciona **offline**, abre pastas de `.md` direto do disco e, quando há internet, sincroniza com o **SEMPER**.
+Leitor e editor de documentos Markdown para **computador e celular**, de download gratuito para qualquer pessoa. Vai funcionar **offline**, abrindo os `.md` do próprio aparelho; a entrada com a conta do **SEMPER** vem no futuro.
 
 O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do futuro programa do SEMPER para computador.
 
@@ -12,7 +12,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 |---|---|
 | Repositório | criado |
 | Arquitetura | registrada em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
-| Editor ao vivo | **funcionando** — regras do SEMPER portadas, 298 testes passando |
+| Editor ao vivo | **funcionando** — regras do SEMPER portadas e testadas |
 | Pastas no disco | próxima etapa |
 | Casca Tauri | etapa 2 |
 | Sync com o SEMPER | etapa 3 |
@@ -20,10 +20,13 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 ### O que já funciona
 
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
-- **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e os atalhos **Ctrl+B** e **Ctrl+I**. Sem nada selecionado, a marca entra e o cursor fica no meio, pronto para escrever.
+- **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e os atalhos **Ctrl+B** e **Ctrl+I**. Sem nada selecionado, o que se escrever em seguida já sai formatado, sem sinais à mostra.
+- **Listas:** o Enter continua a lista (bolinha, número ou tarefa) e, num item vazio, sai dela.
+- **Apagar** ao lado de um negrito, itálico ou código não estraga a formatação.
+- **Link:** o botão pede o endereço numa janela do próprio Leaf, e Ctrl+clique abre o link (só `https`, `http` e `mailto`).
 - **A mesma diagramação do SEMPER:** título grande editável no lugar, a barra de formatação logo abaixo (ícones discretos, presa no alto ao rolar) e depois o texto.
 - **Margem à esquerda:** o texto fica alinhado numa coluna com uma faixa reservada à esquerda. Levando o cursor para a beirada esquerda de uma linha, o sinal daquela linha (`#`, `-`, `>`, `- [ ] `) aparece nessa faixa — **sem empurrar o texto** — e ali o Backspace tira o sinal e o que se digita entra no lugar. Fora da beirada, o sinal fica escondido, como no SEMPER. Sem botão, sem comando.
-- O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os 287 testes dessas regras rodam aqui, iguais aos de lá.
+- O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os testes dessas regras rodam aqui, iguais aos de lá.
 - Contagem de palavras, caracteres e tempo de leitura no pé.
 
 ### Como rodar
@@ -65,8 +68,19 @@ Um aplicativo de janela própria, com ícone no menu Iniciar, que:
 
 ## Roteiro
 
+Decidido pelo dono em 23/12/2026 (ver D11 em [docs/ARQUITETURA.md](docs/ARQUITETURA.md)). O editor cresce nesta ordem:
+
+1. menu "/", barra ao selecionar, edição de tabela, localizar e substituir;
+2. marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé;
+3. sumário, recolher seções, arrastar parágrafos;
+4. ligações `[[` e quem aponta para o documento.
+
+Por enquanto o editor é só de texto, tabelas e formatação: sem quadro branco, bancos de dados ou opções de imagem.
+
+As etapas do programa:
+
 1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER e uma pasta local aberta.
-2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos.
+2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos; depois, o celular.
 3. **Login e espelho** — entrar com a conta do SEMPER e manter as anotações no disco, cifradas, só as que a pessoa abriu.
 4. **Sincronização** — fila de envio, detecção de edição concorrente e resolução por escolha da pessoa.
 

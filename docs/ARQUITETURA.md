@@ -186,9 +186,26 @@ Como no SEMPER (`app/src/estilo.css`, o bloco `.editor-de-texto`):
 
 O que **não** veio da janela da anotação do SEMPER, por ora: responsável, participantes, etiquetas, itens ligados, histórico, comentários e a linha "Anotação 37EE5B22 · criada em…". O pé do Leaf mostra a contagem de palavras e o aviso de que ainda não grava.
 
-- o que o Leaf grava pode ser importado no SEMPER;
-- o que o SEMPER exporta pode ser aberto no Leaf;
-- e, no futuro, "pasta local" e "anotações do SEMPER" podem ser a mesma árvore de arquivos, com a pasta sendo a fonte da verdade.
+### D11. O rumo do programa
+
+Decisões do dono (23/12/2026):
+
+- **Rust com Tauri** (confirma a D3), mantendo a área de escrever (CodeMirror) igual à do SEMPER. O editor deve virar uma **peça comum** aos dois; os programas seguem separados e trocam só os textos `.md`.
+- **Download gratuito para qualquer pessoa**, rodando localmente e abrindo os `.md` do próprio aparelho, em **computador e celular**. A entrada com a conta do SEMPER vem no futuro.
+- **Só texto, tabelas e formatação.** Sem quadro branco, bancos de dados ou opções de imagem por enquanto.
+- **Ordem do que entra no editor:** (1) menu "/", barra ao selecionar, edição de tabela, localizar e substituir; (2) marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé; (3) sumário, recolher seções, arrastar parágrafos; (4) ligações `[[` e quem aponta para o documento.
+- **Não copiar nem adaptar código do Flowplan**, que é AGPL-3.0.
+
+### D12. As teclas seguem o SEMPER, menos na margem
+
+O Enter, o Backspace, o Delete e o que se digita usam as regras de `regras/aoVivo.ts`, como no SEMPER. Com o cursor **na margem** (D9), elas não valem: ali o sinal é texto comum. Por isso não veio o `posicaoDoCursor`, que tira o cursor da beirada da linha.
+
+Duas diferenças em relação à tela do SEMPER, a propor lá (as regras compartilhadas não mudaram):
+
+- com o cursor no fim de um negrito, antes do `**` escondido que fecha, o Enter vem depois do sinal, para ele não descer sozinho;
+- apertar o B, o I ou o Código de novo, antes de digitar, desiste da marca.
+
+Limite conhecido, igual ao do SEMPER: a palavra que o teclado do celular vai **compondo** não passa por essas regras, então o B sem nada escolhido pode não valer ali.
 
 ---
 
@@ -234,10 +251,8 @@ Levantado em 28/11, do que sobrou de `regras/aoVivo.ts`, `regras/formatacao.ts`,
 
 | Peça | Para quê no Leaf |
 |---|---|
-| `apagar`, `ondeEscrever`, `posicaoDoCursor`, `soEscondido` | Backspace e Delete que não desmancham a formatação em volta, e cursor que pula os sinais (hoje a seta anda por dentro do `**`) |
-| `continuarLista` | Enter continua a lista e a numeração, em vez de criar uma linha solta |
-| `marcarNoCursor` + `escreverComMarca` | B/I com o cursor parado ligam a marca para o que se digitar, sem mostrar `****` |
-| `diferenca`, `acompanharValor`, `caberNoLimite` | quando o arquivo muda por fora (outro programa, sincronização), aplicar só a diferença e respeitar o teto de 20.000 caracteres |
+| `soEscondido` nas setas | a seta não fazer uma parada que não se vê ao lado de um sinal escondido |
+| `acompanharValor`, `caberNoLimite` | quando o arquivo muda por fora (outro programa, sincronização), aplicar só a diferença e respeitar o teto de 20.000 caracteres |
 | `TextoFormatado` | o modo leitura, sem edição |
 | `regras/pastas.ts` — `arvoreDePastas`, `caminhoDaPasta`, `pastasDescendentes`, `erroDoNomeDaPasta`, `erroAoMoverPasta` | a árvore de pastas do disco, já com as mensagens prontas |
 | `regras/anotacaoEmMarkdown.ts` | o frontmatter, na ida e na volta |
