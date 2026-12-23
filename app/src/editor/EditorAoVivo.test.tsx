@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { EditorAoVivo, type ApiDoEditor } from './EditorAoVivo';
 
 afterEach(cleanup);
@@ -218,6 +218,29 @@ describe('EditorAoVivo', () => {
       fireEvent.keyDown(conteudo(), { key: 'Delete' });
 
       expect(textoAtual()).toBe('# Olá');
+    });
+  });
+
+  describe('o clique no link', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('dado um link, quando dou Ctrl+clique, então ele abre numa aba nova sem acesso a esta', () => {
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+      montar('[site](https://exemplo.com/a)');
+
+      fireEvent.mouseDown(screen.getByText('site'), { ctrlKey: true });
+
+      expect(abrir).toHaveBeenCalledExactlyOnceWith('https://exemplo.com/a', '_blank', 'noopener,noreferrer');
+    });
+
+    it('dado um link com endereço perigoso, quando dou Ctrl+clique, então nada abre', () => {
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+      const { container } = montar('[site](javascript:alert(1))');
+
+      expect(container.querySelector('[data-endereco]')).toBeNull();
+      fireEvent.mouseDown(screen.getByText(/site/), { ctrlKey: true });
+
+      expect(abrir).not.toHaveBeenCalled();
     });
   });
 });

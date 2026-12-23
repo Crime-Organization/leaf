@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
 import { useState } from 'react';
@@ -6,6 +6,17 @@ import { BarraDeFormatacao } from './BarraDeFormatacao';
 import { EditorAoVivo, type ApiDoEditor } from './EditorAoVivo';
 
 afterEach(cleanup);
+
+// O jsdom não abre nem fecha o <dialog>; aqui basta ele ficar aberto e avisar quando fecha.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 /** A barra e o editor juntos, como ficam na tela, com um texto de partida. */
 function Cenario({ inicial }: { inicial: string }) {
@@ -152,5 +163,44 @@ describe('BarraDeFormatacao', () => {
     digitar('#');
 
     expect(textoDoEditor()).toBe('## Olá');
+  });
+
+  describe('o Link', () => {
+    /** Escolhe o texto inteiro, abre a janela do link e escreve o endereço. */
+    function pedirLink(endereco: string) {
+      act(() => editorNaTela().dispatch({ selection: { anchor: 0, head: editorNaTela().state.doc.length } }));
+      fireEvent.click(botao('Link'));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Endereço do link' }), { target: { value: endereco } });
+    }
+
+    it('dado um trecho escolhido, quando confirmo o endereço, então ele vira link e a janela fecha', () => {
+      render(<Cenario inicial={'site'} />);
+      pedirLink('https://exemplo.com/a');
+
+      fireEvent.click(botao('Pôr link'));
+
+      expect(textoDoEditor()).toBe('[site](https://exemplo.com/a)');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('dado um endereço perigoso, quando confirmo, então nada muda e a janela diz por quê', () => {
+      render(<Cenario inicial={'site'} />);
+      pedirLink('javascript:alert(1)');
+
+      fireEvent.click(botao('Pôr link'));
+
+      expect(textoDoEditor()).toBe('site');
+      expect(screen.getByRole('alert').textContent).toContain('Esse endereço não vira link');
+    });
+
+    it('dada a janela aberta, quando cancelo, então nada muda', () => {
+      render(<Cenario inicial={'site'} />);
+      pedirLink('https://exemplo.com/a');
+
+      fireEvent.click(botao('Cancelar'));
+
+      expect(textoDoEditor()).toBe('site');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });

@@ -391,6 +391,65 @@ textarea {
 }
 
 /* ============================================================================
+   A JANELA — com o desenho da .janela do SEMPER
+   ========================================================================== */
+.janela {
+  width: min(480px, calc(100% - 32px));
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--text);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.28);
+}
+.janela::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.janela h2 {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 900;
+}
+.janela .campo {
+  width: 100%;
+  min-height: var(--alvo-de-toque);
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--texto-nota); /* com menos de 16px, o iPhone aproxima a tela ao tocar no campo */
+}
+.janela-motivo {
+  margin: 8px 0 0;
+  color: var(--erro);
+}
+.janela-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.janela-botao {
+  min-height: var(--alvo-de-toque);
+  padding: 0 16px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--texto-corrido);
+  font-weight: 700;
+  cursor: pointer;
+}
+.janela-botao.principal {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ============================================================================
    A CASCA DO LEAF — a diagramação do SEMPER: título grande, a barra de
    formatação logo abaixo e, depois, o texto.
 

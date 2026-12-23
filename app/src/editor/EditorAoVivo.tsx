@@ -380,6 +380,22 @@ const escreverNoLugar = EditorState.transactionFilter.of(tr => {
   return { changes: { from: onde, insert: texto }, selection: { anchor: onde + texto.length }, scrollIntoView: true, userEvent: evento };
 });
 
+/** O link de e-mail abre no programa de e-mail, e não numa aba. */
+const DE_EMAIL = 'mailto:';
+
+/** Ctrl+clique (ou Cmd+clique) abre o link; o clique simples põe o cursor nele. A regra só marca endereço permitido. */
+const cliqueNoLink = EditorView.domEventHandlers({
+  mousedown: evento => {
+    if (!evento.ctrlKey && !evento.metaKey) return false;
+    const endereco = evento.target instanceof Element && evento.target.closest('[data-endereco]')?.getAttribute('data-endereco');
+    if (!endereco) return false;
+    evento.preventDefault();
+    if (endereco.startsWith(DE_EMAIL)) window.location.assign(endereco);
+    else window.open(endereco, '_blank', 'noopener,noreferrer');
+    return true;
+  }
+});
+
 interface Props {
   /** O texto do documento. Mudar por fora troca o conteúdo do editor. */
   texto: string;
@@ -424,6 +440,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       aoVivo,
       marcaPendente,
       escreverNoLugar,
+      cliqueNoLink,
       EditorState.readOnly.of(false),
       EditorView.updateListener.of(update => {
         if (update.docChanged) mudar.current(update.state.doc.toString());

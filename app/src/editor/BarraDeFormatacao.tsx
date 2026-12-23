@@ -1,12 +1,11 @@
 // A barra de formatação: os nove botões do SEMPER, na ordem dele, com as regras de `regras/formatacao.ts`.
 // Ela não mexe no texto: pede ao editor a escolha de agora e manda aplicar a regra.
+import { useState } from 'react';
+import type { Escolha } from '../regras/formatacao';
 import { comecarLink, terminarLink, ITENS_DA_BARRA, type ItemDaBarra } from './formatar';
 import { Icone } from './Icone';
+import { JanelaDoLink } from './JanelaDoLink';
 import type { ApiDoEditor } from './EditorAoVivo';
-
-/** O texto que a janela pede quando o botão de link precisa de um endereço. */
-const TITULO_DO_ENDERECO = 'Endereço do link';
-const ENDERECO_INICIAL = 'https://';
 
 interface Props {
   /** O editor em uso. Enquanto ele não existe, os botões não fazem nada. */
@@ -14,6 +13,9 @@ interface Props {
 }
 
 export function BarraDeFormatacao({ editor }: Props) {
+  /** O trecho que vai virar link, guardado enquanto a janela do endereço está aberta. */
+  const [paraLink, setParaLink] = useState<Escolha | null>(null);
+
   /** O botão do Link: tira o link se já houver um, senão pede o endereço. */
   function apertarLink() {
     if (!editor) return;
@@ -27,16 +29,14 @@ export function BarraDeFormatacao({ editor }: Props) {
       return;
     }
 
-    const escrito = window.prompt(TITULO_DO_ENDERECO, ENDERECO_INICIAL);
-    if (escrito === null) {
-      editor.focar();
-      return;
-    }
+    setParaLink(escolha);
+  }
 
-    const fim = terminarLink(escolha, escrito);
-    if (fim.tipo === 'por') editor.aplicar(() => fim.escolha);
-    else if (fim.tipo === 'recusado') window.alert(fim.motivo);
-    editor.focar();
+  /** Põe o link com o endereço escrito, ou diz por que não dá. */
+  function porOLink(escolha: Escolha, endereco: string): string | null {
+    const fim = terminarLink(escolha, endereco);
+    if (fim.tipo === 'por') editor?.aplicar(() => fim.escolha);
+    return fim.tipo === 'recusado' ? fim.motivo : null;
   }
 
   function apertar(item: ItemDaBarra) {
@@ -75,6 +75,15 @@ export function BarraDeFormatacao({ editor }: Props) {
           </button>
         ))}
       </div>
+      {paraLink && (
+        <JanelaDoLink
+          aoConfirmar={endereco => porOLink(paraLink, endereco)}
+          aoFechar={() => {
+            setParaLink(null);
+            editor?.focar();
+          }}
+        />
+      )}
     </div>
   );
 }
