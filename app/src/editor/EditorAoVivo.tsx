@@ -7,13 +7,18 @@
 // lugar. Ali o sinal volta a ser texto de verdade: o Backspace tira um sinal e o que se digita entra na posição.
 // Em qualquer outra posição da linha, o sinal fica escondido, como no SEMPER.
 //
-// Ainda faltam, em relação ao SEMPER: o cursor pular os sinais escondidos (`soEscondido`), o Backspace que não
-// desmancha a formatação em volta (`apagar`) e o Enter que continua a lista (`continuarLista`).
+// O Enter segue a regra do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
+// Ainda faltam, em relação ao SEMPER: o cursor pular os sinais escondidos (`soEscondido`) e o Backspace que não
+// desmancha a formatação em volta (`apagar`).
 import { EditorState, StateField, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
 import {
+  continuarLista,
+  diferenca,
+  formatacaoTirada,
+  linhaDaPosicao,
   linhasAoVivo,
   marcacoesAoVivo,
   tomaOLugar,
@@ -217,17 +222,54 @@ export interface ApiDoEditor {
   irPara: (inicio: number, fim?: number) => void;
 }
 
+/** O texto inteiro e o trecho escolhido, como as regras os leem. */
+function escolhaDe(view: EditorView): Escolha {
+  const { from, to } = view.state.selection.main;
+  return { texto: view.state.doc.toString(), inicio: from, fim: to };
+}
+
+/** Põe no editor o resultado de uma regra: só o trecho que mudou, com a escolha nova. */
+function trocar(view: EditorView, resultado: Escolha, evento: string) {
+  const { inicio, fim, texto } = diferenca(view.state.doc.toString(), resultado.texto);
+  view.dispatch({
+    changes: { from: inicio, to: fim, insert: texto },
+    selection: { anchor: resultado.inicio, head: resultado.fim },
+    scrollIntoView: true,
+    userEvent: evento
+  });
+}
+
 /** Aplica a regra no editor: a regra devolve o texto novo, e o editor troca o texto e a escolha de uma vez. */
 function aplicarNoEditor(view: EditorView, regra: (escolha: Escolha) => Escolha) {
-  const texto = view.state.doc.toString();
-  const { from, to } = view.state.selection.main;
-  const resultado = regra({ texto, inicio: from, fim: to });
-  if (resultado.texto === texto) return;
-  view.dispatch({
-    changes: { from: 0, to: texto.length, insert: resultado.texto },
-    selection: { anchor: resultado.inicio, head: resultado.fim },
-    userEvent: 'input.formatar'
-  });
+  const escolha = escolhaDe(view);
+  const resultado = regra(escolha);
+  if (resultado.texto !== escolha.texto) trocar(view, resultado, 'input.formatar');
+}
+
+/** A linha em que está o cursor. */
+function linhaDoCursor(view: EditorView): LinhaAoVivo {
+  const { linhas } = view.state.field(aoVivo);
+  return linhas[linhaDaPosicao(linhas, view.state.selection.main.head)];
+}
+
+/** Se o cursor está na margem, onde o sinal da linha é texto comum e as teclas fazem o de sempre. */
+const naMargem = (state: EditorState) => linhaDaMargem(state.field(aoVivo).linhas, state) !== null;
+
+/** Aplica o resultado de uma tecla e avisa o leitor de tela se a linha perdeu a formatação (a bolinha, o título). */
+function trocarAvisando(view: EditorView, resultado: Escolha, evento: string) {
+  const antes = linhaDoCursor(view).tipo;
+  trocar(view, resultado, evento);
+  const aviso = formatacaoTirada(antes, linhaDoCursor(view).tipo);
+  if (aviso) view.dispatch({ effects: EditorView.announce.of(aviso) });
+}
+
+/** O Enter que continua a lista, ou sai dela num item vazio (`continuarLista`). Fora dela, o Enter de sempre. */
+function enterNaLista(view: EditorView): boolean {
+  if (naMargem(view.state)) return false;
+  const resultado = continuarLista(linhaDoCursor(view), escolhaDe(view));
+  if (!resultado) return false;
+  trocarAvisando(view, resultado, 'input');
+  return true;
 }
 
 /**
@@ -270,6 +312,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
     const extensoes: Extension[] = [
       history(),
       keymap.of([
+        { key: 'Enter', run: enterNaLista },
         { key: 'Backspace', run: (view: EditorView) => apagarOMarcadorNoComeco(view) },
         ...ATALHOS_DA_BARRA.map(({ key, marca }) => ({
           key,
@@ -304,9 +347,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
     pronto.current?.({
       escolha: () => {
         const atual = editor.current;
-        if (!atual) return null;
-        const { from, to } = atual.state.selection.main;
-        return { texto: atual.state.doc.toString(), inicio: from, fim: to };
+        return atual ? escolhaDe(atual) : null;
       },
       aplicar: regra => {
         const atual = editor.current;

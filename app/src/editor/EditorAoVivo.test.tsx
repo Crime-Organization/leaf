@@ -6,6 +6,29 @@ afterEach(cleanup);
 
 const semMudanca = () => {};
 
+/** Monta o editor com um texto e devolve a api, para o teste mandar o cursor. */
+function montar(texto: string) {
+  let api: ApiDoEditor | null = null;
+  let ultimo = texto;
+  const resultado = render(
+    <EditorAoVivo
+      texto={texto}
+      aoMudar={novo => {
+        ultimo = novo;
+      }}
+      aoPronto={pronta => {
+        api = pronta;
+      }}
+    />
+  );
+  return {
+    ...resultado,
+    api: () => api as unknown as ApiDoEditor,
+    textoAtual: () => ultimo,
+    conteudo: () => resultado.container.querySelector('.cm-content') as HTMLElement
+  };
+}
+
 describe('EditorAoVivo', () => {
   it('dado um título em Markdown, quando o editor aparece, então a linha vira título com a marcação escondida', () => {
     const { container } = render(<EditorAoVivo texto={'# Olá'} aoMudar={semMudanca} />);
@@ -51,29 +74,6 @@ describe('EditorAoVivo', () => {
   });
 
   describe('a margem à esquerda', () => {
-    /** Monta o editor com um texto e devolve a api, para o teste mandar o cursor. */
-    function montar(texto: string) {
-      let api: ApiDoEditor | null = null;
-      let ultimo = texto;
-      const resultado = render(
-        <EditorAoVivo
-          texto={texto}
-          aoMudar={novo => {
-            ultimo = novo;
-          }}
-          aoPronto={pronta => {
-            api = pronta;
-          }}
-        />
-      );
-      return {
-        ...resultado,
-        api: () => api as unknown as ApiDoEditor,
-        textoAtual: () => ultimo,
-        conteudo: () => resultado.container.querySelector('.cm-content') as HTMLElement
-      };
-    }
-
     it('dado o cursor no meio de um título, então o sinal fica escondido', () => {
       const { container, api } = montar('# Olá');
       act(() => api().irPara(4));
@@ -139,6 +139,40 @@ describe('EditorAoVivo', () => {
       fireEvent.keyDown(conteudo(), { key: 'Backspace' });
 
       expect(textoAtual()).toBe('acima\n Olá');
+    });
+  });
+
+  describe('o Enter na lista', () => {
+    it.each([
+      ['bolinha', '- um', '- um\n- '],
+      ['número', '1. um', '1. um\n2. '],
+      ['tarefa', '- [x] um', '- [x] um\n- [ ] ']
+    ])('dado um item com %s, quando aperto Enter no fim, então a linha nova continua a lista', (_tipo, texto, esperado) => {
+      const { api, conteudo, textoAtual } = montar(texto);
+      act(() => api().irPara(texto.length));
+
+      fireEvent.keyDown(conteudo(), { key: 'Enter' });
+
+      expect(textoAtual()).toBe(esperado);
+      expect(api().escolha()?.inicio).toBe(esperado.length);
+    });
+
+    it.each(['- ', '1. ', '- [ ] '])('dado o item vazio "%s", quando aperto Enter, então a linha sai da lista', vazio => {
+      const { api, conteudo, textoAtual } = montar(`- um\n${vazio}`);
+      act(() => api().irPara(`- um\n${vazio}`.length));
+
+      fireEvent.keyDown(conteudo(), { key: 'Enter' });
+
+      expect(textoAtual()).toBe('- um\n');
+    });
+
+    it('dado o cursor na margem de um item, quando aperto Enter, então só entra uma linha antes dele', () => {
+      const { api, conteudo, textoAtual } = montar('- um');
+      act(() => api().irPara(0));
+
+      fireEvent.keyDown(conteudo(), { key: 'Enter' });
+
+      expect(textoAtual()).toBe('\n- um');
     });
   });
 });
