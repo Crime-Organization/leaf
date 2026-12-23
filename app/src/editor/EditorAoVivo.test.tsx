@@ -175,4 +175,37 @@ describe('EditorAoVivo', () => {
       expect(textoAtual()).toBe('\n- um');
     });
   });
+
+  describe('apagar ao lado de um sinal escondido', () => {
+    it.each([
+      ['negrito', 'um **forte**', 'um **fort**'],
+      ['itálico', 'um *leve*', 'um *lev*'],
+      ['código', 'um `codigo`', 'um `codig`']
+    ])('dado o cursor logo depois do %s, quando aperto Backspace, então sai a última letra e a formatação fica', (_tipo, texto, esperado) => {
+      const { api, conteudo, textoAtual } = montar(texto);
+      act(() => api().irPara(texto.length));
+
+      fireEvent.keyDown(conteudo(), { key: 'Backspace' });
+
+      expect(textoAtual()).toBe(esperado);
+    });
+
+    it('dado o cursor logo antes do negrito, quando aperto Delete, então sai a primeira letra e a formatação fica', () => {
+      const { api, conteudo, textoAtual } = montar('um **forte**');
+      act(() => api().irPara(3));
+
+      fireEvent.keyDown(conteudo(), { key: 'Delete' });
+
+      expect(textoAtual()).toBe('um **orte**');
+    });
+
+    it('dado o cursor na margem, quando aperto Delete, então sai um caractere do sinal, que ali é texto', () => {
+      const { api, conteudo, textoAtual } = montar('## Olá');
+      act(() => api().irPara(0));
+
+      fireEvent.keyDown(conteudo(), { key: 'Delete' });
+
+      expect(textoAtual()).toBe('# Olá');
+    });
+  });
 });

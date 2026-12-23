@@ -7,14 +7,14 @@
 // lugar. Ali o sinal volta a ser texto de verdade: o Backspace tira um sinal e o que se digita entra na posição.
 // Em qualquer outra posição da linha, o sinal fica escondido, como no SEMPER.
 //
-// O Enter segue a regra do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
-// Ainda faltam, em relação ao SEMPER: o cursor pular os sinais escondidos (`soEscondido`) e o Backspace que não
-// desmancha a formatação em volta (`apagar`).
+// O Enter, o Backspace e o Delete seguem as regras do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
+// Ainda falta, em relação ao SEMPER: as setas pularem os sinais escondidos (`soEscondido`).
 import { EditorState, StateField, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
 import {
+  apagar,
   continuarLista,
   diferenca,
   formatacaoTirada,
@@ -286,6 +286,15 @@ function apagarOMarcadorNoComeco(view: EditorView): boolean {
   return true;
 }
 
+/** O Backspace ("paraTras") e o Delete que apagam o que a pessoa vê, sem desmanchar a formatação (`apagar`). */
+const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): boolean => {
+  if (naMargem(view.state)) return false;
+  const resultado = apagar(view.state.field(aoVivo).linhas, escolhaDe(view), paraTras);
+  if (!resultado) return false;
+  trocarAvisando(view, resultado, evento);
+  return true;
+};
+
 interface Props {
   /** O texto do documento. Mudar por fora troca o conteúdo do editor. */
   texto: string;
@@ -313,7 +322,9 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       history(),
       keymap.of([
         { key: 'Enter', run: enterNaLista },
-        { key: 'Backspace', run: (view: EditorView) => apagarOMarcadorNoComeco(view) },
+        { key: 'Backspace', run: apagarOMarcadorNoComeco },
+        { key: 'Backspace', run: apagarAoVivo(true, 'delete.backward') },
+        { key: 'Delete', run: apagarAoVivo(false, 'delete.forward') },
         ...ATALHOS_DA_BARRA.map(({ key, marca }) => ({
           key,
           run: (view: EditorView) => {
