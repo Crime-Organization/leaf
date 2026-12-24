@@ -32,6 +32,8 @@ function arquivoFalso(name: string, conteudo: string | Uint8Array<ArrayBuffer> =
 }
 
 const botao = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }));
+/** Um item do menu do alto. O jsdom não abre o "popover": o item é apertado com o menu ainda fechado. */
+const noMenu = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome, hidden: true }));
 const titulo = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Título do documento' });
 const abas = () => screen.getByRole('navigation', { name: 'Documentos abertos' });
 /** O nome da aba à vista, com "não salvo" quando é o caso. */
@@ -50,7 +52,7 @@ const esperarAba = (nome: string) =>
 async function abrirNoLeaf(arquivo: Arquivo) {
   vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
   render(<App />);
-  botao('Abrir arquivo (Ctrl+O)');
+  noMenu('Abrir arquivo (Ctrl+O)');
   await esperarAba(arquivo.name);
 }
 
@@ -78,7 +80,7 @@ describe('abrir e salvar', () => {
     await waitFor(() => expect(titulo().value).toBe(''));
     fireEvent.change(titulo(), { target: { value: 'Minha nota' } });
     digitar('oi');
-    botao('Salvar (Ctrl+S)');
+    noMenu('Salvar (Ctrl+S)');
     await esperarAba('Minha nota.md');
     expect(escolher.mock.calls[0][0]).toMatchObject({ suggestedName: 'Minha nota.md' });
     expect(disco.conteudo).toBe('# Minha nota\n\noi');
@@ -97,7 +99,7 @@ describe('abrir e salvar', () => {
       baixado = this.download;
     });
     render(<App />);
-    botao('Salvar (Ctrl+S)');
+    noMenu('Salvar (Ctrl+S)');
     await esperarAba('Bem-vindo ao Leaf.md');
     expect(baixado).toBe('Bem-vindo ao Leaf.md');
   });
@@ -105,7 +107,7 @@ describe('abrir e salvar', () => {
   it('dado o seletor aberto, quando desisto, então nada muda', async () => {
     vi.stubGlobal('showOpenFilePicker', async () => { throw new DOMException('', 'AbortError'); });
     render(<App />);
-    await act(async () => botao('Abrir arquivo (Ctrl+O)'));
+    await act(async () => noMenu('Abrir arquivo (Ctrl+O)'));
     expect(titulo().value).toBe('Bem-vindo ao Leaf');
     expect(janela()).toBeNull();
   });
@@ -143,7 +145,7 @@ describe('sem perder o que foi escrito', () => {
     await abrirNoLeaf(arquivo);
     disco.conteudo = 'mudou por fora';
     digitar('x');
-    botao('Salvar (Ctrl+S)');
+    noMenu('Salvar (Ctrl+S)');
     await waitFor(() => expect(janela()).not.toBeNull());
     expect(disco.conteudo).toBe('mudou por fora');
     botao('Gravar por cima');
@@ -156,7 +158,7 @@ describe('sem perder o que foi escrito', () => {
     await abrirNoLeaf(arquivo);
     disco.falhar = true;
     digitar('x');
-    botao('Salvar (Ctrl+S)');
+    noMenu('Salvar (Ctrl+S)');
     await waitFor(() => expect(janela()).not.toBeNull());
     const outro = arquivoFalso('outra.md');
     vi.stubGlobal('showSaveFilePicker', async () => outro.arquivo);
@@ -169,7 +171,7 @@ describe('sem perder o que foi escrito', () => {
     const { arquivo } = arquivoFalso('velho.txt', new Uint8Array([0x61, 0xe7, 0xe3, 0x6f]));
     vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
     render(<App />);
-    botao('Abrir arquivo (Ctrl+O)');
+    noMenu('Abrir arquivo (Ctrl+O)');
     await waitFor(() => expect(janela()?.textContent).toContain('UTF-8'));
     expect(titulo().value).toBe('Bem-vindo ao Leaf');
   });
@@ -189,7 +191,7 @@ describe('as abas', () => {
     digitar('x');
     const { arquivo } = arquivoFalso('dois.md', 'segundo');
     vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
-    botao('Abrir arquivo (Ctrl+O)');
+    noMenu('Abrir arquivo (Ctrl+O)');
     await esperarAba('dois.md');
     expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'um.md, não salvo', 'dois.md']);
     expect(textoDoEditor()).toBe('segundo');
@@ -204,7 +206,7 @@ describe('as abas', () => {
   it('dado um arquivo já aberto, quando o abro de novo, então vou para a aba dele', async () => {
     await abrirNoLeaf(arquivoFalso('nota.md', 'texto').arquivo);
     botao('Bem-vindo ao Leaf');
-    botao('Abrir arquivo (Ctrl+O)');
+    noMenu('Abrir arquivo (Ctrl+O)');
     await esperarAba('nota.md');
     expect(nomesDasAbas()).toHaveLength(2);
   });
@@ -215,7 +217,7 @@ describe('as abas', () => {
     render(<App />);
     botao('Novo documento');
     expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Documento sem título']);
-    botao('Abrir arquivo (Ctrl+O)');
+    noMenu('Abrir arquivo (Ctrl+O)');
     await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'nota.md']));
   });
 });

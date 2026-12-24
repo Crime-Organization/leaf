@@ -45,16 +45,16 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   ),
   // Código.
   codigo: <path d="M6 5L3 8l3 3M10 5l3 3-3 3" />,
-  // Documento novo: a folha com um "+".
-  novo: <path d="M9 2.5H4v11h8V5.5zM9 2.5v3h3M8 7.5v4M6 9.5h4" />,
+  // Documento novo.
+  novo: <path d="M8 3v10M3 8h10" />,
   // Abrir: a pasta.
   abrir: <path d="M2 12.5v-9h4l1.5 2H14v7z" />,
   // Salvar: a seta que desce para a bandeja.
   salvar: <path d="M8 2.5v7M5 7l3 3 3-3M2.5 10.5v3h11v-3" />,
   // Fechar: o x.
   fechar: <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />,
-  // Largura do texto: a seta entre as duas margens.
-  largura: <path d="M2 3v10M14 3v10M4.5 8h7M6.5 6l-2 2 2 2M9.5 6l2 2-2 2" />,
+  // O menu: os três tracinhos.
+  menu: <path d="M2.5 4h11M2.5 8h11M2.5 12h6.5" />,
   // Localizar.
   lupa: (
     <>

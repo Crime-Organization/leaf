@@ -2,14 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { guardarLargura, larguraGuardada } from './arquivos/preferencias';
 import { useDocumentos } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
-import { Icone } from './editor/Icone';
-import type { NomeDoIcone } from './editor/formatar';
 import { documentoNovo } from './regras/arquivoMarkdown';
 import { Abas } from './ui/Abas';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
-import { EscolhaDaLargura } from './ui/EscolhaDaLargura';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
+import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
 
 const BOAS_VINDAS = documentoNovo(TITULO_DE_BOAS_VINDAS, TEXTO_DE_BOAS_VINDAS);
 
@@ -36,11 +34,10 @@ export default function App() {
   const palavras = useMemo(() => contarPalavras(texto), [texto]);
   const minutos = useMemo(() => minutosDeLeitura(palavras), [palavras]);
 
-  const botoes: { nome: string; icone: NomeDoIcone; aoApertar: () => void }[] = [
-    { nome: 'Novo documento', icone: 'novo', aoApertar: novo },
-    { nome: 'Abrir arquivo (Ctrl+O)', icone: 'abrir', aoApertar: abrir },
-    { nome: 'Salvar (Ctrl+S)', icone: 'salvar', aoApertar: salvar },
-    { nome: 'Localizar e substituir (Ctrl+F)', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() }
+  const itensDoMenu: ItemDoMenu[] = [
+    { nome: 'Abrir arquivo', atalho: 'Ctrl+O', icone: 'abrir', aoApertar: abrir },
+    { nome: 'Salvar', atalho: 'Ctrl+S', icone: 'salvar', aoApertar: salvar },
+    { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() }
   ];
 
   return (
@@ -52,21 +49,15 @@ export default function App() {
           </span>
           <span className="marca-nome">Leaf</span>
         </div>
-        <Abas abas={abas} ativa={ativa} aoMostrar={mostrar} aoFechar={fechar} />
-        <div className="topo-botoes">
-          {botoes.map(({ nome: rotulo, icone, aoApertar }) => (
-            <button key={rotulo} type="button" className="topo-botao" aria-label={rotulo} title={rotulo} onClick={aoApertar}>
-              <Icone nome={icone} />
-            </button>
-          ))}
-          <EscolhaDaLargura
-            largura={largura}
-            aoEscolher={nova => {
-              setLargura(nova);
-              guardarLargura(nova);
-            }}
-          />
-        </div>
+        <Abas abas={abas} ativa={ativa} aoMostrar={mostrar} aoFechar={fechar} aoCriar={novo} />
+        <MenuDoLeaf
+          itens={itensDoMenu}
+          largura={largura}
+          aoEscolherLargura={nova => {
+            setLargura(nova);
+            guardarLargura(nova);
+          }}
+        />
       </header>
 
       {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer. */}

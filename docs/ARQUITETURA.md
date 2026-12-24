@@ -173,14 +173,14 @@ marca do aplicativo
 
 Título grande, editável no próprio lugar
 
-B I H • 1. ☑ ❝ </> 🔗        ← barra de formatação, discreta, presa no alto ao rolar
+B I H • 1. ☑ ❝ </> 🔗        ← barra de formatação, discreta (presa no alto só ao toque: ver D20)
 
 texto, com a faixa da margem à esquerda
 ```
 
 Como no SEMPER (`app/src/estilo.css`, o bloco `.editor-de-texto`):
 
-- **quem rola é a área, não o editor** (`.cm-scroller { overflow: visible }`), então o título e a barra acompanham o texto e a barra gruda no alto;
+- **quem rola é a área, não o editor** (`.cm-scroller { overflow: visible }`), então o título e a barra acompanham o texto (a barra gruda no alto só ao toque: ver D20);
 - os botões da barra **não têm moldura**: são ícones apagados (opacidade 0,55) que ficam nítidos com o mouse ou o foco;
 - o título é um campo sem moldura, grande (2,3 rem, peso 900), editável no lugar.
 
@@ -244,6 +244,8 @@ Limites conhecidos: numa célula só valem as marcas: negrito, itálico, código
 
 Pedido do dono (23/12/2026): navegar no Leaf pelos documentos sincronizados com o SEMPER, nas **pastas do SEMPER na nuvem**, e abrir dali cada um numa aba. Depende da entrada com a conta e da sincronização (D4 a D6), que vêm antes. As regras da árvore já existem no SEMPER (`regras/pastas.ts`, seção 7).
 
+As pastas ficam numa **barra lateral em árvore, como a do Obsidian**: pastas que abrem e fecham, documentos dentro delas e o que está à vista realçado. Ela **só aparece com o SEMPER conectado** (dono, 24/12/2026); sem conta, o Leaf não mostra barra lateral nenhuma.
+
 ### D17. O aplicativo de celular fica adiado
 
 Decisão do dono (24/12/2026): "A gente não vai fazer aplicativo de celular por agora. Por agora é só o do computador e o que vai pro navegador."
@@ -269,6 +271,14 @@ Pedido do dono (24/12/2026): o texto estava mais estreito que no Obsidian, e a l
 - **Quatro larguras:** estreita (580 px), normal (700 px, a do Obsidian), larga (920 px) e janela inteira. As medidas ficam em `estilo.css`, contadas só no texto, sem a faixa da margem.
 - A escolha vale para todas as abas e fica guardada no aparelho (`arquivos/preferencias.ts`), nunca no arquivo `.md`.
 - Na tela estreita o botão some: o texto já ocupa a largura toda.
+
+### D20. O alto da tela: abas, "+" e menu
+
+Pedido do dono (24/12/2026), com o Chrome e o Obsidian como referência.
+
+- **Abas** todas da mesma largura, que encolhem juntas, com um risco entre as que não estão à vista e o **+** logo depois da última. A ativa se emenda no documento.
+- **Menu** dos três tracinhos, à direita: abrir, salvar, localizar e substituir, e a largura do texto (D19). Documento novo é o "+".
+- **A barra de formatação não fica mais presa no alto** no computador: ela rola com o texto, e a do trecho escolhido (D14) aparece onde se precisa. Ao toque, em que a do trecho não existe, continua presa.
 
 ---
 

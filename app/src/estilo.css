@@ -50,6 +50,8 @@
   --caixa-nota: #2563a8;
   --caixa-importante: #7a4bb5;
   --caixa-atencao: #9a6200;
+  /* Só do Leaf: a faixa do alto, em que a aba ativa se destaca */
+  --faixa: #e9e9e3;
 
   --font: 'Lato', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-codigo: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -88,7 +90,7 @@
   --largura-da-margem: 3.2rem;
   /* A barra de formatação: o botão e a folga de cima (6px) e de baixo (8px) */
   --altura-da-barra: calc(var(--botao-da-formatacao) + 14px);
-  --altura-topo: 56px;
+  --altura-topo: 42px;
   --altura-pe: 30px;
 }
 
@@ -125,6 +127,7 @@
     --caixa-nota: #7db3ec;
     --caixa-importante: #c3a0f0;
     --caixa-atencao: #e5b454;
+    --faixa: #262521;
   }
 }
 
@@ -428,13 +431,11 @@ textarea {
 
 /* ============================================================================
    A BARRA DE FORMATAÇÃO — as classes do SEMPER (.caixa-formatada-*)
-   Como no SEMPER: a barra fica abaixo do título e acima do texto, e gruda no
-   alto da área enquanto o texto rola.
+   Como no SEMPER: a barra fica abaixo do título e acima do texto. No computador
+   ela rola com o texto, porque a do trecho escolhido aparece junto dele; ao
+   toque, em que essa não existe, gruda no alto (no fim deste arquivo).
    ========================================================================== */
 .barra {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -540,7 +541,7 @@ textarea {
 }
 
 /* ============================================================================
-   LOCALIZAR E SUBSTITUIR — o painel do CodeMirror, preso logo abaixo da barra
+   LOCALIZAR E SUBSTITUIR — o painel do CodeMirror, preso no alto ao rolar
    ========================================================================== */
 .editor-ao-vivo .cm-editor .cm-panels {
   z-index: 2;
@@ -550,7 +551,7 @@ textarea {
   color: var(--text);
 }
 .editor-ao-vivo .cm-editor .cm-panels-top {
-  top: var(--altura-da-barra);
+  top: 8px;
   margin-bottom: 14px;
 }
 .editor-ao-vivo .cm-editor .cm-panel.cm-search {
@@ -764,10 +765,9 @@ textarea {
 .topo {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--superficie);
+  gap: 4px;
+  padding: 0 8px 0 14px;
+  background: var(--faixa);
   min-width: 0;
 }
 
@@ -776,18 +776,19 @@ textarea {
   align-items: center;
   gap: 8px;
   flex: none;
+  margin-right: 6px;
 }
 
 .marca-desenho {
   position: relative;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 900;
 }
 
@@ -796,67 +797,79 @@ textarea {
   right: 2px;
   bottom: 0;
   font-style: normal;
-  font-size: 9px;
+  font-size: 8px;
   opacity: 0.85;
 }
 
 .marca-nome {
   font-weight: 900;
-  font-size: 15px;
+  font-size: 14px;
   letter-spacing: -0.01em;
-}
-
-.topo-botoes {
-  display: flex;
-  flex: none;
-  gap: 4px;
 }
 
 .topo-botao {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--text2);
   cursor: pointer;
+  transition: background-color 0.15s ease-out;
 }
-.topo-botao:hover {
-  background: var(--soft);
+.topo-botao:hover,
+.topo-botao:has(+ :popover-open) {
+  background: var(--line2);
+  color: var(--ink);
+}
+.botao-do-menu {
+  margin-left: auto;
 }
 
-/* As abas, na linha da marca: rolam de lado quando não cabem. A ativa se emenda no documento: tem o fundo dele e cobre a
-   linha de baixo do topo (por isso a fileira desce 1px). */
+/* As abas, na linha da marca, como as do Chrome: todas da mesma largura, encolhem juntas e, no mínimo, rolam de lado.
+   A ativa se emenda no documento, com o fundo dele. */
 .abas {
-  --altura-da-aba: 36px;
-  --botao-da-aba: 22px;
-  --folga-da-aba: calc((var(--altura-topo) - var(--altura-da-aba)) / 2);
-  --curva-da-aba: 10px;
+  --altura-da-aba: 34px;
+  --botao-da-aba: 20px;
+  --curva-da-aba: 9px;
+  /* O vão entre o realce do mouse e o pé da faixa */
+  --pe-da-aba: 5px;
   display: flex;
-  flex: 1;
-  align-self: stretch;
-  gap: 2px;
+  align-self: flex-end;
   min-width: 0;
-  margin-bottom: -1px;
   padding: 0 var(--curva-da-aba);
   overflow-x: auto;
   scrollbar-width: none;
 }
 .aba {
   position: relative;
-  flex: 0 1 auto;
+  width: 210px;
   min-width: 88px;
-  max-width: 220px;
-  margin-top: var(--folga-da-aba);
-  padding-bottom: var(--folga-da-aba);
-  color: var(--muted);
+  height: var(--altura-da-aba);
+  color: var(--text2);
+}
+/* O risco entre duas abas; some ao lado da que está sob o mouse. */
+.aba:not(.ativa) + .aba:not(.ativa)::before {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 1px;
+  height: 14px;
+  background: var(--gray);
+  opacity: 0.5;
+  content: '';
+}
+.aba:not(.ativa) + .aba:not(.ativa):hover::before,
+.aba:not(.ativa):hover + .aba:not(.ativa)::before {
+  opacity: 0;
 }
 .aba:not(.ativa):hover .aba-nome {
-  background: var(--soft);
-  color: var(--text);
+  background: var(--line2);
+  color: var(--ink);
 }
 .aba.ativa {
   border-radius: var(--curva-da-aba) var(--curva-da-aba) 0 0;
@@ -891,11 +904,13 @@ textarea {
   display: flex;
   align-items: center;
   gap: 7px;
-  width: 100%;
-  height: var(--altura-da-aba);
+  width: calc(100% - 4px);
+  height: calc(100% - var(--pe-da-aba));
+  margin: 0 2px;
   padding: 0 calc(var(--botao-da-aba) + 10px) 0 12px;
   border-radius: 8px;
   font-size: 13px;
+  transition: background-color 0.15s ease-out;
 }
 .aba-texto {
   overflow: hidden;
@@ -911,31 +926,24 @@ textarea {
 }
 .aba-fechar {
   position: absolute;
-  top: calc((var(--altura-da-aba) - var(--botao-da-aba)) / 2);
-  right: 6px;
+  top: calc((100% - var(--pe-da-aba) - var(--botao-da-aba)) / 2);
+  right: 8px;
   display: grid;
   place-items: center;
   width: var(--botao-da-aba);
   height: var(--botao-da-aba);
   padding: 0;
-  border-radius: 6px;
-  opacity: 0;
+  border-radius: 50%;
 }
 .aba-fechar svg {
-  width: 12px;
-  height: 12px;
-}
-.aba:hover .aba-fechar,
-.aba.ativa .aba-fechar,
-.aba-fechar:focus-visible {
-  opacity: 0.65;
+  width: 11px;
+  height: 11px;
 }
 .aba .aba-fechar:hover {
-  background: var(--line2);
-  opacity: 1;
+  background: color-mix(in srgb, currentColor 16%, transparent);
 }
 
-/* Quem rola é a área inteira, como no SEMPER: o título e a barra rolam junto com o texto, e a barra gruda no alto. */
+/* Quem rola é a área inteira, como no SEMPER: o título e a barra rolam junto com o texto. */
 .area {
   overflow-y: auto;
   overflow-x: hidden;
@@ -964,44 +972,63 @@ textarea {
   --largura-do-texto: 100%;
 }
 
-/* O painel que abre embaixo do botão da largura. */
+/* O painel que abre embaixo do botão do menu. */
 .painel {
   position: fixed;
-  inset: calc(var(--altura-topo) - 4px) 12px auto auto;
-  min-width: 190px;
+  inset: calc(var(--altura-topo) + 2px) 8px auto auto;
+  min-width: 260px;
   margin: 0;
-  padding: 12px 8px 8px;
+  padding: 6px;
   border: 1px solid var(--line2);
   border-radius: 10px;
   background: var(--superficie);
   color: var(--text);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
-.painel legend {
-  float: left;
-  width: 100%;
-  padding: 0 8px 6px;
-  color: var(--muted);
-  font-size: var(--texto-miudo);
-  font-weight: 700;
-}
-.painel label {
+.painel-item {
   display: flex;
   clear: both;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 34px;
-  padding: 0 8px;
+  padding: 0 10px;
+  border: 0;
   border-radius: 7px;
+  background: transparent;
+  color: inherit;
   font-size: var(--texto-corrido);
+  text-align: left;
   cursor: pointer;
 }
-.painel label:hover {
+.painel-item:hover {
   background: var(--soft);
 }
-.painel input {
+.painel-item input {
+  width: 15px;
+  height: 15px;
   margin: 0;
   accent-color: var(--accent);
+}
+.painel-item kbd {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--texto-miudo);
+}
+.escolha-da-largura {
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.escolha-da-largura legend {
+  float: left;
+  width: 100%;
+  padding: 4px 10px;
+  color: var(--muted);
+  font-size: var(--texto-miudo);
+  font-weight: 700;
 }
 
 /* O título grande, como no SEMPER: sem moldura, e é o próprio lugar da edição. */
@@ -1067,11 +1094,7 @@ textarea {
 
 @media (max-width: 720px) {
   .topo {
-    gap: 8px;
-    padding: 0 8px;
-  }
-  .topo-botoes {
-    gap: 0;
+    padding: 0 4px 0 8px;
   }
   /* Na tela estreita, o texto já ocupa a largura toda: não há o que escolher. */
   .escolha-da-largura {
@@ -1096,12 +1119,33 @@ textarea {
 
 /* No celular a faixa da margem não ocupa espaço. A mesma condição de NO_TOQUE, em EditorAoVivo.tsx. */
 @media (pointer: coarse) {
+  :root {
+    --altura-topo: 50px;
+    --largura-da-margem: 0px;
+  }
+  /* Aqui a barra do trecho não aparece: a de cima fica sempre à mão. */
+  .barra {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .editor-ao-vivo .cm-editor .cm-panels-top {
+    top: var(--altura-da-barra);
+  }
+  .topo-botao {
+    width: var(--alvo-de-toque);
+    height: var(--alvo-de-toque);
+  }
+  .painel-item {
+    min-height: var(--alvo-de-toque);
+  }
   .abas {
-    --altura-da-aba: 40px;
+    --altura-da-aba: 42px;
     --botao-da-aba: 32px;
   }
   .aba {
     flex-shrink: 0;
+    width: auto;
     min-width: 0;
     max-width: 170px;
   }
@@ -1111,8 +1155,5 @@ textarea {
   }
   .aba:not(.ativa) .aba-nome {
     padding-right: 12px;
-  }
-  :root {
-    --largura-da-margem: 0px;
   }
 }
