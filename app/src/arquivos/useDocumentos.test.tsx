@@ -39,12 +39,19 @@ const situacao = () => abas().querySelector('[aria-current]')!.getAttribute('ari
 const nomesDasAbas = () => Array.from(abas().querySelectorAll('.aba-nome'), a => a.getAttribute('aria-label'));
 const janela = () => screen.queryByRole('dialog');
 
+/** Espera a aba ficar à vista e o editor dela existir: ele é criado um instante depois de a aba aparecer. */
+const esperarAba = (nome: string) =>
+  waitFor(() => {
+    expect(situacao()).toBe(nome);
+    expect(editorNaTela()).toBeTruthy();
+  });
+
 /** Abre o Leaf e, nele, o arquivo dado. */
 async function abrirNoLeaf(arquivo: Arquivo) {
   vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
   render(<App />);
   botao('Abrir arquivo (Ctrl+O)');
-  await waitFor(() => expect(situacao()).toBe(arquivo.name));
+  await esperarAba(arquivo.name);
 }
 
 describe('abrir e salvar', () => {
@@ -58,7 +65,7 @@ describe('abrir e salvar', () => {
     digitar('!');
     expect(situacao()).toBe('nota.md, não salvo');
     fireEvent.keyDown(window, { key: 's', ctrlKey: true });
-    await waitFor(() => expect(situacao()).toBe('nota.md'));
+    await esperarAba('nota.md');
     expect(disco.conteudo).toBe('---\ncodigo: A1\n---\n\n# Título\n\ntexto!');
   });
 
@@ -72,7 +79,7 @@ describe('abrir e salvar', () => {
     fireEvent.change(titulo(), { target: { value: 'Minha nota' } });
     digitar('oi');
     botao('Salvar (Ctrl+S)');
-    await waitFor(() => expect(situacao()).toBe('Minha nota.md'));
+    await esperarAba('Minha nota.md');
     expect(escolher.mock.calls[0][0]).toMatchObject({ suggestedName: 'Minha nota.md' });
     expect(disco.conteudo).toBe('# Minha nota\n\noi');
   });
@@ -91,7 +98,7 @@ describe('abrir e salvar', () => {
     });
     render(<App />);
     botao('Salvar (Ctrl+S)');
-    await waitFor(() => expect(situacao()).toBe('Bem-vindo ao Leaf.md'));
+    await esperarAba('Bem-vindo ao Leaf.md');
     expect(baixado).toBe('Bem-vindo ao Leaf.md');
   });
 
@@ -140,7 +147,7 @@ describe('sem perder o que foi escrito', () => {
     await waitFor(() => expect(janela()).not.toBeNull());
     expect(disco.conteudo).toBe('mudou por fora');
     botao('Gravar por cima');
-    await waitFor(() => expect(situacao()).toBe('nota.md'));
+    await esperarAba('nota.md');
     expect(disco.conteudo).toBe('xtexto');
   });
 
@@ -154,7 +161,7 @@ describe('sem perder o que foi escrito', () => {
     const outro = arquivoFalso('outra.md');
     vi.stubGlobal('showSaveFilePicker', async () => outro.arquivo);
     botao('Salvar em outro arquivo');
-    await waitFor(() => expect(situacao()).toBe('outra.md'));
+    await esperarAba('outra.md');
     expect(outro.disco.conteudo).toBe('xtexto');
   });
 
@@ -183,7 +190,7 @@ describe('as abas', () => {
     const { arquivo } = arquivoFalso('dois.md', 'segundo');
     vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
     botao('Abrir arquivo (Ctrl+O)');
-    await waitFor(() => expect(situacao()).toBe('dois.md'));
+    await esperarAba('dois.md');
     expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'um.md, não salvo', 'dois.md']);
     expect(textoDoEditor()).toBe('segundo');
 
@@ -198,7 +205,7 @@ describe('as abas', () => {
     await abrirNoLeaf(arquivoFalso('nota.md', 'texto').arquivo);
     botao('Bem-vindo ao Leaf');
     botao('Abrir arquivo (Ctrl+O)');
-    await waitFor(() => expect(situacao()).toBe('nota.md'));
+    await esperarAba('nota.md');
     expect(nomesDasAbas()).toHaveLength(2);
   });
 
