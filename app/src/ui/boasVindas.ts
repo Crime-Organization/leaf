@@ -22,7 +22,6 @@ A formatação aparece sozinha, na linha em que você está e nas outras também
 
 - [x] abrir o Leaf
 - [ ] escrever a primeira anotação
-- [ ] escolher a pasta dos documentos
 
 Listas numeradas ficam assim:
 
@@ -54,7 +53,6 @@ function somar(a, b) {
 | Editor ao vivo | pronto |
 | Tabela que se edita no lugar | pronto |
 | Abrir e salvar arquivos .md | pronto |
-| Pastas no disco | próxima etapa |
 | Sincronizar com o SEMPER | depois |
 
 ## Títulos

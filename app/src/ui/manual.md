@@ -126,11 +126,11 @@ No menu dos três tracinhos: Estreita, Normal, Larga ou Janela inteira. A escolh
 
 A barra de formatação fica no alto, com todas as opções. Um toque numa linha já mostra os sinais dela.
 
-## O que o Leaf ainda não faz
+## O que o Leaf não faz
 
 - Não salva sozinho: use Ctrl+S.
 - Não reabre as abas depois que você fecha ou recarrega a página.
-- Não abre uma pasta inteira nem mostra a pasta do arquivo.
+- Não abre uma pasta inteira: os arquivos se abrem um por um. Também não mostra a pasta do arquivo.
 - Não mostra imagens.
 - Só abre textos em UTF-8, o formato normal dos .md de hoje. Recusa os outros para não estragar os acentos.
 - Não recolhe seções nem monta sumário.
