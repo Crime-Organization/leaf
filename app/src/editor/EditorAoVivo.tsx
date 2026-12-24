@@ -238,8 +238,8 @@ function tabelasDe(linhas: LinhaDoLeaf[]): Intervalo[] {
 
 /** Monta as decorações do texto, com os sinais à vista na linha dos dois cliques ou, no celular, na linha do cursor. */
 function desenhar(linhas: LinhaDoLeaf[], state: EditorState, comFoco: boolean, tabelaEmTexto: boolean, sinais: number | null): AoVivo {
-  const comSinais = porToque() ? state.selection.main.head : sinais;
-  const aMostra = comFoco && comSinais !== null ? linhas[linhaDaPosicao(linhas, comSinais)] : null;
+  const comSinais = !comFoco ? null : porToque() ? state.selection.main.head : sinais;
+  const aMostra = comSinais === null ? null : linhas[linhaDaPosicao(linhas, comSinais)];
   const todas: Range<Decoration>[] = [];
   const atomicas: Range<Decoration>[] = [];
 
