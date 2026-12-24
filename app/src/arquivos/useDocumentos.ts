@@ -191,6 +191,13 @@ export function useDocumentos(inicial: Documento) {
 
   const novo = () => porAba(documentoNovo(), SEM_ARQUIVO);
 
+  /** Mostra um documento que vem com o Leaf. Se ele já está aberto, volta para a aba dele. */
+  function abrirDoLeaf(documento: Documento) {
+    const jaAberta = atual.current.abas.find(a => a.doLeaf && !a.nome && a.salvo === escreverDocumento(documento));
+    if (jaAberta) mostrar(jaAberta.numero);
+    else porAba(documento, DO_LEAF);
+  }
+
   const fechar = (numero: number) =>
     umaDeCadaVez(async () => {
       const fechando = aba(numero);
@@ -249,5 +256,5 @@ export function useDocumentos(inicial: Documento) {
     return () => window.removeEventListener('keydown', aoApertar);
   }, []);
 
-  return { ...estado, pergunta, mudar, mostrar, novo, abrir, salvar, salvarComo, fechar };
+  return { ...estado, pergunta, mudar, mostrar, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar };
 }

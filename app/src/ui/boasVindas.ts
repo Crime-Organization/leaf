@@ -3,13 +3,13 @@ export const TITULO_DE_BOAS_VINDAS = 'Bem-vindo ao Leaf';
 
 export const TEXTO_DE_BOAS_VINDAS = `Este é o editor do Leaf: **o texto continua sendo Markdown puro**, mas você vê o documento formatado enquanto escreve. Nada de marcação à mostra.
 
-Para formatar sem decorar a sintaxe, use a **barra acima do texto** — ou os atalhos **Ctrl+B** (negrito) e **Ctrl+I** (itálico). Se não houver nada selecionado, o que você escrever em seguida já sai formatado.
+Para formatar, **escolha um trecho**: aparece uma barra com negrito, itálico, riscado e três pontinhos com o resto. Cada opção tem um atalho, como **Ctrl+B**, que também vale para o que você escrever em seguida.
 
-Escreva **/** numa linha para abrir o menu do que inserir: títulos, listas, tabela, caixas de destaque, nota de rodapé. No computador, escolha um trecho e a barra aparece junto dele.
+Escreva **/** numa linha para abrir o menu do que inserir: títulos, listas, tabela, caixas de destaque, nota de rodapé.
 
-No **menu** do alto, à direita, ficam abrir (Ctrl+O), salvar (Ctrl+S), localizar e substituir (Ctrl+F) e a largura do texto. O documento é um arquivo .md comum, no seu aparelho, e cada um fica numa aba: o **+** abre outra.
+Os sinais do Markdown ficam escondidos. Dê **dois cliques** numa linha para ver os dela no próprio texto; no celular, basta tocar.
 
-Os sinais do Markdown ficam guardados na **margem à esquerda**. Leve o cursor para a beirada esquerda de uma linha e o sinal dela aparece ali, na margem, sem empurrar o texto: o "#", o "-", o ">" ficam à vista. Nessa posição, o Backspace tira o sinal e o que você digitar entra no lugar dele. Saindo da beirada, o sinal volta a se esconder. No celular não há margem: toque numa linha para ver os sinais dela.
+No **menu** do alto, à direita, ficam abrir, salvar, salvar como, localizar, a largura do texto e o **manual de uso**, com todas as opções. O documento é um arquivo .md comum, no seu aparelho, e cada um fica numa aba: o **+** abre outra.
 
 ## O que já funciona
 
@@ -72,5 +72,5 @@ E uma linha divisória:
 
 O texto abaixo do cursor é todo seu. Apague o que quiser.
 
-[^1]: Esta é a nota. O botão "Nota de rodapé" da barra põe o número no texto e abre o lugar dela aqui no fim.
+[^1]: Esta é a nota. A opção "Nota de rodapé" põe o número no texto e abre o lugar dela aqui no fim.
 `;

@@ -8,7 +8,7 @@ const PAINEL = 'menu-do-leaf';
 
 export interface ItemDoMenu {
   nome: string;
-  atalho: string;
+  atalho?: string;
   icone: NomeDoIcone;
   aoApertar: () => void;
 }
@@ -31,14 +31,14 @@ export function MenuDoLeaf({ itens, largura, aoEscolherLargura }: Props) {
             key={nome}
             type="button"
             className="painel-item"
-            aria-label={`${nome} (${atalho})`}
+            aria-label={atalho ? `${nome} (${atalho})` : nome}
             popoverTarget={PAINEL}
             popoverTargetAction="hide"
             onClick={aoApertar}
           >
             <Icone nome={icone} />
             {nome}
-            <kbd>{atalho}</kbd>
+            {atalho && <kbd>{atalho}</kbd>}
           </button>
         ))}
         <fieldset className="escolha-da-largura">

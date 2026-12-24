@@ -25,7 +25,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Abrir e salvar** arquivos `.md` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. **Salvar como** (F12) pergunta onde gravar. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
 - **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar; o **+** abre outra.
 - **Endereço** do arquivo, abaixo das abas. O navegador só informa o nome do arquivo, então a pasta aparece como "não informada".
-- **Menu** no alto, à direita: abrir, salvar, salvar como, localizar e substituir, e a largura do texto.
+- **Menu** no alto, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto e o **manual de uso** (`app/src/ui/manual.md`), com todas as opções, atalhos e limites.
 - **Marca-texto** (`==assim==`) e **títulos de seis níveis** (`#` a `######`).
 - **Caixas de destaque** em cinco tipos (nota, dica, importante, atenção e cuidado), no formato do GitHub e do Obsidian (`> [!NOTE]`), com título opcional.
 - **Notas de rodapé** (`[^1]`): o botão põe o número no texto e abre o lugar da nota no fim; clicar no número leva à nota, e o número dela volta ao texto.

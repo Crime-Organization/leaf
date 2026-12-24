@@ -2,12 +2,13 @@ import { useMemo, useRef, useState } from 'react';
 import { guardarLargura, larguraGuardada } from './arquivos/preferencias';
 import { useDocumentos } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
-import { documentoNovo } from './regras/arquivoMarkdown';
+import { documentoNovo, lerDocumento } from './regras/arquivoMarkdown';
 import { Abas } from './ui/Abas';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
 import { Endereco } from './ui/Endereco';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
+import MANUAL from './ui/manual.md?raw';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
 
 const BOAS_VINDAS = documentoNovo(TITULO_DE_BOAS_VINDAS, TEXTO_DE_BOAS_VINDAS);
@@ -25,7 +26,7 @@ export function minutosDeLeitura(palavras: number): number {
 }
 
 export default function App() {
-  const { abas, ativa, pergunta, mudar, mostrar, novo, abrir, salvar, salvarComo, fechar } = useDocumentos(BOAS_VINDAS);
+  const { abas, ativa, pergunta, mudar, mostrar, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar } = useDocumentos(BOAS_VINDAS);
   /** O editor de cada aba. */
   const editores = useRef(new Map<number, ApiDoEditor>());
 
@@ -40,7 +41,8 @@ export default function App() {
     { nome: 'Abrir arquivo', atalho: 'Ctrl+O', icone: 'abrir', aoApertar: abrir },
     { nome: 'Salvar', atalho: 'Ctrl+S', icone: 'salvar', aoApertar: salvar },
     { nome: 'Salvar como', atalho: 'F12', icone: 'salvarComo', aoApertar: salvarComo },
-    { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() }
+    { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() },
+    { nome: 'Manual de uso', icone: 'manual', aoApertar: () => abrirDoLeaf(lerDocumento(MANUAL, 'Manual do Leaf')) }
   ];
 
   return (

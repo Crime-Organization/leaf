@@ -53,6 +53,8 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   salvar: <path d="M8 2.5v7M5 7l3 3 3-3M2.5 10.5v3h11v-3" />,
   // Salvar como: a mesma seta, com um "+" ao lado.
   salvarComo: <path d="M6 2.5v7M3.5 7L6 9.5 8.5 7M2 10.5v3h12v-3M12 3v4M10 5h4" />,
+  // O manual: o livro aberto.
+  manual: <path d="M8 4.5C6.5 3.5 4.5 3 2 3v9c2.5 0 4.5.5 6 1.5 1.5-1 3.5-1.5 6-1.5V3c-2.5 0-4.5.5-6 1.5zM8 4.5v9" />,
   // Fechar: o x.
   fechar: <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />,
   // O menu: os três tracinhos.
@@ -73,11 +75,11 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
     </>
   ),
   // Riscado: o "S" com o traço no meio.
-  tachado: <path d="M11 4.6C10.4 3.5 9.3 3 8 3 6.3 3 5 3.8 5 5.2c0 .8.4 1.3 1 1.7M5 11.2c.5 1.2 1.700 1.800 3.100 1.800 1.700 0 3-.8 3-2.300 0-.700-.300-1.200-.800-1.600M2.500 8h11" />,
+  tachado: <path d="M11 4.6C10.4 3.5 9.3 3 8 3 6.3 3 5 3.8 5 5.2c0 .8.4 1.3 1 1.7M5 11.2c.5 1.2 1.700 1.800 3.100 1.800 1.700 0 3-.8 3-2.300 0-.700-.300-1.200-.800-1.600M2.5 8h11" />,
   // Marca-texto: a caneta e o traço dela.
-  realce: <path d="M5.500 8.5l5-6 3 2.500-5 6H6zM5.500 8.5L4.500 11H6M2.500 13.5h11" />,
+  realce: <path d="M5.5 8.5l5-6 3 2.5-5 6H6zM5.5 8.5L4.5 11H6M2.5 13.5h11" />,
   // Nota de rodapé: a folha do texto com a linha e o número embaixo.
-  rodape: <path d="M3 3h10M3 6h7M3 9.500h4M9.800 10.500l1.700-1.200v4.700" />,
+  rodape: <path d="M3 3h10M3 6h7M3 9.5h4M9.800 10.5l1.700-1.200v4.700" />,
   // Link.
   vinculo: (
     <>

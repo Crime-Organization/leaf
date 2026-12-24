@@ -1,0 +1,140 @@
+# Manual do Leaf
+
+O Leaf abre, mostra e edita arquivos **.md** (Markdown), que são textos comuns. Você vê o documento já formatado, e o arquivo continua podendo ser aberto em qualquer outro programa.
+
+Este manual é um documento como os outros: pode mexer nele à vontade para experimentar. Só vira arquivo se você salvar.
+
+## Todos os atalhos
+
+No Mac, use a tecla ⌘ no lugar do Ctrl.
+
+| O que faz | Atalho |
+| --- | --- |
+| Abrir arquivo | Ctrl+O |
+| Salvar | Ctrl+S |
+| Salvar como | F12 |
+| Localizar e substituir | Ctrl+F |
+| Ir para o próximo achado, ou o anterior | F3 ou Shift+F3 |
+| Desfazer | Ctrl+Z |
+| Refazer | Ctrl+Y |
+| Negrito | Ctrl+B |
+| Itálico | Ctrl+I |
+| Riscado | Ctrl+Shift+X |
+| Marca-texto | Ctrl+Shift+H |
+| Código | Ctrl+E |
+| Link | Ctrl+K |
+| Cabeçalho | Ctrl+Shift+2 |
+| Lista numerada | Ctrl+Shift+7 |
+| Lista | Ctrl+Shift+8 |
+| Lista de tarefas | Ctrl+Shift+9 |
+| Citação | Ctrl+Shift+. |
+| Nota de rodapé | Ctrl+Shift+F |
+| Abrir o menu do que inserir | / |
+| Esconder os sinais do Markdown | Esc |
+
+## Abrir, salvar e fechar
+
+- **Abrir:** Ctrl+O, ou "Abrir arquivo" no menu dos três tracinhos, no alto à direita. O Leaf abre .md, .markdown e .txt.
+- **Salvar:** Ctrl+S. Na primeira vez de um documento novo, o Leaf pergunta onde guardar.
+- **Salvar como:** F12, ou pelo menu. Você escolhe a pasta e o nome, e passa a trabalhar no arquivo novo. O de antes fica como estava.
+- **Abrir e salvar sem mudar nada** devolve o arquivo igual.
+- Ao fechar com mudanças por salvar, o Leaf pergunta antes. Se outro programa mexeu no mesmo arquivo, ele também pergunta antes de gravar por cima.
+
+> [!IMPORTANT] Depende do navegador
+> No Chrome e no Edge do computador, o Leaf grava no próprio arquivo e deixa escolher a pasta. No Firefox, no Safari e na maioria dos celulares isso não é permitido: salvar baixa uma cópia para a pasta de downloads.
+
+## As abas
+
+Cada documento fica numa aba. O **+** abre uma em branco, e o **x** fecha. O ponto verde ao lado do nome quer dizer que há mudanças por salvar.
+
+Quando há muitas abas, use a roda do mouse em cima delas para ver as outras.
+
+## O endereço do arquivo
+
+Logo abaixo das abas aparece onde o documento está, com o nome realçado. Por segurança, o navegador só conta ao Leaf o **nome** do arquivo, e não a pasta. Por isso aparece "Pasta não informada". "Ainda sem arquivo" quer dizer que o documento nunca foi salvo.
+
+## Formatar o texto
+
+Escolha um trecho com o mouse. Aparece uma barra com **negrito**, *itálico*, ~~riscado~~ e **três pontinhos**, que abrem as outras opções, cada uma com o atalho ao lado.
+
+Sem nada escolhido, use o atalho: aperte Ctrl+B, por exemplo, e o que você escrever em seguida já sai em negrito. Aperte de novo a mesma opção para tirar a formatação.
+
+Para o link, escolha o trecho, aperte Ctrl+K e escreva o endereço. Para abrir um link, segure o Ctrl e clique nele.
+
+## Ver os sinais do Markdown
+
+Dê **dois cliques** numa linha. Os sinais dela aparecem no próprio texto: o "##" do título, o "- [ ]" da tarefa, o "**" do negrito. Ali você pode apagar e escrever neles.
+
+Eles se escondem quando você vai para outra linha ou aperta Esc.
+
+## O menu "/"
+
+Escreva **/** no começo de uma linha ou depois de um espaço. Abre a lista do que dá para inserir. Continue escrevendo para procurar pelo nome, ande com as setas e escolha com Enter.
+
+| Opção | Sinal no arquivo |
+| --- | --- |
+| Título 1 a Título 6 | # a ###### |
+| Texto comum | nenhum |
+| Lista | - |
+| Lista numerada | 1. |
+| Lista de tarefas | - [ ] |
+| Citação | > |
+| Caixa: Nota, Dica, Importante, Atenção ou Cuidado | > [!NOTE] e outros |
+| Nota de rodapé | [^1] |
+| Tabela | traços e barras |
+| Bloco de código | três crases |
+| Linha divisória | --- |
+
+Quem já conhece os sinais pode escrevê-los direto.
+
+## Listas e tarefas
+
+- Enter cria o próximo item.
+- Enter num item vazio sai da lista.
+- Backspace no começo do item tira a bolinha.
+
+- [x] Clique na caixinha para marcar
+- [ ] e clique de novo para desmarcar
+
+## Tabelas
+
+Clique numa célula e escreva.
+
+- **Tab** e **Shift+Tab** vão para a célula seguinte e para a anterior.
+- **Enter** desce uma linha. Na última, cria outra.
+- **As setas** para cima e para baixo mudam de linha, e **Esc** sai da tabela.
+- Embaixo dela aparecem os botões + Linha, + Coluna, Tirar linha, Tirar coluna e Tirar tabela.
+
+Dentro da célula valem negrito, itálico, riscado, marca-texto e código. As outras opções não valem ali.
+
+## Caixas de destaque e notas de rodapé
+
+> [!TIP] O título da caixa é opcional
+> Enter continua dentro da caixa.
+
+A nota de rodapé[^1] põe um número no texto e abre o lugar dela no fim. Clique no número para ir até a nota, e no número da nota para voltar. Se você apagar o número, a nota do fim continua lá, e os números não mudam sozinhos.
+
+## Localizar e substituir
+
+Ctrl+F abre a busca no alto do texto. Ela procura só no que se vê: os sinais escondidos ficam de fora. Dá para diferenciar maiúsculas, procurar só a palavra inteira, e substituir um por um ou todos de uma vez. Esc fecha.
+
+## A largura do texto
+
+No menu dos três tracinhos: Estreita, Normal, Larga ou Janela inteira. A escolha vale para todos os documentos e fica guardada neste aparelho.
+
+## No celular ou no tablet
+
+A barra de formatação fica no alto, com todas as opções. Um toque numa linha já mostra os sinais dela.
+
+## O que o Leaf ainda não faz
+
+- Não salva sozinho: use Ctrl+S.
+- Não reabre as abas depois que você fecha ou recarrega a página.
+- Não abre uma pasta inteira nem mostra a pasta do arquivo.
+- Não mostra imagens.
+- Só abre textos em UTF-8, o formato normal dos .md de hoje. Recusa os outros para não estragar os acentos.
+- Não recolhe seções nem monta sumário.
+- Não se conecta ao SEMPER.
+- F12 é também a tecla das ferramentas de desenvolvedor do navegador. Com o Leaf aberto, ela salva; as ferramentas continuam no Ctrl+Shift+I.
+
+[^1]: Esta é a nota de rodapé do exemplo.
