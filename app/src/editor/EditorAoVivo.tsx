@@ -1,17 +1,12 @@
 // O editor ao vivo do Leaf: o texto continua sendo Markdown puro; a regra (`regras/aoVivo.ts` e `regras/leituraDoLeaf.ts`) diz o que esconder,
 // o que destacar e o que desenhar no lugar dos sinais, e aqui isso vira decoração do CodeMirror.
 //
-// A MARGEM (pedido do dono, 28/11): o texto fica alinhado numa coluna, e à esquerda dela há uma faixa reservada. Os
-// sinais do começo da linha ("## ", "- ", "> ", "- [ ] ") moram nessa faixa. Quando o cursor vai para a beirada
-// esquerda da linha, o sinal daquela linha aparece na faixa — e como a faixa já estava reservada, o texto não sai do
-// lugar. Ali o sinal volta a ser texto de verdade: o Backspace tira um sinal e o que se digita entra na posição.
-// Em qualquer outra posição da linha, o sinal fica escondido, como no SEMPER.
+// OS SINAIS (pedido do dono, 24/12/2026) ficam escondidos. Dois cliques numa linha mostram todos os dela ("## ", "- [ ] ", "**"…),
+// no próprio lugar, até o cursor sair da linha ou a pessoa apertar Esc. À vista, eles são texto comum: o cursor entra neles, e
+// apagar ou escrever mexe no que se vê. Escondidos, as teclas seguem as regras do SEMPER, que não estragam a formatação.
 //
-// NO CELULAR (pedido do dono, 23/12/2026) não há margem: os sinais ficam escondidos, e o toque numa linha mostra todos os
-// dela, no próprio lugar. As teclas continuam seguindo as regras, então apagar e escrever ali não estraga a formatação.
-//
-// O Enter, o Backspace, o Delete e o que se digita seguem as regras do SEMPER, menos com o cursor na margem: ali o sinal é texto comum.
-// Ainda falta, em relação ao SEMPER: as setas pularem os sinais escondidos (`soEscondido`).
+// NO CELULAR (pedido do dono, 23/12/2026) basta tocar na linha. As teclas continuam seguindo as regras, então apagar e escrever ali
+// não estraga a formatação.
 import { EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
 import { openSearchPanel } from '@codemirror/search';
 import { Decoration, EditorView, keymap, showTooltip, WidgetType, type DecorationSet, type Tooltip } from '@codemirror/view';
@@ -206,12 +201,15 @@ const TOMA_O_LUGAR_NO_LEAF: Record<Exclude<TipoDaMarcacao, Marcacao['tipo']>, bo
 const toma = (m: MarcacaoDoLeaf) =>
   m.tipo in TOMA_O_LUGAR_NO_LEAF ? TOMA_O_LUGAR_NO_LEAF[m.tipo as keyof typeof TOMA_O_LUGAR_NO_LEAF] : tomaOLugar(m as Marcacao);
 
-/** Se a pessoa usa o dedo (celular ou tablet), e não o mouse. A mesma condição tira a faixa da margem em estilo.css. */
+/** Se a pessoa usa o dedo (celular ou tablet), e não o mouse. A mesma condição está em estilo.css. */
 const NO_TOQUE = '(pointer: coarse)';
 export const porToque = () => window.matchMedia?.(NO_TOQUE).matches ?? false;   // o jsdom dos testes não tem matchMedia
 
 /** O editor ganhou ou perdeu o foco. */
 const mudouOFoco = StateEffect.define<boolean>();
+
+/** Mostra os sinais da linha que começa ali; null os esconde. */
+const mostrarSinais = StateEffect.define<number | null>();
 
 /** Tudo o que o editor desenha de uma vez: as linhas lidas, as decorações e as que o cursor precisa pular inteiras. */
 interface AoVivo {
@@ -219,52 +217,12 @@ interface AoVivo {
   todas: DecorationSet;
   atomicas: DecorationSet;
   comFoco: boolean;
+  /** Onde começa a linha que mostra os sinais, por causa dos dois cliques. */
+  sinais: number | null;
   /** Onde estão as tabelas desenhadas. */
   tabelas: Intervalo[];
   /** A pessoa está escrevendo uma tabela à mão: ela fica em texto até o cursor sair. */
   tabelaEmTexto: boolean;
-}
-
-/** As marcações que desenham o começo da linha (o título, a lista e a tarefa). */
-const DESENHA_O_PREFIXO: Record<TipoDaMarcacao, boolean> = {
-  linha: false,
-  esconder: true,
-  destaque: false,
-  marcador: true,
-  caixinha: true,
-  divisoria: false,
-  realce: false,
-  chamada: false,
-  comecoDaNota: true,
-  comecoDaCaixa: true
-};
-
-/** Uma marcação que tem começo e fim (tudo menos a da linha inteira). */
-type MarcacaoComFaixa = Exclude<MarcacaoDoLeaf, { tipo: 'linha' }>;
-
-/** Se esta marcação é o começo da linha (e não um sinal do meio dela, como os "**"). */
-function ehOPrefixoDa(m: MarcacaoDoLeaf, linha: LinhaDoLeaf): m is MarcacaoComFaixa {
-  return (
-    m.tipo !== 'linha' &&
-    DESENHA_O_PREFIXO[m.tipo] &&
-    linha.prefixo > 0 &&
-    m.inicio === linha.inicio &&
-    m.fim === linha.inicio + linha.prefixo
-  );
-}
-
-/**
- * A linha cujo sinal aparece na margem: aquela em que o cursor está, sem nada escolhido, e só se ele estiver antes
- * do fim do sinal — na beirada da linha ou dentro do sinal. Logo depois do sinal, que é onde se escreve o texto, ele
- * fica escondido.
- */
-function linhaDaMargem(linhas: LinhaDoLeaf[], state: EditorState): LinhaDoLeaf | null {
-  const selecao = state.selection.main;
-  if (!selecao.empty || porToque()) return null;
-  const linhaDoTexto = state.doc.lineAt(selecao.head);
-  const linha = linhas.find(candidata => candidata.inicio === linhaDoTexto.from);
-  if (!linha || linha.prefixo === 0) return null;
-  return selecao.head < linha.inicio + linha.prefixo ? linha : null;
 }
 
 /** Os trechos do texto que são tabela. */
@@ -278,10 +236,10 @@ function tabelasDe(linhas: LinhaDoLeaf[]): Intervalo[] {
   return tabelas;
 }
 
-/** Monta as decorações do texto, com o sinal da linha do cursor à vista: na margem ou, no celular, no próprio lugar. */
-function desenhar(linhas: LinhaDoLeaf[], state: EditorState, comFoco: boolean, tabelaEmTexto: boolean): AoVivo {
-  const naMargem = linhaDaMargem(linhas, state);
-  const tocada = comFoco && porToque() ? linhas[linhaDaPosicao(linhas, state.selection.main.head)] : null;
+/** Monta as decorações do texto, com os sinais à vista na linha dos dois cliques ou, no celular, na linha do cursor. */
+function desenhar(linhas: LinhaDoLeaf[], state: EditorState, comFoco: boolean, tabelaEmTexto: boolean, sinais: number | null): AoVivo {
+  const comSinais = porToque() ? state.selection.main.head : sinais;
+  const aMostra = comFoco && comSinais !== null ? linhas[linhaDaPosicao(linhas, comSinais)] : null;
   const todas: Range<Decoration>[] = [];
   const atomicas: Range<Decoration>[] = [];
 
@@ -301,19 +259,10 @@ function desenhar(linhas: LinhaDoLeaf[], state: EditorState, comFoco: boolean, t
     // Um trecho vazio (que a regra não desenha) não vira decoração: o CodeMirror recusa intervalo vazio em "replace".
     if (m.tipo !== 'linha' && m.inicio === m.fim) continue;
 
-    // O sinal da linha do cursor vai para a margem como texto de verdade: dá para apagar e escrever em cima dele,
-    // e o texto não sai do lugar porque a faixa da margem já estava reservada.
-    if (naMargem && ehOPrefixoDa(m, naMargem)) {
-      // O começo da caixa e o da nota não cabem na faixa: aparecem no próprio lugar.
-      const classe = naMargem.caixa?.comeca || naMargem.nota ? 'sinal' : 'na-margem';
-      todas.push(Decoration.mark({ class: CLASSE + classe }).range(m.inicio, m.fim));
-      continue;
-    }
-
-    if (tocada && m.tipo !== 'linha' && toma(m) && m.inicio >= tocada.inicio && m.fim <= tocada.fim) {
+    if (aMostra && m.tipo !== 'linha' && toma(m) && m.inicio >= aMostra.inicio && m.fim <= aMostra.fim) {
       const sinal = Decoration.mark({ class: CLASSE + 'sinal' }).range(m.inicio, m.fim);
       todas.push(sinal);
-      atomicas.push(sinal);
+      if (porToque()) atomicas.push(sinal);
       continue;
     }
 
@@ -322,7 +271,18 @@ function desenhar(linhas: LinhaDoLeaf[], state: EditorState, comFoco: boolean, t
     if (toma(m) && m.tipo !== 'linha') atomicas.push(faixa);
   }
 
-  return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true), comFoco, tabelas, tabelaEmTexto };
+  return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true), comFoco, sinais, tabelas, tabelaEmTexto };
+}
+
+/** A linha dos dois cliques continua a mesma enquanto o cursor não sai dela. */
+function sinaisDepois(sinais: number | null, linhas: LinhaDoLeaf[], tr: Transaction): number | null {
+  for (const efeito of tr.effects) if (efeito.is(mostrarSinais)) return efeito.value;
+  if (sinais === null) return null;
+  const inicio = tr.changes.mapPos(sinais, -1);
+  const linha = linhas[linhaDaPosicao(linhas, inicio)];
+  const { from, to, empty } = tr.newSelection.main;
+  // Três cliques escolhem a linha com a quebra dela.
+  return linha.inicio === inicio && from >= inicio && to <= linha.fim + (empty ? 0 : 1) ? inicio : null;
 }
 
 /**
@@ -330,15 +290,16 @@ function desenhar(linhas: LinhaDoLeaf[], state: EditorState, comFoco: boolean, t
  * escrita leem daqui.
  */
 const aoVivo = StateField.define<AoVivo>({
-  create: state => desenhar(lerTexto(state.doc.toString()), state, false, false),
+  create: state => desenhar(lerTexto(state.doc.toString()), state, false, false, null),
   update: (valor, tr) => {
     let { comFoco } = valor;
     for (const efeito of tr.effects) if (efeito.is(mudouOFoco)) comFoco = efeito.value;
-    if (!tr.docChanged && !tr.selection && comFoco === valor.comFoco) return valor;
     const linhas = tr.docChanged ? lerTexto(tr.newDoc.toString()) : valor.linhas;
+    const sinais = sinaisDepois(valor.sinais, linhas, tr);
+    if (!tr.docChanged && !tr.selection && comFoco === valor.comFoco && sinais === valor.sinais) return valor;
     const digitou = tr.docChanged && tr.isUserEvent('input.type') && !tr.isUserEvent(ESCRITA_NA_TABELA);
     const naTabela = linhas[linhaDaPosicao(linhas, tr.state.selection.main.head)].tipo === 'tabela';
-    return desenhar(linhas, tr.state, comFoco, naTabela && (digitou || valor.tabelaEmTexto));
+    return desenhar(linhas, tr.state, comFoco, naTabela && (digitou || valor.tabelaEmTexto), sinais);
   },
   provide: f => [
     EditorView.decorations.from(f, v => v.todas),
@@ -409,8 +370,46 @@ function linhaDoCursor(view: EditorView): LinhaDoLeaf {
   return linhas[linhaDaPosicao(linhas, view.state.selection.main.head)];
 }
 
-/** Se o cursor está na margem, onde o sinal da linha é texto comum e as teclas fazem o de sempre. */
-const naMargem = (state: EditorState) => linhaDaMargem(state.field(aoVivo).linhas, state) !== null;
+/** A linha do cursor, se os dois cliques deixaram os sinais dela à vista: ali eles são texto comum. */
+function linhaComSinais(state: EditorState): LinhaDoLeaf | null {
+  const { linhas, sinais } = state.field(aoVivo);
+  return sinais === null || porToque() ? null : linhas[linhaDaPosicao(linhas, sinais)];
+}
+
+/** Dois cliques mostram os sinais da linha em que caíram. A palavra que eles escolhem continua escolhida. */
+function mostrarOsSinais(view: EditorView, evento: MouseEvent) {
+  // A caixinha, a tabela e o número da nota têm clique próprio.
+  if (porToque() || (evento.target as Element).closest('input, table, [role^="doc-"]')) return;
+  view.dispatch({ effects: mostrarSinais.of(linhaDoCursor(view).inicio) });
+}
+
+/** O Esc esconde de novo os sinais que os dois cliques mostraram. */
+function esconderOsSinais(view: EditorView): boolean {
+  if (!linhaComSinais(view.state)) return false;
+  view.dispatch({ effects: mostrarSinais.of(null) });
+  return true;
+}
+
+/** O cursor que iria para antes do começo escondido da linha fica no começo do texto dela: na tela é o mesmo lugar. */
+const cursorNoTexto = EditorState.transactionFilter.of(tr => {
+  if (tr.docChanged || !tr.selection || !tr.newSelection.main.empty || porToque()) return tr;
+  const { linhas, sinais } = tr.startState.field(aoVivo);
+  const { head } = tr.newSelection.main;
+  const onde = posicaoNoLeaf(linhas, head);
+  return onde === head || linhas[linhaDaPosicao(linhas, head)].inicio === sinais ? tr : [tr, { selection: { anchor: onde } }];
+});
+
+/** A seta para a esquerda, no começo do texto de uma linha, vai para a de cima, sem parar no começo escondido. */
+function setaParaALinhaDeCima(view: EditorView): boolean {
+  const { empty, head } = view.state.selection.main;
+  const { linhas, tabelas } = view.state.field(aoVivo);
+  const { inicio } = linhaDoCursor(view);
+  if (!empty || porToque() || linhaComSinais(view.state) || head === inicio || posicaoNoLeaf(linhas, inicio) !== head) return false;
+  const tabela = tabelas.find(t => t.fim === inicio - 1);
+  if (tabela) return entrarNaTabela(view, tabela.inicio, false);
+  if (inicio > 0) view.dispatch({ selection: { anchor: inicio - 1 }, scrollIntoView: true, userEvent: 'select' });
+  return true;
+}
 
 /** Aplica o resultado de uma tecla e avisa o leitor de tela se a linha perdeu a formatação (a bolinha, o título). */
 function trocarAvisando(view: EditorView, resultado: Escolha, evento: string) {
@@ -422,30 +421,20 @@ function trocarAvisando(view: EditorView, resultado: Escolha, evento: string) {
 
 /** O Enter que continua a lista, ou sai dela num item vazio (`enterNoLeaf`). Fora dela, o Enter de sempre. */
 function enterNaLista(view: EditorView): boolean {
-  if (naMargem(view.state)) return false;
   const linha = linhaDoCursor(view);
+  const conteudo = linha.inicio + linha.prefixo;
   const { empty, head } = view.state.selection.main;
+  if (empty && head < conteudo && linhaComSinais(view.state)) return false;
   // Só há sinais escondidos dali ao fim da linha: o Enter vem depois deles, senão o "**" que fecha desceria sozinho.
   if (empty && soEscondido(view.state.field(aoVivo).linhas, head, linha.fim)) view.dispatch({ selection: { anchor: linha.fim } });
   const resultado = enterNoLeaf(linha, escolhaDe(view));
-  if (!resultado) return false;
+  if (!resultado) {
+    // No começo do texto de um título, a linha nova entra acima dele; entre o "## " e o texto, o título se desfaria.
+    if (!empty || linha.prefixo === 0 || head !== conteudo || conteudo === linha.fim) return false;
+    view.dispatch({ changes: { from: linha.inicio, insert: '\n' }, scrollIntoView: true, userEvent: 'input' });
+    return true;
+  }
   trocarAvisando(view, resultado, 'input');
-  return true;
-}
-
-/**
- * O Backspace com o cursor na beirada esquerda de uma linha que tem sinal: tira o primeiro sinal ("## " vira "# ")
- * em vez de juntar a linha com a de cima. É assim que se desmancha a formatação pela margem.
- */
-function apagarOMarcadorNoComeco(view: EditorView): boolean {
-  const selecao = view.state.selection.main;
-  if (!selecao.empty || porToque()) return false;
-  const linha = linhaDoCursor(view);
-  if (selecao.head !== linha.inicio || linha.prefixo === 0) return false;
-  // A caixa e a nota saem de uma vez: a caixa vira citação, e a nota, texto. Um sinal a menos só deixaria "[!NOTE]" à mostra.
-  const doLeaf = linha.caixa?.comeca || linha.nota;
-  const from = linha.inicio + (doLeaf ? linha.prefixoDoSemper : 0);
-  view.dispatch({ changes: { from, to: doLeaf ? linha.inicio + linha.prefixo : from + 1 }, userEvent: 'delete.backward' });
   return true;
 }
 
@@ -455,7 +444,9 @@ const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): 
   const { empty, head } = view.state.selection.main;
   const vizinha = view.state.field(aoVivo).tabelas.find(t => (paraTras ? head === t.fim || head === t.fim + 1 : head === t.inicio || head === t.inicio - 1));
   if (empty && vizinha) return entrarNaTabela(view, vizinha.inicio, !paraTras);
-  if (naMargem(view.state)) return false;
+  // Com os sinais à vista, sai o caractere que se vê; no começo do texto, o Backspace tira o começo inteiro da linha.
+  const aMostra = linhaComSinais(view.state);
+  if (empty && aMostra && !(paraTras && head === aMostra.inicio + aMostra.prefixo)) return false;
   const { linhas } = view.state.field(aoVivo);
   const escolha = escolhaDe(view);
   // Antes do sinal da linha é como no começo do texto dela: senão o Backspace a juntaria à de cima com o sinal solto.
@@ -557,7 +548,7 @@ const ESCRITA = new Set(['input.type', 'input.paste']);
  */
 const escreverNoLugar = EditorState.transactionFilter.of(tr => {
   const evento = tr.annotation(Transaction.userEvent);
-  if (!tr.docChanged || !evento || !ESCRITA.has(evento) || naMargem(tr.startState)) return tr;
+  if (!tr.docChanged || !evento || !ESCRITA.has(evento)) return tr;
   const trocas: Troca[] = [];
   tr.changes.iterChanges((inicio, fim, _a, _b, texto) => trocas.push({ inicio, fim, texto: texto.toString() }));
   if (trocas.length !== 1) return tr;
@@ -577,6 +568,7 @@ const escreverNoLugar = EditorState.transactionFilter.of(tr => {
     return { ...mudancaPara(antes, resultado.escolha, evento), effects: porPendente.of(resultado.pendente) };
   }
 
+  if (linhaComSinais(tr.startState)) return tr;
   const onde = ondeEscreverNoLeaf(linhas, antes, inicio, texto);
   if (onde === inicio) return tr;
   return { changes: { from: onde, insert: texto }, selection: { anchor: onde + texto.length }, scrollIntoView: true, userEvent: evento };
@@ -615,9 +607,11 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       history(),
       keymap.of([
         { key: 'Enter', run: enterNaLista },
-        { key: 'Backspace', run: apagarOMarcadorNoComeco },
         { key: 'Backspace', run: apagarAoVivo(true, 'delete.backward') },
         { key: 'Delete', run: apagarAoVivo(false, 'delete.forward') },
+        { key: 'Escape', run: esconderOsSinais },
+        { key: 'ArrowLeft', run: setaParaALinhaDeCima },
+        { key: 'Mod-ArrowLeft', run: setaParaALinhaDeCima },
         { key: 'ArrowDown', run: setaParaTabela(true) },
         { key: 'ArrowUp', run: setaParaTabela(false) },
         ...ITENS_DA_BARRA.map(item => ({
@@ -633,6 +627,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       EditorView.lineWrapping,
       aoVivo,
       EditorView.focusChangeEffect.of((_estado, comFoco) => mudouOFoco.of(comFoco)),
+      cursorNoTexto,
       marcaPendente,
       escreverNoLugar,
       escreverForaDaTabela,
@@ -660,10 +655,11 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       parent: pai
     });
     editor.current = view;
+    // Direto no elemento: o CodeMirror não repassa o clique que cai num desenho, como a bolinha da lista.
+    view.contentDOM.addEventListener('dblclick', evento => mostrarOsSinais(view, evento));
     // No celular, o foco mostraria os sinais e abriria o teclado antes de a pessoa tocar no texto.
     if (!porToque()) view.focus();
-    // O cursor começa no texto, logo depois do sinal da primeira linha (e não na margem): a margem só aparece
-    // quando a pessoa leva o cursor para a beirada da linha.
+    // O cursor começa no texto, logo depois do sinal da primeira linha.
     const primeira = lerTexto(texto)[0];
     const comecoDoTexto = primeira ? Math.min(primeira.inicio + primeira.prefixo, view.state.doc.length) : 0;
     view.dispatch({ selection: { anchor: comecoDoTexto } });

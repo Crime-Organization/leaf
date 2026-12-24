@@ -80,7 +80,7 @@ describe('a tabela no texto', () => {
   it('dado o cursor numa célula, quando aperto Cabeçalho na barra, então nada muda', () => {
     montarNaTela(TEXTO);
     focar('Linha 1, coluna 1');
-    botao('Cabeçalho');
+    botao('Cabeçalho (Ctrl+Shift+2)');
     expect(textoDoEditor()).toBe(TEXTO);
   });
 });
@@ -100,7 +100,7 @@ describe('em volta da tabela', () => {
     const view = montarNaTela(TEXTO);
     irPara(view, INICIO);
     botao('Negrito (Ctrl+B)');
-    botao('Lista');
+    botao('Lista (Ctrl+Shift+8)');
     expect(textoDoEditor()).toBe(TEXTO);
   });
 

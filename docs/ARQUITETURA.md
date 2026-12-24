@@ -145,6 +145,8 @@ O Leaf acrescenta só a **casca** que o SEMPER não tem (barra do topo com a mar
 
 ### D9. A margem à esquerda: onde os sinais aparecem
 
+> **Trocada pela D21** (24/12/2026): a margem saiu, e os sinais aparecem no próprio texto com dois cliques. Fica aqui como história.
+
 Pedido do dono (28/11): existe uma margem à esquerda por todo o texto, onde ele está alinhado. Levando o cursor para a beirada esquerda de uma linha, **o sinal daquela linha aparece na margem, sem mover o texto**, e nessa posição o Backspace e o que se digita mexem na formatação. Sem botão e sem comando.
 
 Como ficou:
@@ -173,14 +175,14 @@ marca do aplicativo
 
 Título grande, editável no próprio lugar
 
-B I H • 1. ☑ ❝ </> 🔗        ← barra de formatação, discreta (presa no alto só ao toque: ver D20)
+B I H • 1. ☑ ❝ </> 🔗        ← só em tela de toque (ver D20)
 
-texto, com a faixa da margem à esquerda
+texto
 ```
 
 Como no SEMPER (`app/src/estilo.css`, o bloco `.editor-de-texto`):
 
-- **quem rola é a área, não o editor** (`.cm-scroller { overflow: visible }`), então o título e a barra acompanham o texto (a barra gruda no alto só ao toque: ver D20);
+- **quem rola é a área, não o editor** (`.cm-scroller { overflow: visible }`), então o título acompanha o texto;
 - os botões da barra **não têm moldura**: são ícones apagados (opacidade 0,55) que ficam nítidos com o mouse ou o foco;
 - o título é um campo sem moldura, grande (2,3 rem, peso 900), editável no lugar.
 
@@ -199,9 +201,9 @@ Decisões do dono (23/12/2026):
 - **Android e iPhone**, os dois. (Adiado em 24/12/2026: ver D17.)
 - **Sinais no celular:** "escondidos até eu clicar em cima do texto e eles aparecerem" (ver D13).
 
-### D12. As teclas seguem o SEMPER, menos na margem
+### D12. As teclas seguem o SEMPER, menos com os sinais à vista
 
-O Enter, o Backspace, o Delete e o que se digita usam as regras de `regras/aoVivo.ts`, como no SEMPER. Com o cursor **na margem** (D9), elas não valem: ali o sinal é texto comum. Por isso não veio o `posicaoDoCursor`, que tira o cursor da beirada da linha.
+O Enter, o Backspace, o Delete e o que se digita usam as regras de `regras/aoVivo.ts`, como no SEMPER. Com os sinais **à vista** por dois cliques (D21), apagar e escrever não passam por elas: ali o sinal é texto comum. Com os sinais escondidos, o cursor não para antes do começo escondido da linha, como no SEMPER.
 
 Duas diferenças em relação à tela do SEMPER, a propor lá (as regras compartilhadas não mudaram):
 
@@ -212,7 +214,7 @@ Limite conhecido, igual ao do SEMPER: a palavra que o teclado do celular vai **c
 
 ### D13. No celular, os sinais aparecem ao tocar
 
-No celular não existe a margem da D9, e a faixa dela não ocupa espaço. Os sinais ficam escondidos; o toque numa linha mostra **todos os sinais daquela linha** (os do começo e os do meio, como `**`), no próprio lugar. Ao tocar em outra linha, ou sair do texto, eles somem. "Da linha tocada" é a leitura feita da resposta do dono; se ele corrigir, vale a correção.
+Os sinais ficam escondidos; o toque numa linha mostra **todos os sinais daquela linha** (os do começo e os do meio, como `**`), no próprio lugar. Ao tocar em outra linha, ou sair do texto, eles somem. "Da linha tocada" é a leitura feita da resposta do dono; se ele corrigir, vale a correção.
 
 - Vale para quem usa o dedo (`pointer: coarse`), e não para janela estreita: tablet entra, computador não.
 - Mesmo à vista, os sinais seguem protegidos pelas regras da D12: apagar tira a letra, não o sinal. Para tirar a formatação, usa-se o botão ou o Backspace no começo da linha.
@@ -261,14 +263,13 @@ O grupo 2 da D11. O riscado já era lido; ganhou botão e atalho.
 - **No SEMPER**, enquanto ele não tiver isso, os quatro aparecem com os sinais à mostra (a caixa, como citação). Nada se perde. Levar para lá é proposta à parte, pelo caminho do [AGENTS.md](../AGENTS.md).
 - **Caixas:** cinco tipos no menu. Os outros nomes do Obsidian são lidos, com a cor mais próxima; o "+" e o "-" (recolher) ficam no arquivo, mas a caixa não recolhe ainda (grupo 3).
 - **Notas:** o número novo é o seguinte ao maior já usado, e as notas não são renumeradas quando uma sai ou muda de lugar. Apagar o número no texto não apaga a nota do fim.
-- **Na margem** (D9), o começo da caixa e o da nota não cabem na faixa: aparecem no próprio lugar. O Backspace ali tira o começo inteiro.
 - Numa célula de tabela valem o marca-texto e o riscado; a nota de rodapé, não.
 
 ### D19. A largura do texto é escolhida
 
 Pedido do dono (24/12/2026): o texto estava mais estreito que no Obsidian, e a largura devia poder ser escolhida.
 
-- **Quatro larguras:** estreita (580 px), normal (700 px, a do Obsidian), larga (920 px) e janela inteira. As medidas ficam em `estilo.css`, contadas só no texto, sem a faixa da margem.
+- **Quatro larguras:** estreita (580 px), normal (700 px, a do Obsidian), larga (920 px) e janela inteira. As medidas ficam em `estilo.css`, contadas só no texto.
 - A escolha vale para todas as abas e fica guardada no aparelho (`arquivos/preferencias.ts`), nunca no arquivo `.md`.
 - Na tela estreita o botão some: o texto já ocupa a largura toda.
 
@@ -278,7 +279,19 @@ Pedido do dono (24/12/2026), com o Chrome e o Obsidian como referência.
 
 - **Abas** do tamanho do nome (de 108 a 220 px), que encolhem juntas e depois rolam, com um risco entre as que não estão à vista e o **+** logo depois da última. A ativa se emenda no documento. A largura fixa de 210 px, da primeira versão, deixava um vão entre o nome e o X, e o dono a achou desproporcional.
 - **Menu** dos três tracinhos, à direita: abrir, salvar, localizar e substituir, e a largura do texto (D19). Documento novo é o "+".
-- **A barra de formatação não fica mais presa no alto** no computador: ela rola com o texto, e a do trecho escolhido (D14) aparece onde se precisa. Ao toque, em que a do trecho não existe, continua presa.
+- **A barra fixa saiu do computador** (dono, 24/12/2026): mostrar a de cima e a do trecho era repetição. Fica só a do trecho escolhido (D14), com negrito, itálico, riscado e três pontinhos, que abrem as outras opções com o atalho de cada uma. Sem trecho escolhido, tudo continua ao alcance pelos atalhos e pelo menu "/". Em tela de toque, onde a do trecho não existe, a de cima continua, presa no alto.
+- **Todo botão tem atalho.** Nenhum é dos que o navegador reserva para si (abrir, fechar e trocar de aba). A lista fica num lugar só, `ITENS_DA_BARRA` (`editor/formatar.ts`), de onde saem o botão, a dica e a tecla.
+
+### D21. Os sinais aparecem com dois cliques
+
+Pedido do dono (24/12/2026), no lugar da margem da D9: "Eu quero ver os marcadores de formatação do texto quando eu der dois cliques nele. […] e ver nele mesmo, não precisa mostrar ao lado esquerdo."
+
+- Dois cliques numa linha mostram **todos os sinais dela**, do começo e do meio, no próprio lugar. A palavra continua escolhida e a barra do trecho aparece, como em qualquer escolha.
+- Eles ficam à vista até o cursor sair da linha, o texto perder o foco ou a pessoa apertar **Esc**.
+- **À vista, são texto comum:** o cursor entra neles, e apagar ou escrever muda o que se vê. No começo do texto, o Backspace tira o começo inteiro da linha.
+- **Escondidos,** valem as regras da D12, e o cursor não para antes do começo da linha: a seta para a esquerda sobe para a linha de cima, em vez de ficar parada num lugar que não se vê.
+- A caixinha da tarefa, a tabela e o número da nota têm clique próprio e não mostram sinais.
+- No celular continua a D13: um toque basta.
 
 ---
 

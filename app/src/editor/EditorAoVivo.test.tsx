@@ -73,72 +73,98 @@ describe('EditorAoVivo', () => {
     expect(container.querySelector('.cm-content')?.textContent).toContain('só palavras comuns aqui');
   });
 
-  describe('a margem à esquerda', () => {
-    it('dado o cursor no meio de um título, então o sinal fica escondido', () => {
-      const { container, api } = montar('# Olá');
-      act(() => api().irPara(4));
+  describe('os sinais com dois cliques', () => {
+    const linhas = (container: HTMLElement) => Array.from(container.querySelectorAll('.cm-line'), linha => linha.textContent);
 
-      expect(container.querySelector('.ao-vivo-na-margem')).toBeNull();
-      expect(container.querySelector('.ao-vivo-linha-titulo-1')?.textContent).toBe('Olá');
+    /** Escolhe a palavra, como os dois cliques fazem, e avisa o editor deles. */
+    async function doisCliques(tela: ReturnType<typeof montar>, inicio: number, fim: number) {
+      await act(async () => {});   // o editor só sabe do foco um instante depois
+      act(() => tela.api().irPara(inicio, fim));
+      fireEvent.doubleClick(tela.conteudo());
+    }
+
+    it.each([
+      ['título', '## Olá mundo', 3, 6],
+      ['lista', '- um item', 2, 4],
+      ['tarefa', '- [ ] uma tarefa', 6, 9],
+      ['citação', '> citado aqui', 2, 8],
+      ['negrito', 'um **forte** texto', 5, 10],
+      ['riscado e marca-texto', '~~um~~ ==dois==', 2, 4]
+    ])('dada uma linha de %s, quando dou dois cliques numa palavra, então os sinais aparecem no lugar e a palavra continua escolhida', async (_tipo, texto, inicio, fim) => {
+      const tela = montar(texto);
+      expect(linhas(tela.container)).not.toEqual([texto]);
+
+      await doisCliques(tela, inicio, fim);
+
+      expect(linhas(tela.container)).toEqual([texto]);
+      expect(tela.api().escolha()).toMatchObject({ inicio, fim });
     });
 
-    it('dado o cursor na beirada esquerda de um título, então o "#" aparece na margem', () => {
-      const { container, api } = montar('# Olá');
-      act(() => api().irPara(0));
-
-      const margem = container.querySelector('.ao-vivo-na-margem');
-      expect(margem).not.toBeNull();
-      expect(margem?.textContent).toBe('# ');
+    it('dado um clique só, em qualquer ponto da linha, então os sinais continuam escondidos', async () => {
+      const { container, api } = montar('## Olá');
+      await act(async () => {});
+      for (const posicao of [0, 1, 3, 6]) {
+        act(() => api().irPara(posicao));
+        expect(linhas(container)).toEqual(['Olá']);
+      }
     });
 
-    it('dado o cursor na beirada esquerda de uma lista, então o "-" aparece na margem', () => {
-      const { container, api } = montar('- um item');
-      act(() => api().irPara(0));
+    it('dados os sinais à vista, quando o cursor vai para outra linha, então eles somem', async () => {
+      const tela = montar('## Olá\n- um');
+      await doisCliques(tela, 3, 6);
+      expect(linhas(tela.container)).toEqual(['## Olá', 'um']);
 
-      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('- ');
+      act(() => tela.api().irPara(5));
+      expect(linhas(tela.container)).toEqual(['## Olá', 'um']);
+      act(() => tela.api().irPara(10));
+      expect(linhas(tela.container)).toEqual(['Olá', 'um']);
     });
 
-    it('dado o cursor na beirada esquerda de uma tarefa, então os colchetes aparecem na margem', () => {
-      const { container, api } = montar('- [ ] uma tarefa');
-      act(() => api().irPara(0));
-
-      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('- [ ] ');
+    it('dados os sinais à vista, quando aperto Esc, então eles somem', async () => {
+      const tela = montar('## Olá');
+      await doisCliques(tela, 3, 6);
+      fireEvent.keyDown(tela.conteudo(), { key: 'Escape' });
+      expect(linhas(tela.container)).toEqual(['Olá']);
     });
 
-    it('dado o cursor na beirada esquerda de uma citação, então o ">" aparece na margem', () => {
-      const { container, api } = montar('> citado');
-      act(() => api().irPara(0));
-
-      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('> ');
+    it('dados os sinais à vista, quando apago um deles, então sai só ele, e a linha continua mostrando os outros', async () => {
+      const tela = montar('acima\n## Olá');
+      await doisCliques(tela, 9, 12);
+      act(() => tela.api().irPara(8));
+      fireEvent.keyDown(tela.conteudo(), { key: 'Backspace' });
+      expect(tela.textoAtual()).toBe('acima\n# Olá');
+      expect(linhas(tela.container)).toEqual(['acima', '# Olá']);
     });
 
-    it('dado o cursor dentro do sinal revelado, então ele continua na margem', () => {
-      const { container, api } = montar('# Olá');
-      act(() => api().irPara(1));
-
-      expect(container.querySelector('.ao-vivo-na-margem')?.textContent).toBe('# ');
+    it('dados os sinais à vista, quando aperto Backspace no começo do texto, então a linha perde a formatação', async () => {
+      const tela = montar('acima\n## Olá');
+      await doisCliques(tela, 9, 12);
+      act(() => tela.api().irPara(9));
+      fireEvent.keyDown(tela.conteudo(), { key: 'Backspace' });
+      expect(tela.textoAtual()).toBe('acima\nOlá');
     });
+  });
 
-    it('dado o sinal na margem, quando o cursor sai para o texto, então ele volta a ficar escondido', () => {
-      const { container, api } = montar('# Olá');
-      act(() => api().irPara(0));
-      expect(container.querySelector('.ao-vivo-na-margem')).not.toBeNull();
-
-      act(() => api().irPara(5));
-
-      expect(container.querySelector('.ao-vivo-na-margem')).toBeNull();
-    });
-
-    it('dado o cursor na beirada de um título, quando aperto Backspace, então o "#" sai e o texto não junta com a linha de cima', () => {
-      const { api, conteudo, textoAtual } = montar('acima\n# Olá');
-
-      // O cursor vai para o começo da segunda linha.
+  describe('o começo escondido da linha', () => {
+    it('quando o cursor iria para antes dele, então fica no começo do texto', () => {
+      const { api } = montar('acima\n## Olá');
       act(() => api().irPara(6));
-      expect(textoAtual()).toBe('acima\n# Olá');
+      expect(api().escolha()?.inicio).toBe(9);
+    });
 
-      fireEvent.keyDown(conteudo(), { key: 'Backspace' });
+    it('dado o cursor no começo do texto, quando aperto a seta para a esquerda, então ele sobe para o fim da linha de cima', () => {
+      const { api, conteudo } = montar('acima\n## Olá');
+      act(() => api().irPara(9));
+      fireEvent.keyDown(conteudo(), { key: 'ArrowLeft' });
+      expect(api().escolha()?.inicio).toBe(5);
+    });
 
-      expect(textoAtual()).toBe('acima\n Olá');
+    it('dado o cursor no começo do texto de um título, quando aperto Enter, então a linha nova entra acima dele', () => {
+      const { api, conteudo, textoAtual } = montar('## Olá');
+      act(() => api().irPara(3));
+      fireEvent.keyDown(conteudo(), { key: 'Enter' });
+      expect(textoAtual()).toBe('\n## Olá');
+      expect(api().escolha()?.inicio).toBe(4);
     });
   });
 
@@ -178,13 +204,13 @@ describe('EditorAoVivo', () => {
       expect(textoAtual()).toBe(esperado);
     });
 
-    it('dado o cursor na margem de um item, quando aperto Enter, então só entra uma linha antes dele', () => {
+    it('dado o cursor no começo de um item, quando aperto Enter, então entra um item vazio antes dele', () => {
       const { api, conteudo, textoAtual } = montar('- um');
       act(() => api().irPara(0));
 
       fireEvent.keyDown(conteudo(), { key: 'Enter' });
 
-      expect(textoAtual()).toBe('\n- um');
+      expect(textoAtual()).toBe('- \n- um');
     });
   });
 
@@ -211,13 +237,13 @@ describe('EditorAoVivo', () => {
       expect(textoAtual()).toBe('um **orte**');
     });
 
-    it('dado o cursor na margem, quando aperto Delete, então sai um caractere do sinal, que ali é texto', () => {
+    it('dado o cursor no começo de um título, quando aperto Delete, então sai a primeira letra que se vê', () => {
       const { api, conteudo, textoAtual } = montar('## Olá');
       act(() => api().irPara(0));
 
       fireEvent.keyDown(conteudo(), { key: 'Delete' });
 
-      expect(textoAtual()).toBe('# Olá');
+      expect(textoAtual()).toBe('## lá');
     });
   });
 

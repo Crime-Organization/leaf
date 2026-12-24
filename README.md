@@ -21,7 +21,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 ### O que já funciona
 
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
-- **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e três do Leaf (riscado, marca-texto e nota de rodapé), com os atalhos **Ctrl+B**, **Ctrl+I**, **Ctrl+Shift+X** (riscado) e **Ctrl+Shift+H** (marca-texto). Sem nada selecionado, o que se escrever em seguida já sai formatado, sem sinais à mostra.
+- **Barra de formatação junto do trecho escolhido**, no computador: negrito, itálico, riscado e três pontinhos, que abrem o resto (cabeçalho, listas, citação, código, link, marca-texto e nota de rodapé). Cada opção tem atalho, mostrado ao lado dela. Sem nada selecionado, o atalho vale para o que se escrever em seguida, sem sinais à mostra.
 - **Abrir e salvar** arquivos `.md` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
 - **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar; o **+** abre outra.
 - **Menu** no alto, à direita: abrir, salvar, localizar e substituir, e a largura do texto.
@@ -29,16 +29,15 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Caixas de destaque** em cinco tipos (nota, dica, importante, atenção e cuidado), no formato do GitHub e do Obsidian (`> [!NOTE]`), com título opcional.
 - **Notas de rodapé** (`[^1]`): o botão põe o número no texto e abre o lugar da nota no fim; clicar no número leva à nota, e o número dela volta ao texto.
 - **Menu "/":** numa linha, "/" abre a lista do que inserir (títulos, listas, citação, caixas, nota de rodapé, tabela, código, divisória), com busca pelo nome.
-- **Barra junto do trecho escolhido**, no computador, com os mesmos botões.
 - **Tabela editável no lugar:** Tab e Enter andam pelas células e criam linhas; os botões embaixo põem e tiram linhas e colunas.
-- **Localizar e substituir** (Ctrl+F ou a lupa no alto), só no que se vê: os sinais escondidos ficam de fora.
+- **Localizar e substituir** (Ctrl+F ou pelo menu), só no que se vê: os sinais escondidos ficam de fora.
 - **Listas:** o Enter continua a lista (bolinha, número ou tarefa) e, num item vazio, sai dela.
 - **Apagar** ao lado de um negrito, itálico ou código não estraga a formatação.
 - **Link:** o botão pede o endereço numa janela do próprio Leaf, e Ctrl+clique abre o link (só `https`, `http` e `mailto`).
-- **A mesma diagramação do SEMPER:** título grande editável no lugar, a barra de formatação logo abaixo (ícones discretos; no computador ela rola com o texto, e ao toque fica presa no alto) e depois o texto.
+- **A mesma diagramação do SEMPER:** título grande editável no lugar e, depois, o texto. Em tela de toque há uma barra de formatação entre os dois.
 - **Largura do texto** à escolha, no menu do alto: estreita, normal, larga ou janela inteira. A escolha fica guardada no aparelho.
-- **Margem à esquerda:** o texto fica alinhado numa coluna com uma faixa reservada à esquerda. Levando o cursor para a beirada esquerda de uma linha, o sinal daquela linha (`#`, `-`, `>`, `- [ ] `) aparece nessa faixa — **sem empurrar o texto** — e ali o Backspace tira o sinal e o que se digita entra no lugar. Fora da beirada, o sinal fica escondido, como no SEMPER. Sem botão, sem comando.
-- **No celular** não há margem: os sinais ficam escondidos, e o toque numa linha mostra os dela.
+- **Dois cliques mostram os sinais** da linha (`#`, `-`, `**`, `- [ ]`) no próprio texto, e ali eles se editam como texto comum. Ao sair da linha, ou com Esc, eles se escondem de novo.
+- **No celular**, basta tocar na linha para ver os sinais dela.
 - O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os testes dessas regras rodam aqui, iguais aos de lá.
 - Contagem de palavras, caracteres e tempo de leitura no pé.
 

@@ -86,8 +86,6 @@
 
   /* Casca do Leaf: a largura do texto (a normal é a do Obsidian) e as alturas da moldura */
   --largura-do-texto: 700px;
-  /* A faixa à esquerda do texto onde o sinal da linha aparece. O texto é alinhado depois dela. */
-  --largura-da-margem: 3.2rem;
   /* A barra de formatação: o botão e a folga de cima (6px) e de baixo (8px) */
   --altura-da-barra: calc(var(--botao-da-formatacao) + 14px);
   --altura-topo: 40px;
@@ -407,23 +405,7 @@ textarea {
   border-top: 1px solid var(--line2);
 }
 
-/* A margem (pedido do dono, 28/11): o sinal do começo da linha aparece na faixa reservada à esquerda do texto
-   quando o cursor vai para a beirada da linha. A caixa ocupa a largura da faixa e recua o mesmo tanto, então não
-   empurra nada: o texto fica exatamente onde estava. E, por ser texto de verdade, o Backspace e o que se digita
-   mexem nele. */
-.ao-vivo-na-margem {
-  display: inline-block;
-  width: var(--largura-da-margem);
-  margin-left: calc(-1 * var(--largura-da-margem));
-  padding-right: 12px;
-  text-align: right;
-  white-space: pre;
-  font-family: var(--font-codigo);
-  font-size: 0.85em;
-  color: var(--muted);
-}
-
-/* No celular não há margem: os sinais da linha tocada aparecem no próprio lugar, apagados para não competir com o texto. */
+/* Os sinais à vista (dois cliques ou, no celular, o toque na linha): no próprio lugar, apagados para não competir com o texto. */
 .ao-vivo-sinal {
   color: var(--muted);
   font-weight: 400;
@@ -957,12 +939,12 @@ textarea {
   display: none;
 }
 
-/* A coluna: o título, a barra e o texto alinhados no mesmo eixo, com a faixa da margem reservada à esquerda. */
+/* A coluna: o título, a barra e o texto alinhados no mesmo eixo. */
 .coluna {
   --respiro: 32px;
-  max-width: calc(var(--largura-do-texto) + 2 * var(--respiro) + var(--largura-da-margem));
+  max-width: calc(var(--largura-do-texto) + 2 * var(--respiro));
   margin: 0 auto;
-  padding: 26px var(--respiro) 45vh calc(var(--respiro) + var(--largura-da-margem));
+  padding: 26px var(--respiro) 45vh;
 }
 /* As larguras que a pessoa escolhe (arquivos/preferencias.ts); a normal é a de :root. */
 .app[data-largura='estreita'] {
@@ -1114,9 +1096,6 @@ textarea {
   .escolha-da-largura {
     display: none;
   }
-  :root {
-    --largura-da-margem: 2.4rem;
-  }
   .coluna {
     --respiro: 18px;
     padding-top: 18px;
@@ -1131,11 +1110,10 @@ textarea {
   }
 }
 
-/* No celular a faixa da margem não ocupa espaço. A mesma condição de NO_TOQUE, em EditorAoVivo.tsx. */
+/* Em tela de toque. A mesma condição de NO_TOQUE, em EditorAoVivo.tsx. */
 @media (pointer: coarse) {
   :root {
     --altura-topo: 50px;
-    --largura-da-margem: 0px;
   }
   /* Aqui há a barra do alto. */
   .editor-ao-vivo .cm-editor .cm-panels-top {

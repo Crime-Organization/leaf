@@ -151,8 +151,10 @@ describe('BarraDeFormatacao', () => {
     });
   });
 
-  it('dado o cursor na margem, quando digito, então o texto entra no próprio sinal', () => {
+  it('dados os sinais à vista por dois cliques, quando digito neles, então o texto entra no próprio sinal', () => {
     render(<Cenario inicial={'# Olá'} />);
+    act(() => editorNaTela().dispatch({ selection: { anchor: 2, head: 5 } }));
+    fireEvent.doubleClick(editorNaTela().contentDOM);
     act(() => editorNaTela().dispatch({ selection: { anchor: 0 } }));
 
     digitar('#');
