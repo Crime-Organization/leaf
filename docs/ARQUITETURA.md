@@ -235,7 +235,7 @@ Limites conhecidos: numa célula só valem as marcas: negrito, itálico, código
 
 ### D15. Abrir, salvar e as abas
 
-- **Um arquivo por vez**, aberto pelo seletor do aparelho. A pasta inteira continua sendo a etapa seguinte.
+- **Um arquivo por vez**, aberto pelo seletor do aparelho. Abrir a pasta inteira saiu do plano (D22).
 - **O formato é o da D7.** Abrir e salvar sem mexer devolve o arquivo igual: propriedades, quebras de linha do Windows e tudo o mais. Sem "# " na primeira linha, o título mostrado é o nome do arquivo, e ele só é escrito se a pessoa o mudar.
 - **Onde o navegador deixa** (Chrome e Edge no computador), o Leaf grava no próprio arquivo. **Onde não deixa** (Firefox, Safari, iPhone), salvar baixa uma cópia. O aplicativo da D3 acaba com essa diferença.
 - **Salvar como** (F12, ou pelo menu; dono, 24/12/2026) pergunta onde gravar e passa a trabalhar no arquivo novo; o de antes fica como estava. Onde o navegador não deixa escolher, uma janela explica que a cópia vai para a pasta de downloads, antes de baixá-la. O F12 abre as ferramentas de desenvolvedor no Chrome e no Edge, mas não é tecla reservada: a página recebe primeiro e segura (conferido no código do Chromium, `accelerator_table.cc`). Elas continuam no Ctrl+Shift+I.
@@ -279,7 +279,7 @@ Pedido do dono (24/12/2026): o texto estava mais estreito que no Obsidian, e a l
 Pedido do dono (24/12/2026), com o Chrome e o Obsidian como referência.
 
 - **Abas** do tamanho do nome (de 108 a 220 px), que encolhem juntas e depois rolam, com um risco entre as que não estão à vista e o **+** logo depois da última. A ativa se emenda no documento. A largura fixa de 210 px, da primeira versão, deixava um vão entre o nome e o X, e o dono a achou desproporcional.
-- **Endereço** do documento logo abaixo das abas, como no Obsidian (`Pasta / Pasta / nome`). O navegador só conta ao Leaf o **nome** de um arquivo solto, nunca a pasta, e o Leaf não inventa: mostra "Pasta não informada". O caminho aparece quando o Leaf abrir uma pasta inteira (a partir dela) ou no programa instalado da D3 (completo); a escolha é do dono.
+- **Endereço** do documento logo abaixo das abas, como no Obsidian (`Pasta / Pasta / nome`). O navegador só conta ao Leaf o **nome** de um arquivo solto, nunca a pasta, e o Leaf não inventa: mostra "Pasta não informada". Por enquanto fica assim: abrir uma pasta inteira para mostrar o caminho foi recusado (D22), e o caminho completo só seria possível no programa instalado da D3.
 - **Menu** dos três tracinhos, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto (D19) e o manual, que é um `.md` (`app/src/ui/manual.md`) aberto numa aba como outro qualquer. Um teste confere que ele traz todos os atalhos. Documento novo é o "+".
 - **A barra fixa saiu do computador** (dono, 24/12/2026): mostrar a de cima e a do trecho era repetição. Fica só a do trecho escolhido (D14), com negrito, itálico, riscado e três pontinhos, que abrem as outras opções com o atalho de cada uma. Sem trecho escolhido, tudo continua ao alcance pelos atalhos e pelo menu "/". Em tela de toque, onde a do trecho não existe, a de cima continua, presa no alto.
 - **Todo botão tem atalho.** Nenhum é dos que o navegador reserva para si (abrir, fechar e trocar de aba). A lista fica num lugar só, `ITENS_DA_BARRA` (`editor/formatar.ts`), de onde saem o botão, a dica e a tecla.
@@ -294,6 +294,15 @@ Pedido do dono (24/12/2026), no lugar da margem da D9: "Eu quero ver os marcador
 - **Escondidos,** valem as regras da D12, e o cursor não para antes do começo da linha: a seta para a esquerda sobe para a linha de cima, em vez de ficar parada num lugar que não se vê.
 - A caixinha da tarefa, a tabela e o número da nota têm clique próprio e não mostram sinais.
 - No celular continua a D13: um toque basta.
+
+### D22. O Leaf não abre uma pasta inteira do aparelho
+
+Decisão do dono (24/12/2026), ao ouvir a proposta de abrir uma pasta para o endereço mostrar o caminho: "Não quero abrir a pasta inteira".
+
+- Os arquivos do aparelho continuam abertos **um por um**, cada um na sua aba (D15). Onde este documento ainda fala em "pasta local" (D6, D7, seções 4 e 5), leia-se arquivos soltos.
+- O endereço fica como está (D20): só o nome, com "Pasta não informada".
+- **Não muda a D16:** a barra lateral com as pastas do SEMPER é outro pedido e continua valendo para quando houver conexão.
+- A próxima etapa ainda será escolhida pelo dono.
 
 ---
 
@@ -327,7 +336,7 @@ O Leaf **não** copia `PaginaModulo`, Kanban, permissões nem o painel de cartã
 
 - Se o Leaf edita metadados do SEMPER (responsável, etiquetas, itens ligados) ou só o texto.
 - O que acontece quando a pessoa abre a mesma anotação no navegador e no Leaf ao mesmo tempo (a proposta de D5 cobre o caso, mas falta a tela de escolha).
-- Importar do Obsidian: a pasta existente vira pasta local do Leaf? **(a confirmar com o dono)**
+- Importar do Obsidian: não será abrindo a pasta existente no Leaf (D22). Se haverá outro jeito, **a confirmar com o dono**.
 
 Identidade visual e formato de arquivo **já estão decididos** (D8 e D7): os do SEMPER.
 

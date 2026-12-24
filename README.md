@@ -14,7 +14,8 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 | Arquitetura | registrada em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
 | Editor ao vivo | **funcionando** — regras do SEMPER portadas e testadas |
 | Abrir e salvar `.md`, em abas | **funcionando** |
-| Pastas no disco | próxima etapa |
+| Abrir uma pasta inteira do aparelho | recusado pelo dono (24/12/2026; ver D22) |
+| Próxima etapa | a escolher pelo dono |
 | Casca Tauri | etapa 2 |
 | Sync com o SEMPER | etapa 3 |
 
@@ -66,7 +67,7 @@ As versões do CodeMirror são as mesmas do SEMPER, de propósito: as regras dep
 
 Um aplicativo de janela própria, com ícone no menu Iniciar, que:
 
-- abre uma **pasta** de arquivos `.md` no computador e edita com formatação visível — o texto continua sendo Markdown puro no arquivo;
+- abre arquivos `.md` do computador, um por aba, e edita com formatação visível — o texto continua sendo Markdown puro no arquivo;
 - funciona **sem internet**, sem login e sem instalar servidor;
 - guarda as anotações do SEMPER localmente (espelho) e as envia quando a conexão volta;
 - exporta para `.md`, `.html` e PDF.
@@ -92,7 +93,7 @@ Por enquanto o editor é só de texto, tabelas e formatação: sem quadro branco
 
 As etapas do programa:
 
-1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER e uma pasta local aberta.
+1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER, abrindo e salvando arquivos `.md` em abas. Abrir uma pasta inteira saiu do plano (ver D22).
 2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos. Android e iPhone ficam **adiados** (decisão do dono, 24/12/2026; ver D17).
 3. **Login e espelho** — entrar com a conta do SEMPER e navegar pelas pastas de lá; manter as anotações no disco, cifradas, só as que a pessoa abriu.
 4. **Sincronização** — fila de envio, detecção de edição concorrente e resolução por escolha da pessoa.
