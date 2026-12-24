@@ -53,6 +53,8 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   salvar: <path d="M8 2.5v7M5 7l3 3 3-3M2.5 10.5v3h11v-3" />,
   // Fechar: o x.
   fechar: <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />,
+  // Largura do texto: a seta entre as duas margens.
+  largura: <path d="M2 3v10M14 3v10M4.5 8h7M6.5 6l-2 2 2 2M9.5 6l2 2-2 2" />,
   // Localizar.
   lupa: (
     <>

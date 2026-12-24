@@ -262,6 +262,14 @@ O grupo 2 da D11. O riscado já era lido; ganhou botão e atalho.
 - **Na margem** (D9), o começo da caixa e o da nota não cabem na faixa: aparecem no próprio lugar. O Backspace ali tira o começo inteiro.
 - Numa célula de tabela valem o marca-texto e o riscado; a nota de rodapé, não.
 
+### D19. A largura do texto é escolhida
+
+Pedido do dono (24/12/2026): o texto estava mais estreito que no Obsidian, e a largura devia poder ser escolhida.
+
+- **Quatro larguras:** estreita (580 px), normal (700 px, a do Obsidian), larga (920 px) e janela inteira. As medidas ficam em `estilo.css`, contadas só no texto, sem a faixa da margem.
+- A escolha vale para todas as abas e fica guardada no aparelho (`arquivos/preferencias.ts`), nunca no arquivo `.md`.
+- Na tela estreita o botão some: o texto já ocupa a largura toda.
+
 ---
 
 ## 4. Limites que a interface precisa mostrar

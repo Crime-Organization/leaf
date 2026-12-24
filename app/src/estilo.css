@@ -82,8 +82,8 @@
   --botao-da-formatacao: var(--botao-mini);
   --vao-do-titulo-a-descricao: 14px;
 
-  /* Casca do Leaf: a coluna de leitura e as alturas da moldura */
-  --largura-da-coluna: 46rem;
+  /* Casca do Leaf: a largura do texto (a normal é a do Obsidian) e as alturas da moldura */
+  --largura-do-texto: 700px;
   /* A faixa à esquerda do texto onde o sinal da linha aparece. O texto é alinhado depois dela. */
   --largura-da-margem: 3.2rem;
   /* A barra de formatação: o botão e a folga de cima (6px) e de baixo (8px) */
@@ -948,9 +948,60 @@ textarea {
 
 /* A coluna: o título, a barra e o texto alinhados no mesmo eixo, com a faixa da margem reservada à esquerda. */
 .coluna {
-  max-width: var(--largura-da-coluna);
+  --respiro: 32px;
+  max-width: calc(var(--largura-do-texto) + 2 * var(--respiro) + var(--largura-da-margem));
   margin: 0 auto;
-  padding: 26px 32px 45vh calc(32px + var(--largura-da-margem));
+  padding: 26px var(--respiro) 45vh calc(var(--respiro) + var(--largura-da-margem));
+}
+/* As larguras que a pessoa escolhe (arquivos/preferencias.ts); a normal é a de :root. */
+.app[data-largura='estreita'] {
+  --largura-do-texto: 580px;
+}
+.app[data-largura='larga'] {
+  --largura-do-texto: 920px;
+}
+.app[data-largura='inteira'] {
+  --largura-do-texto: 100%;
+}
+
+/* O painel que abre embaixo do botão da largura. */
+.painel {
+  position: fixed;
+  inset: calc(var(--altura-topo) - 4px) 12px auto auto;
+  min-width: 190px;
+  margin: 0;
+  padding: 12px 8px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.painel legend {
+  float: left;
+  width: 100%;
+  padding: 0 8px 6px;
+  color: var(--muted);
+  font-size: var(--texto-miudo);
+  font-weight: 700;
+}
+.painel label {
+  display: flex;
+  clear: both;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: var(--texto-corrido);
+  cursor: pointer;
+}
+.painel label:hover {
+  background: var(--soft);
+}
+.painel input {
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 /* O título grande, como no SEMPER: sem moldura, e é o próprio lugar da edição. */
@@ -1022,11 +1073,17 @@ textarea {
   .topo-botoes {
     gap: 0;
   }
+  /* Na tela estreita, o texto já ocupa a largura toda: não há o que escolher. */
+  .escolha-da-largura {
+    display: none;
+  }
   :root {
     --largura-da-margem: 2.4rem;
   }
   .coluna {
-    padding: 18px 18px 40vh calc(18px + var(--largura-da-margem));
+    --respiro: 18px;
+    padding-top: 18px;
+    padding-bottom: 40vh;
   }
   .titulo {
     font-size: 1.6rem;

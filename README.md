@@ -35,6 +35,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Apagar** ao lado de um negrito, itálico ou código não estraga a formatação.
 - **Link:** o botão pede o endereço numa janela do próprio Leaf, e Ctrl+clique abre o link (só `https`, `http` e `mailto`).
 - **A mesma diagramação do SEMPER:** título grande editável no lugar, a barra de formatação logo abaixo (ícones discretos, presa no alto ao rolar) e depois o texto.
+- **Largura do texto** à escolha, no botão do alto: estreita, normal, larga ou janela inteira. A escolha fica guardada no aparelho.
 - **Margem à esquerda:** o texto fica alinhado numa coluna com uma faixa reservada à esquerda. Levando o cursor para a beirada esquerda de uma linha, o sinal daquela linha (`#`, `-`, `>`, `- [ ] `) aparece nessa faixa — **sem empurrar o texto** — e ali o Backspace tira o sinal e o que se digita entra no lugar. Fora da beirada, o sinal fica escondido, como no SEMPER. Sem botão, sem comando.
 - **No celular** não há margem: os sinais ficam escondidos, e o toque numa linha mostra os dela.
 - O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os testes dessas regras rodam aqui, iguais aos de lá.
