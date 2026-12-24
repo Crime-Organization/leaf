@@ -1,28 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarRegra, comecarLink, ITENS_DA_BARRA, terminarLink } from './formatar';
+import { aplicarRegra, comecarLink, ITENS_DA_BARRA, rotuloDe, teclaDe, terminarLink } from './formatar';
 import { alternarMarca } from '../regras/formatacao';
 
 describe('ITENS_DA_BARRA', () => {
   it('dada a barra, então ela tem os nove botões do SEMPER, na mesma ordem, e depois os do Leaf', () => {
-    expect(ITENS_DA_BARRA.map(item => item.rotulo)).toEqual([
+    expect(ITENS_DA_BARRA.map(rotuloDe)).toEqual([
       'Negrito (Ctrl+B)',
       'Itálico (Ctrl+I)',
-      'Cabeçalho',
-      'Lista',
-      'Lista numerada',
-      'Lista de tarefas',
-      'Citação',
-      'Código',
-      'Link',
+      'Cabeçalho (Ctrl+Shift+2)',
+      'Lista (Ctrl+Shift+8)',
+      'Lista numerada (Ctrl+Shift+7)',
+      'Lista de tarefas (Ctrl+Shift+9)',
+      'Citação (Ctrl+Shift+.)',
+      'Código (Ctrl+E)',
+      'Link (Ctrl+K)',
       'Riscado (Ctrl+Shift+X)',
       'Marca-texto (Ctrl+Shift+H)',
-      'Nota de rodapé'
+      'Nota de rodapé (Ctrl+Shift+F)'
     ]);
   });
 
   it('dada a barra, então só o Link não tem regra própria', () => {
-    const semRegra = ITENS_DA_BARRA.filter(item => !item.regra).map(item => item.rotulo);
-    expect(semRegra).toEqual(['Link']);
+    const semRegra = ITENS_DA_BARRA.filter(item => !item.regra).map(rotuloDe);
+    expect(semRegra).toEqual(['Link (Ctrl+K)']);
+  });
+});
+
+describe('os atalhos', () => {
+  it('dados os itens, então nenhum atalho se repete, e o CodeMirror os entende', () => {
+    const teclas = ITENS_DA_BARRA.map(teclaDe);
+    expect(new Set(teclas).size).toBe(teclas.length);
+    expect(teclas).toContain('Mod-Shift-x');
+    expect(teclas).toContain('Mod-Shift-.');
   });
 });
 

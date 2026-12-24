@@ -50,6 +50,7 @@ import {
   type MarcacaoDoLeaf
 } from '../regras/leituraDoLeaf';
 import { buscaNoTexto } from './busca';
+import { ITENS_DA_BARRA, teclaDe, type ItemDaBarra } from './formatar';
 import { abrirLinkDoClique, atributosDoLink, CLASSE, classesDoDestaque } from './destaques';
 import { menuDoTexto } from './menuDoTexto';
 import { celulaEmFoco, entrarNaTabela, ESCRITA_NA_TABELA, marcarNaCelula, TabelaAoVivo } from './tabelaAoVivo';
@@ -345,14 +346,6 @@ const aoVivo = StateField.define<AoVivo>({
   ]
 });
 
-/** Os atalhos: os do negrito e do itálico são os do SEMPER (a tabela ATALHOS do TextoFormatado). */
-const ATALHOS_DA_BARRA = [
-  { key: 'Mod-b', marca: 'negrito' as const },
-  { key: 'Mod-i', marca: 'italico' as const },
-  { key: 'Mod-Shift-x', marca: 'tachado' as const },
-  { key: 'Mod-Shift-h', marca: 'realce' as const }
-];
-
 /** O que a barra de formatação precisa do editor: o texto e o trecho escolhidos, e o jeito de aplicar uma regra. */
 export interface ApiDoEditor {
   /** O texto inteiro e o trecho escolhido, agora. */
@@ -361,6 +354,8 @@ export interface ApiDoEditor {
   aplicar: (regra: (escolha: Escolha) => Escolha) => void;
   /** Liga ou desliga uma marca (o negrito, o marca-texto…) no trecho escolhido ou, sem trecho, para o que se digitar. */
   marcar: (marca: MarcaDoLeaf) => void;
+  /** Diz quem atende os atalhos da barra: a própria barra, que faz o mesmo que no clique. */
+  quandoAtalho: (atender: (item: ItemDaBarra) => void) => void;
   /** Se a pessoa está escrevendo numa célula de tabela, onde só cabem as marcas. */
   naCelula: () => boolean;
   /** Abre o painel de localizar e substituir. */
@@ -613,6 +608,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
     const pai = alvo.current;
     if (!pai) return;
 
+    let atenderAtalho: (item: ItemDaBarra) => void = () => {};
     const lugarDaBarra = document.createElement('div');
     lugarDaBarra.className = 'barra-no-trecho';
     const extensoes: Extension[] = [
@@ -624,10 +620,10 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
         { key: 'Delete', run: apagarAoVivo(false, 'delete.forward') },
         { key: 'ArrowDown', run: setaParaTabela(true) },
         { key: 'ArrowUp', run: setaParaTabela(false) },
-        ...ATALHOS_DA_BARRA.map(({ key, marca }) => ({
-          key,
-          run: (view: EditorView) => {
-            marcar(view, marca);
+        ...ITENS_DA_BARRA.map(item => ({
+          key: teclaDe(item),
+          run: () => {
+            atenderAtalho(item);
             return true;
           }
         })),
@@ -683,6 +679,9 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
       },
       marcar: marca => {
         if (editor.current) marcar(editor.current, marca);
+      },
+      quandoAtalho: atender => {
+        atenderAtalho = atender;
       },
       naCelula: () => !!editor.current && celulaEmFoco(editor.current) !== null,
       localizar: () => {

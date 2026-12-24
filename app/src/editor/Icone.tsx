@@ -55,6 +55,14 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   fechar: <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />,
   // O menu: os três tracinhos.
   menu: <path d="M2.5 4h11M2.5 8h11M2.5 12h6.5" />,
+  // Mais opções: os três pontinhos.
+  mais: (
+    <g fill="currentColor" stroke="none">
+      <circle cx="3" cy="8" r="1.3" />
+      <circle cx="8" cy="8" r="1.3" />
+      <circle cx="13" cy="8" r="1.3" />
+    </g>
+  ),
   // Localizar.
   lupa: (
     <>

@@ -431,11 +431,13 @@ textarea {
 
 /* ============================================================================
    A BARRA DE FORMATAÇÃO — as classes do SEMPER (.caixa-formatada-*)
-   Como no SEMPER: a barra fica abaixo do título e acima do texto. No computador
-   ela rola com o texto, porque a do trecho escolhido aparece junto dele; ao
-   toque, em que essa não existe, gruda no alto (no fim deste arquivo).
+   Só em tela de toque: abaixo do título, presa no alto ao rolar. No computador
+   há a do trecho escolhido, que aparece junto dele.
    ========================================================================== */
 .barra {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1017,6 +1019,13 @@ textarea {
   font-family: inherit;
   font-size: var(--texto-miudo);
 }
+/* As opções dos três pontinhos: abrem para cima, para não cobrir o trecho escolhido; sem espaço, para baixo. */
+.painel-da-barra {
+  inset: auto;
+  position-area: top span-right;
+  position-try-fallbacks: flip-block;
+  margin: 8px 0;
+}
 .escolha-da-largura {
   margin: 6px 0 0;
   padding: 6px 0 0;
@@ -1046,6 +1055,10 @@ textarea {
   font-weight: 900;
   letter-spacing: -0.025em;
   line-height: 1.15;
+}
+/* Sem a barra entre os dois, o texto precisa de mais ar. */
+.titulo:has(+ .editor-ao-vivo) {
+  margin-bottom: 20px;
 }
 .titulo::placeholder {
   color: var(--faint);
@@ -1124,12 +1137,7 @@ textarea {
     --altura-topo: 50px;
     --largura-da-margem: 0px;
   }
-  /* Aqui a barra do trecho não aparece: a de cima fica sempre à mão. */
-  .barra {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
+  /* Aqui há a barra do alto. */
   .editor-ao-vivo .cm-editor .cm-panels-top {
     top: var(--altura-da-barra);
   }

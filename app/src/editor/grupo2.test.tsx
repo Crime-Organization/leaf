@@ -50,7 +50,7 @@ describe('os botões', () => {
   it('dado o cursor numa palavra, quando aperto Nota de rodapé, então escrevo a nota em seguida', () => {
     montarNaTela('réu');
     cursorEm(3);
-    fireEvent.click(barra().getByRole('button', { name: 'Nota de rodapé' }));
+    fireEvent.click(barra().getByRole('button', { name: 'Nota de rodapé (Ctrl+Shift+F)' }));
     digitar('a lei');
     expect(textoDoEditor()).toBe('réu[^1]\n\n[^1]: a lei');
   });

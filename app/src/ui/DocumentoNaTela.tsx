@@ -1,4 +1,5 @@
-// Um documento aberto, na diagramação do SEMPER: o título grande, a barra de formatação logo abaixo e, depois, o texto.
+// Um documento aberto: o título grande e o texto. A barra de formatação aparece junto do trecho escolhido; em tela de toque, em que
+// essa não existe, fica uma no alto.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BarraDeFormatacao } from '../editor/BarraDeFormatacao';
@@ -33,7 +34,7 @@ export function DocumentoNaTela({ titulo, texto, aVista, aoMudar, aoPronto }: Pr
           aria-label="Título do documento"
           maxLength={300}
         />
-        <BarraDeFormatacao editor={api} />
+        {porToque() && <BarraDeFormatacao editor={api} />}
         <EditorAoVivo
           texto={texto}
           aoMudar={novo => aoMudar({ texto: novo })}

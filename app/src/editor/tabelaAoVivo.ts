@@ -159,6 +159,9 @@ const TECLAS: Record<string, Tecla> = {
   Escape: (view, dom) => sair(view, dom, true),
   'Mod-b': view => marcarNaCelula(view, 'negrito'),
   'Mod-i': view => marcarNaCelula(view, 'italico'),
+  'Mod-e': view => marcarNaCelula(view, 'codigo'),
+  'Mod-Shift-x': view => marcarNaCelula(view, 'tachado'),
+  'Mod-Shift-h': view => marcarNaCelula(view, 'realce'),
   // O do navegador sairia da célula e escolheria o documento inteiro.
   'Mod-a': view => { const celula = celulaEmFoco(view); if (celula) document.getSelection()?.selectAllChildren(celula); },
   'Mod-z': view => undo(view),

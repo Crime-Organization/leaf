@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 /** Os pedaços da coluna, na ordem em que aparecem na tela. */
 function pedacosDaColuna(container: HTMLElement): string[] {
@@ -12,7 +15,16 @@ function pedacosDaColuna(container: HTMLElement): string[] {
 }
 
 describe('a diagramação da tela', () => {
-  it('quando a tela aparece, então o título vem antes da barra de formatação, e a barra antes do texto', () => {
+  it('dado o computador, quando a tela aparece, então há só o título e o texto', () => {
+    const { container } = render(<App />);
+
+    expect(pedacosDaColuna(container)).toEqual(['titulo', 'editor-ao-vivo']);
+  });
+
+  it('dada uma tela de toque, então o título vem antes da barra de formatação, e a barra antes do texto', () => {
+    vi.stubGlobal('matchMedia', (consulta: string) =>
+      Object.assign(new EventTarget(), { matches: consulta === '(pointer: coarse)', addListener: () => {}, removeListener: () => {} })
+    );
     const { container } = render(<App />);
 
     expect(pedacosDaColuna(container)).toEqual(['titulo', 'barra', 'editor-ao-vivo']);

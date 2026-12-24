@@ -7,12 +7,15 @@ import { alternarCodigoNoLeaf, alternarInicioNoLeaf, alternarMarcaNoLeaf, porNot
 import { linkPermitido, porLink, tirarLink, type Escolha } from '../regras/formatacao';
 
 /** Os desenhos dos botões que não são letra. */
-export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'tachado' | 'realce' | 'rodape' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar' | 'menu';
+export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'tachado' | 'realce' | 'rodape' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar' | 'menu' | 'mais';
 
 /** Um botão da barra. Sem `regra`, ele precisa de algo antes de agir (o Link pede o endereço). */
 export interface ItemDaBarra {
-  /** O nome que o leitor de tela lê e a dica que aparece: em português, com o atalho quando há. */
-  rotulo: string;
+  nome: string;
+  /** O atalho, como se mostra à pessoa. Nenhum é dos que o navegador reserva (abrir, fechar e trocar de aba). */
+  atalho: string;
+  /** Se fica à vista na barra do trecho; os outros ficam nos três pontinhos. */
+  direto?: true;
   /** O desenho em letra (o B e o I), quando o botão não usa ícone. */
   letra?: string;
   /** O desenho em ícone. */
@@ -28,19 +31,25 @@ export interface ItemDaBarra {
  * código e link), e os três do Leaf.
  */
 export const ITENS_DA_BARRA: ItemDaBarra[] = [
-  { rotulo: 'Negrito (Ctrl+B)', letra: 'B', marca: 'negrito', regra: escolha => alternarMarcaNoLeaf(escolha, 'negrito') },
-  { rotulo: 'Itálico (Ctrl+I)', letra: 'I', marca: 'italico', regra: escolha => alternarMarcaNoLeaf(escolha, 'italico') },
-  { rotulo: 'Cabeçalho', icone: 'texto', regra: escolha => alternarInicioNoLeaf(escolha, 'titulo') },
-  { rotulo: 'Lista', icone: 'lista', regra: escolha => alternarInicioNoLeaf(escolha, 'lista') },
-  { rotulo: 'Lista numerada', icone: 'numerada', regra: escolha => alternarInicioNoLeaf(escolha, 'numerada') },
-  { rotulo: 'Lista de tarefas', icone: 'caixinha', regra: escolha => alternarInicioNoLeaf(escolha, 'tarefa') },
-  { rotulo: 'Citação', icone: 'citacao', regra: escolha => alternarInicioNoLeaf(escolha, 'citacao') },
-  { rotulo: 'Código', icone: 'codigo', marca: 'codigo', regra: alternarCodigoNoLeaf },
-  { rotulo: 'Link', icone: 'vinculo' },
-  { rotulo: 'Riscado (Ctrl+Shift+X)', icone: 'tachado', marca: 'tachado', regra: escolha => alternarMarcaNoLeaf(escolha, 'tachado') },
-  { rotulo: 'Marca-texto (Ctrl+Shift+H)', icone: 'realce', marca: 'realce', regra: escolha => alternarMarcaNoLeaf(escolha, 'realce') },
-  { rotulo: 'Nota de rodapé', icone: 'rodape', regra: porNotaDeRodape }
+  { nome: 'Negrito', atalho: 'Ctrl+B', direto: true, letra: 'B', marca: 'negrito', regra: escolha => alternarMarcaNoLeaf(escolha, 'negrito') },
+  { nome: 'Itálico', atalho: 'Ctrl+I', direto: true, letra: 'I', marca: 'italico', regra: escolha => alternarMarcaNoLeaf(escolha, 'italico') },
+  { nome: 'Cabeçalho', atalho: 'Ctrl+Shift+2', icone: 'texto', regra: escolha => alternarInicioNoLeaf(escolha, 'titulo') },
+  { nome: 'Lista', atalho: 'Ctrl+Shift+8', icone: 'lista', regra: escolha => alternarInicioNoLeaf(escolha, 'lista') },
+  { nome: 'Lista numerada', atalho: 'Ctrl+Shift+7', icone: 'numerada', regra: escolha => alternarInicioNoLeaf(escolha, 'numerada') },
+  { nome: 'Lista de tarefas', atalho: 'Ctrl+Shift+9', icone: 'caixinha', regra: escolha => alternarInicioNoLeaf(escolha, 'tarefa') },
+  { nome: 'Citação', atalho: 'Ctrl+Shift+.', icone: 'citacao', regra: escolha => alternarInicioNoLeaf(escolha, 'citacao') },
+  { nome: 'Código', atalho: 'Ctrl+E', icone: 'codigo', marca: 'codigo', regra: alternarCodigoNoLeaf },
+  { nome: 'Link', atalho: 'Ctrl+K', icone: 'vinculo' },
+  { nome: 'Riscado', atalho: 'Ctrl+Shift+X', direto: true, icone: 'tachado', marca: 'tachado', regra: escolha => alternarMarcaNoLeaf(escolha, 'tachado') },
+  { nome: 'Marca-texto', atalho: 'Ctrl+Shift+H', icone: 'realce', marca: 'realce', regra: escolha => alternarMarcaNoLeaf(escolha, 'realce') },
+  { nome: 'Nota de rodapé', atalho: 'Ctrl+Shift+F', icone: 'rodape', regra: porNotaDeRodape }
 ];
+
+/** O nome que o leitor de tela lê e a dica que aparece. */
+export const rotuloDe = ({ nome, atalho }: Pick<ItemDaBarra, 'nome' | 'atalho'>) => `${nome} (${atalho})`;
+
+/** O atalho no jeito de escrever do CodeMirror: "Ctrl+Shift+X" vira "Mod-Shift-x". */
+export const teclaDe = ({ atalho }: ItemDaBarra) => atalho.replace('Ctrl', 'Mod').replaceAll('+', '-').replace(/[A-Z]$/, letra => letra.toLowerCase());
 
 /** Aplica uma regra da barra ao texto, devolvendo o texto e o trecho escolhido novos. */
 export function aplicarRegra(texto: string, inicio: number, fim: number, regra: (escolha: Escolha) => Escolha): Escolha {

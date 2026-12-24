@@ -49,16 +49,16 @@ describe('BarraDeFormatacao', () => {
     expect(nomes).toEqual([
       'Negrito (Ctrl+B)',
       'Itálico (Ctrl+I)',
-      'Cabeçalho',
-      'Lista',
-      'Lista numerada',
-      'Lista de tarefas',
-      'Citação',
-      'Código',
-      'Link',
+      'Cabeçalho (Ctrl+Shift+2)',
+      'Lista (Ctrl+Shift+8)',
+      'Lista numerada (Ctrl+Shift+7)',
+      'Lista de tarefas (Ctrl+Shift+9)',
+      'Citação (Ctrl+Shift+.)',
+      'Código (Ctrl+E)',
+      'Link (Ctrl+K)',
       'Riscado (Ctrl+Shift+X)',
       'Marca-texto (Ctrl+Shift+H)',
-      'Nota de rodapé'
+      'Nota de rodapé (Ctrl+Shift+F)'
     ]);
   });
 
@@ -66,7 +66,7 @@ describe('BarraDeFormatacao', () => {
     const { container } = render(<Cenario inicial={'uma linha'} />);
     expect(container.querySelector('.ao-vivo-linha-titulo-2')).toBeNull();
 
-    fireEvent.click(botao('Cabeçalho'));
+    fireEvent.click(botao('Cabeçalho (Ctrl+Shift+2)'));
 
     expect(container.querySelector('.ao-vivo-linha-titulo-2')).not.toBeNull();
   });
@@ -74,7 +74,7 @@ describe('BarraDeFormatacao', () => {
   it('dado um texto simples, quando aperto Lista, então a linha ganha a bolinha', () => {
     const { container } = render(<Cenario inicial={'uma linha'} />);
 
-    fireEvent.click(botao('Lista'));
+    fireEvent.click(botao('Lista (Ctrl+Shift+8)'));
 
     expect(container.querySelector('.ao-vivo-linha-lista')).not.toBeNull();
     expect(container.querySelector('.ao-vivo-marcador')).not.toBeNull();
@@ -83,7 +83,7 @@ describe('BarraDeFormatacao', () => {
   it('dado um texto simples, quando aperto Lista de tarefas, então a linha ganha a caixinha desmarcada', () => {
     const { container } = render(<Cenario inicial={'uma linha'} />);
 
-    fireEvent.click(botao('Lista de tarefas'));
+    fireEvent.click(botao('Lista de tarefas (Ctrl+Shift+9)'));
 
     const caixinha = container.querySelector<HTMLInputElement>('.ao-vivo-caixinha');
     expect(caixinha).not.toBeNull();
@@ -93,7 +93,7 @@ describe('BarraDeFormatacao', () => {
   it('dado um texto simples, quando aperto Citação, então a linha vira citação', () => {
     const { container } = render(<Cenario inicial={'uma linha'} />);
 
-    fireEvent.click(botao('Citação'));
+    fireEvent.click(botao('Citação (Ctrl+Shift+.)'));
 
     expect(container.querySelector('.ao-vivo-linha-citacao')).not.toBeNull();
   });
@@ -101,17 +101,17 @@ describe('BarraDeFormatacao', () => {
   it('dado uma lista, quando aperto Lista numerada, então a linha vira item numerado', () => {
     const { container } = render(<Cenario inicial={'uma linha'} />);
 
-    fireEvent.click(botao('Lista numerada'));
+    fireEvent.click(botao('Lista numerada (Ctrl+Shift+7)'));
 
     expect(container.querySelector('.ao-vivo-linha-numerada')).not.toBeNull();
   });
 
   it('dado um título, quando aperto Cabeçalho de novo, então ele volta a ser texto', () => {
     const { container } = render(<Cenario inicial={'uma linha'} />);
-    fireEvent.click(botao('Cabeçalho'));
+    fireEvent.click(botao('Cabeçalho (Ctrl+Shift+2)'));
     expect(container.querySelector('.ao-vivo-linha-titulo-2')).not.toBeNull();
 
-    fireEvent.click(botao('Cabeçalho'));
+    fireEvent.click(botao('Cabeçalho (Ctrl+Shift+2)'));
 
     expect(container.querySelector('.ao-vivo-linha-titulo-2')).toBeNull();
   });
@@ -120,7 +120,7 @@ describe('BarraDeFormatacao', () => {
     it.each([
       ['Negrito (Ctrl+B)', '**'],
       ['Itálico (Ctrl+I)', '*'],
-      ['Código', '`']
+      ['Código (Ctrl+E)', '`']
     ])('quando aperto %s, então nenhum sinal entra no texto, e o que digito sai formatado', (nome, sinal) => {
       render(<Cenario inicial={''} />);
 
@@ -164,7 +164,7 @@ describe('BarraDeFormatacao', () => {
     /** Escolhe o texto inteiro, abre a janela do link e escreve o endereço. */
     function pedirLink(endereco: string) {
       act(() => editorNaTela().dispatch({ selection: { anchor: 0, head: editorNaTela().state.doc.length } }));
-      fireEvent.click(botao('Link'));
+      fireEvent.click(botao('Link (Ctrl+K)'));
       fireEvent.change(screen.getByRole('textbox', { name: 'Endereço do link' }), { target: { value: endereco } });
     }
 
@@ -202,7 +202,7 @@ describe('BarraDeFormatacao', () => {
   it('dado um endereço completo colado depois do "https://" do campo, então o link não fica com o começo dobrado', () => {
     render(<Cenario inicial={'um texto'} />);
     act(() => editorNaTela().dispatch({ selection: { anchor: 3, head: 8 } }));
-    fireEvent.click(botao('Link'));
+    fireEvent.click(botao('Link (Ctrl+K)'));
     fireEvent.change(screen.getByLabelText('Endereço do link'), { target: { value: 'https://https://exemplo.com/a' } });
     fireEvent.click(botao('Pôr link'));
     expect(textoDoEditor()).toBe('um [texto](https://exemplo.com/a)');
