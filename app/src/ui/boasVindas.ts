@@ -9,7 +9,7 @@ Escreva **/** numa linha para abrir o menu do que inserir: títulos, listas, tab
 
 Os sinais do Markdown ficam escondidos. Dê **dois cliques** numa linha para ver os dela no próprio texto; no celular, basta tocar.
 
-No **menu** do alto, à direita, ficam abrir, salvar, salvar como, localizar, a largura do texto e o **manual de uso**, com todas as opções. O documento é um arquivo .md comum, no seu aparelho, e cada um fica numa aba: o **+** abre outra.
+No **menu** do alto, à direita, ficam abrir, salvar, salvar como, localizar, a largura do texto, o tema claro ou escuro e o **manual de uso**, com todas as opções. O documento é um arquivo .md comum, no seu aparelho, e cada um fica numa aba: o **+** abre outra.
 
 ## O que já funciona
 

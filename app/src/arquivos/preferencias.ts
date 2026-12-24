@@ -1,30 +1,46 @@
 // O que a pessoa escolheu no Leaf e vale para a próxima vez, guardado neste aparelho. Nada dos documentos fica aqui.
 
+/** Uma escolha do menu: as opções, e a que vale enquanto a pessoa não escolhe. */
+interface Preferencia<T extends string> {
+  chave: string;
+  opcoes: readonly { valor: T; nome: string }[];
+  padrao: T;
+}
+type ValorDe<P> = P extends Preferencia<infer T> ? T : never;
+
+const preferencia = <T extends string>(chave: string, padrao: NoInfer<T>, opcoes: readonly { valor: T; nome: string }[]): Preferencia<T> => ({ chave, opcoes, padrao });
+
 /** As larguras do texto. As medidas de cada uma ficam em estilo.css (`data-largura`). */
-export const LARGURAS = [
-  { largura: 'estreita', nome: 'Estreita' },
-  { largura: 'normal', nome: 'Normal' },
-  { largura: 'larga', nome: 'Larga' },
-  { largura: 'inteira', nome: 'Janela inteira' }
-] as const;
-export type Largura = (typeof LARGURAS)[number]['largura'];
+export const LARGURA = preferencia('leaf-largura', 'normal', [
+  { valor: 'estreita', nome: 'Estreita' },
+  { valor: 'normal', nome: 'Normal' },
+  { valor: 'larga', nome: 'Larga' },
+  { valor: 'inteira', nome: 'Janela inteira' }
+]);
 
-const LARGURA_PADRAO: Largura = 'normal';
-const CHAVE_DA_LARGURA = 'leaf-largura';
+/** O tema. As cores ficam em estilo.css (`data-tema`); o automático é o do aparelho. */
+export const TEMA = preferencia('leaf-tema', 'automatico', [
+  { valor: 'automatico', nome: 'Automático' },
+  { valor: 'claro', nome: 'Claro' },
+  { valor: 'escuro', nome: 'Escuro' }
+]);
 
-/** A largura guardada, ou a padrão. O navegador pode negar o acesso ao que se guarda (no modo restrito). */
-export function larguraGuardada(): Largura {
+export type Largura = ValorDe<typeof LARGURA>;
+export type Tema = ValorDe<typeof TEMA>;
+
+/** O que está guardado, ou o padrão. O navegador pode negar o acesso ao que se guarda (no modo restrito). */
+export function preferida<T extends string>({ chave, opcoes, padrao }: Preferencia<T>): T {
   try {
-    const guardada = localStorage.getItem(CHAVE_DA_LARGURA);
-    return LARGURAS.find(l => l.largura === guardada)?.largura ?? LARGURA_PADRAO;
+    const guardada = localStorage.getItem(chave);
+    return opcoes.find(o => o.valor === guardada)?.valor ?? padrao;
   } catch {
-    return LARGURA_PADRAO;
+    return padrao;
   }
 }
 
-export function guardarLargura(largura: Largura) {
+export function guardar<T extends string>({ chave }: Preferencia<T>, valor: NoInfer<T>) {
   try {
-    localStorage.setItem(CHAVE_DA_LARGURA, largura);
+    localStorage.setItem(chave, valor);
   } catch {
     // Sem poder guardar, a escolha vale até fechar o Leaf.
   }

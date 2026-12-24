@@ -92,7 +92,8 @@
   --altura-pe: 30px;
 }
 
-/* O tema escuro, iguaizinho ao do SEMPER: segue o aparelho, ou o data-tema do <html>. */
+/* O tema escuro, iguaizinho ao do SEMPER: segue o aparelho, ou o data-tema do <html>.
+   As cores estão nos dois blocos abaixo; um teste (MenuDoLeaf.test.tsx) confere que são as mesmas. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='claro']) {
     color-scheme: dark;
@@ -160,6 +161,7 @@
   --caixa-nota: #7db3ec;
   --caixa-importante: #c3a0f0;
   --caixa-atencao: #e5b454;
+  --faixa: #262521;
 }
 
 /* ------------------------------------------------------------ base -------- */
@@ -979,8 +981,11 @@ textarea {
   position: fixed;
   inset: calc(var(--altura-topo) + 2px) 8px auto auto;
   min-width: 260px;
+  max-height: calc(100dvh - var(--altura-topo) - 10px);
   margin: 0;
   padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
   border: 1px solid var(--line2);
   border-radius: 10px;
   background: var(--superficie);
@@ -1025,13 +1030,13 @@ textarea {
   position-try-fallbacks: flip-block;
   margin: 8px 0;
 }
-.escolha-da-largura {
+.escolha-do-menu {
   margin: 6px 0 0;
   padding: 6px 0 0;
   border: 0;
   border-top: 1px solid var(--line);
 }
-.escolha-da-largura legend {
+.escolha-do-menu legend {
   float: left;
   width: 100%;
   padding: 4px 10px;

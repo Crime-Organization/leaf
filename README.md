@@ -26,7 +26,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Abrir e salvar** arquivos `.md` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. **Salvar como** (F12) pergunta onde gravar. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
 - **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar; o **+** abre outra, e o **x** ou o botão do scroll do mouse fecha.
 - **Endereço** do arquivo, abaixo das abas. O navegador só informa o nome do arquivo, então a pasta aparece como "não informada".
-- **Menu** no alto, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto e o **manual de uso** (`app/src/ui/manual.md`), com todas as opções, atalhos e limites.
+- **Menu** no alto, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto, o tema e o **manual de uso** (`app/src/ui/manual.md`), com todas as opções, atalhos e limites.
 - **Marca-texto** (`==assim==`) e **títulos de seis níveis** (`#` a `######`).
 - **Caixas de destaque** em cinco tipos (nota, dica, importante, atenção e cuidado), no formato do GitHub e do Obsidian (`> [!NOTE]`), com título opcional.
 - **Notas de rodapé** (`[^1]`): o botão põe o número no texto e abre o lugar da nota no fim; clicar no número leva à nota, e o número dela volta ao texto.
@@ -38,6 +38,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Link:** o botão pede o endereço numa janela do próprio Leaf, e Ctrl+clique abre o link (só `https`, `http` e `mailto`).
 - **A mesma diagramação do SEMPER:** título grande editável no lugar e, depois, o texto. Em tela de toque há uma barra de formatação entre os dois.
 - **Largura do texto** à escolha, no menu do alto: estreita, normal, larga ou janela inteira. A escolha fica guardada no aparelho.
+- **Tema** automático (o do aparelho), claro ou escuro, no mesmo menu. Também fica guardado no aparelho.
 - **Dois cliques mostram os sinais** da linha (`#`, `-`, `**`, `- [ ]`) no próprio texto, e ali eles se editam como texto comum. Ao sair da linha, ou com Esc, eles se escondem de novo.
 - **No celular**, basta tocar na linha para ver os sinais dela.
 - O desenho vem das mesmas regras do SEMPER (`app/src/regras/aoVivo.ts` e `formatacao.ts`), copiadas com a origem anotada no topo de cada arquivo. Os testes dessas regras rodam aqui, iguais aos de lá.

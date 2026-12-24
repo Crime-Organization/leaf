@@ -122,6 +122,10 @@ Ctrl+F abre a busca no alto do texto. Ela procura só no que se vê: os sinais e
 
 No menu dos três tracinhos: Estreita, Normal, Larga ou Janela inteira. A escolha vale para todos os documentos e fica guardada neste aparelho.
 
+## O tema claro ou escuro
+
+No mesmo menu: Automático, Claro ou Escuro. O automático segue o tema do seu aparelho ou do navegador. A escolha também fica guardada neste aparelho e não muda nada nos arquivos.
+
 ## No celular ou no tablet
 
 A barra de formatação fica no alto, com todas as opções. Um toque numa linha já mostra os sinais dela.

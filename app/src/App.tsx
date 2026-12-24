@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { guardarLargura, larguraGuardada } from './arquivos/preferencias';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { guardar, LARGURA, preferida, TEMA } from './arquivos/preferencias';
 import { useDocumentos } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
 import { documentoNovo, lerDocumento } from './regras/arquivoMarkdown';
@@ -30,7 +30,12 @@ export default function App() {
   /** O editor de cada aba. */
   const editores = useRef(new Map<number, ApiDoEditor>());
 
-  const [largura, setLargura] = useState(larguraGuardada);
+  const [largura, setLargura] = useState(() => preferida(LARGURA));
+  const [tema, setTema] = useState(() => preferida(TEMA));
+  // Antes de a tela aparecer, para ela não piscar na outra cor.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.tema = tema;
+  }, [tema]);
 
   const aVista = abas.find(a => a.numero === ativa)!;
   const { texto } = aVista.documento;
@@ -60,7 +65,12 @@ export default function App() {
           largura={largura}
           aoEscolherLargura={nova => {
             setLargura(nova);
-            guardarLargura(nova);
+            guardar(LARGURA, nova);
+          }}
+          tema={tema}
+          aoEscolherTema={novo => {
+            setTema(novo);
+            guardar(TEMA, novo);
           }}
         />
       </header>

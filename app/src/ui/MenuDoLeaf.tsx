@@ -1,6 +1,6 @@
-// O menu dos três tracinhos: o que se faz com o documento e a largura do texto.
+// O menu dos três tracinhos: o que se faz com o documento, a largura do texto e o tema.
 // O painel é o "popover" do navegador: o Esc e o clique fora já o fecham.
-import { LARGURAS, type Largura } from '../arquivos/preferencias';
+import { LARGURA, TEMA, type Largura, type Tema } from '../arquivos/preferencias';
 import type { NomeDoIcone } from '../editor/formatar';
 import { Icone } from '../editor/Icone';
 
@@ -17,9 +17,33 @@ interface Props {
   itens: ItemDoMenu[];
   largura: Largura;
   aoEscolherLargura: (largura: Largura) => void;
+  tema: Tema;
+  aoEscolherTema: (tema: Tema) => void;
 }
 
-export function MenuDoLeaf({ itens, largura, aoEscolherLargura }: Props) {
+interface PropsDaEscolha<T extends string> {
+  titulo: string;
+  className: string;
+  opcoes: readonly { valor: T; nome: string }[];
+  escolhida: T;
+  aoEscolher: (valor: T) => void;
+}
+
+function Escolha<T extends string>({ titulo, className, opcoes, escolhida, aoEscolher }: PropsDaEscolha<T>) {
+  return (
+    <fieldset className={`escolha-do-menu ${className}`}>
+      <legend>{titulo}</legend>
+      {opcoes.map(({ valor, nome }) => (
+        <label key={valor} className="painel-item">
+          <input type="radio" name={className} checked={valor === escolhida} onChange={() => aoEscolher(valor)} />
+          {nome}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function MenuDoLeaf({ itens, largura, aoEscolherLargura, tema, aoEscolherTema }: Props) {
   return (
     <>
       <button type="button" className="topo-botao botao-do-menu" aria-label="Menu" title="Menu" popoverTarget={PAINEL}>
@@ -41,15 +65,8 @@ export function MenuDoLeaf({ itens, largura, aoEscolherLargura }: Props) {
             {atalho && <kbd>{atalho}</kbd>}
           </button>
         ))}
-        <fieldset className="escolha-da-largura">
-          <legend>Largura do texto</legend>
-          {LARGURAS.map(opcao => (
-            <label key={opcao.largura} className="painel-item">
-              <input type="radio" name="largura" checked={opcao.largura === largura} onChange={() => aoEscolherLargura(opcao.largura)} />
-              {opcao.nome}
-            </label>
-          ))}
-        </fieldset>
+        <Escolha titulo="Largura do texto" className="escolha-da-largura" opcoes={LARGURA.opcoes} escolhida={largura} aoEscolher={aoEscolherLargura} />
+        <Escolha titulo="Tema" className="escolha-do-tema" opcoes={TEMA.opcoes} escolhida={tema} aoEscolher={aoEscolherTema} />
       </div>
     </>
   );

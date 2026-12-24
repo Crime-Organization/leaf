@@ -280,9 +280,10 @@ Pedido do dono (24/12/2026), com o Chrome e o Obsidian como referência.
 
 - **Abas** do tamanho do nome (de 108 a 220 px), que encolhem juntas e depois rolam, com um risco entre as que não estão à vista e o **+** logo depois da última. A ativa se emenda no documento. A largura fixa de 210 px, da primeira versão, deixava um vão entre o nome e o X, e o dono a achou desproporcional.
 - **Endereço** do documento logo abaixo das abas, como no Obsidian (`Pasta / Pasta / nome`). O navegador só conta ao Leaf o **nome** de um arquivo solto, nunca a pasta, e o Leaf não inventa: mostra "Pasta não informada". Por enquanto fica assim: abrir uma pasta inteira para mostrar o caminho foi recusado (D22), e o caminho completo só seria possível no programa instalado da D3.
-- **Menu** dos três tracinhos, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto (D19) e o manual, que é um `.md` (`app/src/ui/manual.md`) aberto numa aba como outro qualquer. Um teste confere que ele traz todos os atalhos. Documento novo é o "+".
+- **Menu** dos três tracinhos, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto (D19), o tema e o manual, que é um `.md` (`app/src/ui/manual.md`) aberto numa aba como outro qualquer. Um teste confere que ele traz todos os atalhos. Documento novo é o "+".
 - **A barra fixa saiu do computador** (dono, 24/12/2026): mostrar a de cima e a do trecho era repetição. Fica só a do trecho escolhido (D14), com negrito, itálico, riscado e três pontinhos, que abrem as outras opções com o atalho de cada uma. Sem trecho escolhido, tudo continua ao alcance pelos atalhos e pelo menu "/". Em tela de toque, onde a do trecho não existe, a de cima continua, presa no alto.
 - **Todo botão tem atalho.** Nenhum é dos que o navegador reserva para si (abrir, fechar e trocar de aba). A lista fica num lugar só, `ITENS_DA_BARRA` (`editor/formatar.ts`), de onde saem o botão, a dica e a tecla.
+- **Tema** (dono, 24/12/2026): automático, claro ou escuro. O automático é o padrão e segue o aparelho; a escolha vira `data-tema` no `<html>` e fica guardada como a largura (D19).
 
 ### D21. Os sinais aparecem com dois cliques
 
