@@ -87,6 +87,9 @@ function baixar(nome: string, conteudo: string) {
   setTimeout(() => URL.revokeObjectURL(endereco), ESPERA_DO_DOWNLOAD);
 }
 
+/** Se o navegador deixa a pessoa escolher onde salvar. */
+export const deixaEscolherOnde = () => !!seletores().showSaveFilePicker;
+
 /** Pergunta onde salvar e grava ali; onde o navegador não deixa, baixa o arquivo. Null se a pessoa desistiu. */
 export async function salvarComo(nome: string, conteudo: string): Promise<Omit<ArquivoAberto, 'conteudo'> | null> {
   const { showSaveFilePicker } = seletores();

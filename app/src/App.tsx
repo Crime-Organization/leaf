@@ -24,7 +24,7 @@ export function minutosDeLeitura(palavras: number): number {
 }
 
 export default function App() {
-  const { abas, ativa, pergunta, mudar, mostrar, novo, abrir, salvar, fechar } = useDocumentos(BOAS_VINDAS);
+  const { abas, ativa, pergunta, mudar, mostrar, novo, abrir, salvar, salvarComo, fechar } = useDocumentos(BOAS_VINDAS);
   /** O editor de cada aba. */
   const editores = useRef(new Map<number, ApiDoEditor>());
 
@@ -37,6 +37,7 @@ export default function App() {
   const itensDoMenu: ItemDoMenu[] = [
     { nome: 'Abrir arquivo', atalho: 'Ctrl+O', icone: 'abrir', aoApertar: abrir },
     { nome: 'Salvar', atalho: 'Ctrl+S', icone: 'salvar', aoApertar: salvar },
+    { nome: 'Salvar como', atalho: 'F12', icone: 'salvarComo', aoApertar: salvarComo },
     { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() }
   ];
 

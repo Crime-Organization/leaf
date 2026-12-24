@@ -12,11 +12,11 @@ afterEach(() => {
 const opcao = (nome: string) => screen.getByRole<HTMLInputElement>('radio', { name: nome, hidden: true });
 
 describe('o menu e o "+"', () => {
-  it('dado o alto da tela, então abrir, salvar e localizar ficam dentro do menu', () => {
+  it('dado o alto da tela, então abrir, salvar, salvar como e localizar ficam dentro do menu', () => {
     render(<App />);
     const painel = document.getElementById(screen.getByRole('button', { name: 'Menu' }).getAttribute('popovertarget')!)!;
     expect(Array.from(painel.querySelectorAll('button'), b => b.getAttribute('aria-label'))).toEqual([
-      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Localizar e substituir (Ctrl+F)'
+      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Salvar como (F12)', 'Localizar e substituir (Ctrl+F)'
     ]);
   });
 

@@ -7,7 +7,7 @@ import { alternarCodigoNoLeaf, alternarInicioNoLeaf, alternarMarcaNoLeaf, porNot
 import { linkPermitido, porLink, tirarLink, type Escolha } from '../regras/formatacao';
 
 /** Os desenhos dos botões que não são letra. */
-export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'tachado' | 'realce' | 'rodape' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar' | 'menu' | 'mais';
+export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'tachado' | 'realce' | 'rodape' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar' | 'menu' | 'mais' | 'salvarComo';
 
 /** Um botão da barra. Sem `regra`, ele precisa de algo antes de agir (o Link pede o endereço). */
 export interface ItemDaBarra {

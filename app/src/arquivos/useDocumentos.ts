@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, type Documento } from '../regras/arquivoMarkdown';
 import type { Pergunta } from '../ui/JanelaDePergunta';
-import { abrirArquivo, conteudoNoDisco, gravar, NaoEhTexto, salvarComo, type Arquivo } from './arquivos';
+import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, NaoEhTexto, salvarComo as gravarEmOutro, type Arquivo } from './arquivos';
 
 export interface Aberto {
   documento: Documento;
@@ -42,6 +42,12 @@ const MUDOU_POR_FORA: Pergunta = {
   titulo: 'O arquivo mudou',
   texto: 'Outro programa mexeu neste arquivo depois que você o abriu. Gravar por cima apaga o que foi mudado lá.',
   opcoes: [POR_CIMA, OUTRO_ARQUIVO],
+  cancelar: 'Cancelar'
+};
+const SEM_ESCOLHER_ONDE: Pergunta = {
+  titulo: 'Salvar como',
+  texto: 'Este navegador não deixa o Leaf perguntar onde salvar. Uma cópia em .md vai para a pasta de downloads, e de lá você a leva para onde quiser. No Chrome e no Edge do computador dá para escolher a pasta.',
+  opcoes: ['Baixar uma cópia'],
   cancelar: 'Cancelar'
 };
 const HA_MUDANCAS: Pergunta = {
@@ -122,21 +128,21 @@ export function useDocumentos(inicial: Documento) {
       });
     });
 
-  /** Grava o documento da aba. Diz se ficou salvo. */
-  async function gravarDocumento(numero: number): Promise<boolean> {
+  /** Grava o documento da aba, no arquivo dela ou em outro. Diz se ficou salvo. */
+  async function gravarDocumento(numero: number, outro = false): Promise<boolean> {
     const { documento, nome, arquivo, noDisco } = aba(numero)!;
     const conteudo = escreverDocumento(documento);
     const marcarSalvo = (onde: { nome: string; arquivo: Arquivo | null }) =>
       mudarAba(numero, a => ({ ...a, ...onde, salvo: conteudo, noDisco: conteudo }));
 
     async function emOutroArquivo() {
-      const onde = await salvarComo(nome ?? nomeDoArquivo(documento.titulo), conteudo);
+      const onde = await gravarEmOutro(nome ?? nomeDoArquivo(documento.titulo), conteudo);
       if (onde) marcarSalvo(onde);
       return onde !== null;
     }
 
     try {
-      if (!arquivo || !nome) return await emOutroArquivo();
+      if (outro || !arquivo || !nome) return await emOutroArquivo();
       if ((await conteudoNoDisco(arquivo)) !== noDisco) {
         const resposta = await perguntar(MUDOU_POR_FORA);
         if (resposta === null) return false;
@@ -167,6 +173,13 @@ export function useDocumentos(inicial: Documento) {
   };
 
   const salvar = () => umaDeCadaVez(() => gravarDocumento(atual.current.ativa));
+
+  /** Pergunta onde salvar, mesmo que o documento já tenha um arquivo. O de antes fica como estava. */
+  const salvarComo = () =>
+    umaDeCadaVez(async () => {
+      if (!deixaEscolherOnde() && (await perguntar(SEM_ESCOLHER_ONDE)) === null) return;
+      await gravarDocumento(atual.current.ativa, true);
+    });
 
   const novo = () => porAba(documentoNovo(), SEM_ARQUIVO);
 
@@ -214,19 +227,19 @@ export function useDocumentos(inicial: Documento) {
     return () => window.removeEventListener('beforeunload', segurar);
   }, [algumaMudanca]);
 
-  const acoes = useRef({ salvar, abrir });
-  acoes.current = { salvar, abrir };
+  const acoes = useRef({ salvar, salvarComo, abrir });
+  acoes.current = { salvar, salvarComo, abrir };
   useEffect(() => {
-    const ATALHOS: Record<string, keyof typeof acoes.current> = { s: 'salvar', o: 'abrir' };
+    const ATALHOS: Record<string, keyof typeof acoes.current> = { 'Ctrl+s': 'salvar', 'Ctrl+o': 'abrir', F12: 'salvarComo' };
     const aoApertar = (evento: KeyboardEvent) => {
-      const acao = ATALHOS[evento.key.toLowerCase()];
-      if (!acao || evento.altKey || evento.shiftKey || !(evento.ctrlKey || evento.metaKey)) return;
-      evento.preventDefault();   // senão o navegador abriria ou salvaria a página
+      const acao = ATALHOS[evento.ctrlKey || evento.metaKey ? `Ctrl+${evento.key.toLowerCase()}` : evento.key];
+      if (!acao || evento.altKey || evento.shiftKey) return;
+      evento.preventDefault();   // senão o navegador abriria ou salvaria a página, ou abriria as ferramentas dele (F12)
       if (!evento.repeat) void acoes.current[acao]();
     };
     window.addEventListener('keydown', aoApertar);
     return () => window.removeEventListener('keydown', aoApertar);
   }, []);
 
-  return { ...estado, pergunta, mudar, mostrar, novo, abrir, salvar, fechar };
+  return { ...estado, pergunta, mudar, mostrar, novo, abrir, salvar, salvarComo, fechar };
 }

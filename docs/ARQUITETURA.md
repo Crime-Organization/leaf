@@ -238,6 +238,7 @@ Limites conhecidos: numa célula só valem as marcas: negrito, itálico, código
 - **Um arquivo por vez**, aberto pelo seletor do aparelho. A pasta inteira continua sendo a etapa seguinte.
 - **O formato é o da D7.** Abrir e salvar sem mexer devolve o arquivo igual: propriedades, quebras de linha do Windows e tudo o mais. Sem "# " na primeira linha, o título mostrado é o nome do arquivo, e ele só é escrito se a pessoa o mudar.
 - **Onde o navegador deixa** (Chrome e Edge no computador), o Leaf grava no próprio arquivo. **Onde não deixa** (Firefox, Safari, iPhone), salvar baixa uma cópia. O aplicativo da D3 acaba com essa diferença.
+- **Salvar como** (F12, ou pelo menu; dono, 24/12/2026) pergunta onde gravar e passa a trabalhar no arquivo novo; o de antes fica como estava. Onde o navegador não deixa escolher, uma janela explica que a cópia vai para a pasta de downloads, antes de baixá-la. O F12 abre as ferramentas de desenvolvedor no Chrome e no Edge, mas não é tecla reservada: a página recebe primeiro e segura (conferido no código do Chromium, `accelerator_table.cc`). Elas continuam no Ctrl+Shift+I.
 - **Contra perda:** pergunta antes de fechar uma aba ou a página com mudanças; se outro programa mexeu no arquivo, pergunta antes de gravar por cima; recusa arquivo que não é UTF-8, em vez de trocar os acentos.
 - **Uma aba por documento aberto** (pedido do dono, 23/12/2026), na mesma linha do ícone e do nome do Leaf, com um ponto nas que têm mudanças por salvar. Cada aba guarda o cursor, a rolagem e o que dá para desfazer. O mesmo arquivo não abre em duas.
 - Limite: ao recarregar ou fechar o Leaf, as abas não voltam sozinhas.
@@ -278,7 +279,7 @@ Pedido do dono (24/12/2026): o texto estava mais estreito que no Obsidian, e a l
 Pedido do dono (24/12/2026), com o Chrome e o Obsidian como referência.
 
 - **Abas** do tamanho do nome (de 108 a 220 px), que encolhem juntas e depois rolam, com um risco entre as que não estão à vista e o **+** logo depois da última. A ativa se emenda no documento. A largura fixa de 210 px, da primeira versão, deixava um vão entre o nome e o X, e o dono a achou desproporcional.
-- **Menu** dos três tracinhos, à direita: abrir, salvar, localizar e substituir, e a largura do texto (D19). Documento novo é o "+".
+- **Menu** dos três tracinhos, à direita: abrir, salvar, salvar como, localizar e substituir, e a largura do texto (D19). Documento novo é o "+".
 - **A barra fixa saiu do computador** (dono, 24/12/2026): mostrar a de cima e a do trecho era repetição. Fica só a do trecho escolhido (D14), com negrito, itálico, riscado e três pontinhos, que abrem as outras opções com o atalho de cada uma. Sem trecho escolhido, tudo continua ao alcance pelos atalhos e pelo menu "/". Em tela de toque, onde a do trecho não existe, a de cima continua, presa no alto.
 - **Todo botão tem atalho.** Nenhum é dos que o navegador reserva para si (abrir, fechar e trocar de aba). A lista fica num lugar só, `ITENS_DA_BARRA` (`editor/formatar.ts`), de onde saem o botão, a dica e a tecla.
 

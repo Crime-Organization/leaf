@@ -104,6 +104,35 @@ describe('abrir e salvar', () => {
     expect(baixado).toBe('Bem-vindo ao Leaf.md');
   });
 
+  it('dado um arquivo aberto, quando aperto F12, então o Leaf pergunta onde salvar, grava lá e não toca no de antes', async () => {
+    const antes = arquivoFalso('nota.md', 'texto');
+    const depois = arquivoFalso('copia.md');
+    await abrirNoLeaf(antes.arquivo);
+    vi.stubGlobal('showSaveFilePicker', async () => depois.arquivo);
+    act(() => editorNaTela().dispatch({ selection: { anchor: 5 } }));
+    digitar('!');
+
+    // fireEvent devolve false quando a tecla não segue para o navegador, que abriria as ferramentas dele.
+    expect(fireEvent.keyDown(window, { key: 'F12' })).toBe(false);
+
+    await esperarAba('copia.md');
+    expect(depois.disco.conteudo).toBe('texto!');
+    expect(antes.disco.conteudo).toBe('texto');
+  });
+
+  it('dado um navegador que não deixa escolher onde, quando uso Salvar como, então o Leaf explica antes de baixar', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    const baixar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(<App />);
+    noMenu('Salvar como (F12)');
+    await waitFor(() => expect(janela()?.textContent).toContain('pasta de downloads'));
+    expect(baixar).not.toHaveBeenCalled();
+
+    botao('Baixar uma cópia');
+    await esperarAba('Bem-vindo ao Leaf.md');
+    expect(baixar).toHaveBeenCalledTimes(1);
+  });
+
   it('dado o seletor aberto, quando desisto, então nada muda', async () => {
     vi.stubGlobal('showOpenFilePicker', async () => { throw new DOMException('', 'AbortError'); });
     render(<App />);
