@@ -90,7 +90,7 @@
   --largura-da-margem: 3.2rem;
   /* A barra de formatação: o botão e a folga de cima (6px) e de baixo (8px) */
   --altura-da-barra: calc(var(--botao-da-formatacao) + 14px);
-  --altura-topo: 42px;
+  --altura-topo: 40px;
   --altura-pe: 30px;
 }
 
@@ -766,7 +766,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 8px 0 14px;
+  padding: 0 8px 0 12px;
   background: var(--faixa);
   min-width: 0;
 }
@@ -774,18 +774,18 @@ textarea {
 .marca {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex: none;
-  margin-right: 6px;
+  margin-right: 8px;
 }
 
 .marca-desenho {
   position: relative;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
   background: var(--accent);
   color: var(--on-accent);
   font-size: 11px;
@@ -802,20 +802,20 @@ textarea {
 }
 
 .marca-nome {
-  font-weight: 900;
-  font-size: 14px;
-  letter-spacing: -0.01em;
+  color: var(--text2);
+  font-weight: 700;
+  font-size: 13px;
 }
 
 .topo-botao {
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text2);
   cursor: pointer;
@@ -830,14 +830,15 @@ textarea {
   margin-left: auto;
 }
 
-/* As abas, na linha da marca, como as do Chrome: todas da mesma largura, encolhem juntas e, no mínimo, rolam de lado.
+/* As abas, na linha da marca, como as do Obsidian e do Chrome: cada uma do tamanho do nome, encolhem juntas e, no mínimo, rolam
+   de lado. As medidas seguem uma grade de 4px.
    A ativa se emenda no documento, com o fundo dele. */
 .abas {
-  --altura-da-aba: 34px;
+  --altura-da-aba: 32px;
   --botao-da-aba: 20px;
-  --curva-da-aba: 9px;
+  --curva-da-aba: 8px;
   /* O vão entre o realce do mouse e o pé da faixa */
-  --pe-da-aba: 5px;
+  --pe-da-aba: 4px;
   display: flex;
   align-self: flex-end;
   min-width: 0;
@@ -847,18 +848,18 @@ textarea {
 }
 .aba {
   position: relative;
-  width: 210px;
-  min-width: 88px;
+  max-width: 220px;
+  min-width: 108px;
   height: var(--altura-da-aba);
   color: var(--text2);
 }
 /* O risco entre duas abas; some ao lado da que está sob o mouse. */
 .aba:not(.ativa) + .aba:not(.ativa)::before {
   position: absolute;
-  top: 8px;
+  top: 6px;
   left: 0;
   width: 1px;
-  height: 14px;
+  height: 16px;
   background: var(--gray);
   opacity: 0.5;
   content: '';
@@ -907,8 +908,8 @@ textarea {
   width: calc(100% - 4px);
   height: calc(100% - var(--pe-da-aba));
   margin: 0 2px;
-  padding: 0 calc(var(--botao-da-aba) + 10px) 0 12px;
-  border-radius: 8px;
+  padding: 0 calc(var(--botao-da-aba) + 12px) 0 14px;
+  border-radius: 6px;
   font-size: 13px;
   transition: background-color 0.15s ease-out;
 }
@@ -927,17 +928,17 @@ textarea {
 .aba-fechar {
   position: absolute;
   top: calc((100% - var(--pe-da-aba) - var(--botao-da-aba)) / 2);
-  right: 8px;
+  right: 6px;
   display: grid;
   place-items: center;
   width: var(--botao-da-aba);
   height: var(--botao-da-aba);
   padding: 0;
-  border-radius: 50%;
+  border-radius: 4px;
 }
 .aba-fechar svg {
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
 }
 .aba .aba-fechar:hover {
   background: color-mix(in srgb, currentColor 16%, transparent);
@@ -1145,7 +1146,6 @@ textarea {
   }
   .aba {
     flex-shrink: 0;
-    width: auto;
     min-width: 0;
     max-width: 170px;
   }

@@ -276,7 +276,7 @@ Pedido do dono (24/12/2026): o texto estava mais estreito que no Obsidian, e a l
 
 Pedido do dono (24/12/2026), com o Chrome e o Obsidian como referência.
 
-- **Abas** todas da mesma largura, que encolhem juntas, com um risco entre as que não estão à vista e o **+** logo depois da última. A ativa se emenda no documento.
+- **Abas** do tamanho do nome (de 108 a 220 px), que encolhem juntas e depois rolam, com um risco entre as que não estão à vista e o **+** logo depois da última. A ativa se emenda no documento. A largura fixa de 210 px, da primeira versão, deixava um vão entre o nome e o X, e o dono a achou desproporcional.
 - **Menu** dos três tracinhos, à direita: abrir, salvar, localizar e substituir, e a largura do texto (D19). Documento novo é o "+".
 - **A barra de formatação não fica mais presa no alto** no computador: ela rola com o texto, e a do trecho escolhido (D14) aparece onde se precisa. Ao toque, em que a do trecho não existe, continua presa.
 
