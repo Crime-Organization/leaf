@@ -55,7 +55,10 @@ describe('BarraDeFormatacao', () => {
       'Lista de tarefas',
       'Citação',
       'Código',
-      'Link'
+      'Link',
+      'Riscado (Ctrl+Shift+X)',
+      'Marca-texto (Ctrl+Shift+H)',
+      'Nota de rodapé'
     ]);
   });
 

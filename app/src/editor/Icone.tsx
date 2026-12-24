@@ -60,6 +60,12 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
       <path d="M10.2 10.2L13.5 13.5" />
     </>
   ),
+  // Riscado: o "S" com o traço no meio.
+  tachado: <path d="M11 4.6C10.4 3.5 9.3 3 8 3 6.3 3 5 3.8 5 5.2c0 .8.4 1.3 1 1.7M5 11.2c.5 1.2 1.700 1.800 3.100 1.800 1.700 0 3-.8 3-2.300 0-.700-.300-1.200-.800-1.600M2.500 8h11" />,
+  // Marca-texto: a caneta e o traço dela.
+  realce: <path d="M5.500 8.500l5-6 3 2.500-5 6H6zM5.500 8.500L4.500 11H6M2.500 13.500h11" />,
+  // Nota de rodapé: a folha do texto com a linha e o número embaixo.
+  rodape: <path d="M3 3h10M3 6h7M3 9.500h4M9.800 10.500l1.700-1.200v4.700" />,
   // Link.
   vinculo: (
     <>

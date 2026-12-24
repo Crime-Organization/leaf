@@ -5,7 +5,9 @@ import { redo, undo } from '@codemirror/commands';
 import { openSearchPanel } from '@codemirror/search';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { diferenca } from '../regras/aoVivo';
-import { alternarMarca, pedacosDaLinha, type Escolha, type MarcaDoBotao } from '../regras/formatacao';
+import { alternarMarcaNoLeaf, type MarcaDoLeaf } from '../regras/escritaNoLeaf';
+import type { Escolha } from '../regras/formatacao';
+import { pedacosNoLeaf } from '../regras/leituraDoLeaf';
 import {
   escreverTabela, lerTabela, mudarCelula, porColuna, porLinha, textoDaCelula, tirarColuna, tirarLinha, type Tabela
 } from '../regras/tabela';
@@ -45,7 +47,7 @@ function mostrar(celula: HTMLElement, valor: string) {
     return;
   }
   celula.replaceChildren(
-    ...pedacosDaLinha(valor).map(({ texto, marcas, link }) => {
+    ...pedacosNoLeaf(valor).map(({ texto, marcas, link }) => {
       if (!marcas.length && !link) return document.createTextNode(texto);
       const trecho = document.createElement('span');
       trecho.className = classesDoDestaque(marcas, link);
@@ -264,7 +266,7 @@ export function celulaEmFoco(view: EditorView): HTMLElement | null {
 }
 
 /** Põe ou tira o negrito, o itálico ou o código do trecho escolhido na célula. */
-export function marcarNaCelula(view: EditorView, marca: MarcaDoBotao) {
+export function marcarNaCelula(view: EditorView, marca: MarcaDoLeaf) {
   const celula = celulaEmFoco(view);
   const escolhido = document.getSelection();
   if (!celula || !escolhido?.rangeCount || !celula.contains(escolhido.anchorNode)) return;
@@ -274,7 +276,7 @@ export function marcarNaCelula(view: EditorView, marca: MarcaDoBotao) {
   ate.setEnd(trecho.startContainer, trecho.startOffset);
   const inicio = ate.toString().length;
   const escolha: Escolha = { texto: celula.textContent ?? '', inicio, fim: inicio + trecho.toString().length };
-  const resultado = alternarMarca(escolha, marca);
+  const resultado = alternarMarcaNoLeaf(escolha, marca);
   celula.textContent = resultado.texto;
   escolherNaCelula(celula, resultado.inicio, resultado.fim);
   celula.dispatchEvent(new Event('input', { bubbles: true }));

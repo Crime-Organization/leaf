@@ -5,7 +5,7 @@ export const TEXTO_DE_BOAS_VINDAS = `Este é o editor do Leaf: **o texto continu
 
 Para formatar sem decorar a sintaxe, use a **barra acima do texto** — ou os atalhos **Ctrl+B** (negrito) e **Ctrl+I** (itálico). Se não houver nada selecionado, o que você escrever em seguida já sai formatado.
 
-Escreva **/** numa linha para abrir o menu do que inserir: títulos, listas, tabela. No computador, escolha um trecho e a barra aparece junto dele. A lupa no alto, ou **Ctrl+F**, localiza e substitui.
+Escreva **/** numa linha para abrir o menu do que inserir: títulos, listas, tabela, caixas de destaque, nota de rodapé. No computador, escolha um trecho e a barra aparece junto dele. A lupa no alto, ou **Ctrl+F**, localiza e substitui.
 
 No alto ficam **novo**, **abrir** (Ctrl+O) e **salvar** (Ctrl+S). O documento é um arquivo .md comum, no seu aparelho, e cada um que você abre fica numa aba.
 
@@ -15,7 +15,7 @@ Os sinais do Markdown ficam guardados na **margem à esquerda**. Leve o cursor p
 
 A formatação aparece sozinha, na linha em que você está e nas outras também:
 
-- negrito, *itálico* e ~~tachado~~;
+- negrito, *itálico*, ~~riscado~~ e ==marca-texto==;
 - \`código embutido\` no meio da frase;
 - listas com bolinha;
 - listas de tarefas, que se marcam com um clique:
@@ -29,9 +29,17 @@ Listas numeradas ficam assim:
 1. o número continua visível de propósito;
 2. para você saber onde está.
 
-## Citações, código e tabelas
+## Citações, caixas, código e tabelas
 
-> Uma citação aparece com a barra verde ao lado, e a marcação some.
+> Uma citação aparece com a barra ao lado, e a marcação some.
+
+> [!NOTE]
+> Uma caixa de destaque chama a atenção para um trecho. Há cinco: nota, dica, importante, atenção e cuidado.
+
+> [!WARNING] O título é opcional
+> Escreva-o na primeira linha da caixa.
+
+Uma nota de rodapé fica assim[^1]: clique no número para ir até ela, e no número dela para voltar.
 
 Blocos de código mantêm o texto literal:
 
@@ -54,10 +62,15 @@ function somar(a, b) {
 # Nível 1
 ## Nível 2
 ### Nível 3
+#### Nível 4
+##### Nível 5
+###### Nível 6
 
 E uma linha divisória:
 
 ---
 
 O texto abaixo do cursor é todo seu. Apague o que quiser.
+
+[^1]: Esta é a nota. O botão "Nota de rodapé" da barra põe o número no texto e abre o lugar dela aqui no fim.
 `;

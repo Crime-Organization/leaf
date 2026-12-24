@@ -1,4 +1,4 @@
-// A barra de formatação: os nove botões do SEMPER, na ordem dele, com as regras de `regras/formatacao.ts`.
+// A barra de formatação: os botões de `formatar.ts`, com as regras de `regras/`.
 // Ela não mexe no texto: pede ao editor a escolha de agora e manda aplicar a regra.
 import { useState } from 'react';
 import { createPortal } from 'react-dom';

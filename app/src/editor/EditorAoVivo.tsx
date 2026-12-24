@@ -1,4 +1,4 @@
-// O editor ao vivo do Leaf: o texto continua sendo Markdown puro; a regra de `regras/aoVivo.ts` diz o que esconder,
+// O editor ao vivo do Leaf: o texto continua sendo Markdown puro; a regra (`regras/aoVivo.ts` e `regras/leituraDoLeaf.ts`) diz o que esconder,
 // o que destacar e o que desenhar no lugar dos sinais, e aqui isso vira decoração do CodeMirror.
 //
 // A MARGEM (pedido do dono, 28/11): o texto fica alinhado numa coluna, e à esquerda dela há uma faixa reservada. Os
@@ -18,28 +18,37 @@ import { Decoration, EditorView, keymap, showTooltip, WidgetType, type Decoratio
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
 import {
-  apagar,
-  continuarLista,
   diferenca,
-  escreverComMarca,
-  escreverNoEscolhido,
   formatacaoTirada,
   linhaDaPosicao,
-  linhasAoVivo,
-  marcacoesAoVivo,
-  marcarNoCursor,
-  ondeEscrever,
-  posicaoDoCursor,
   soEscondido,
   tomaOLugar,
   type LinhaAoVivo,
   type Marcacao,
-  type MarcacaoDo,
-  type MarcaPendente,
-  type TipoDaMarcacao,
   type Troca
 } from '../regras/aoVivo';
-import { alternarMarca, comecoDaLinha, type Escolha, type Intervalo, type MarcaDoBotao } from '../regras/formatacao';
+import {
+  alternarMarcaNoLeaf,
+  apagarNoLeaf,
+  enterNoLeaf,
+  escreverComMarcaNoLeaf,
+  escreverNoEscolhidoNoLeaf,
+  marcarNoCursorNoLeaf,
+  ondeEscreverNoLeaf,
+  posicaoNoLeaf,
+  type MarcaDoLeaf,
+  type MarcaPendenteNoLeaf
+} from '../regras/escritaNoLeaf';
+import type { Escolha, Intervalo } from '../regras/formatacao';
+import {
+  lerTexto,
+  lugarDaChamada,
+  lugarDaNota,
+  marcacoesDoLeaf,
+  type EstiloDaCaixa,
+  type LinhaDoLeaf,
+  type MarcacaoDoLeaf
+} from '../regras/leituraDoLeaf';
 import { buscaNoTexto } from './busca';
 import { abrirLinkDoClique, atributosDoLink, CLASSE, classesDoDestaque } from './destaques';
 import { menuDoTexto } from './menuDoTexto';
@@ -111,6 +120,65 @@ class Caixinha extends WidgetType {
   ignoreEvent() { return true; }
 }
 
+/** Leva o cursor para um lugar do texto, se ele existe. */
+function irAte(view: EditorView, lugar: number | null) {
+  if (lugar === null) return;
+  view.dispatch({ selection: { anchor: lugar }, scrollIntoView: true });
+  view.focus();
+}
+
+/** O número da nota de rodapé: no texto, leva à nota; na nota, volta ao texto. */
+class NumeroDaNota extends WidgetType {
+  constructor(readonly nome: string, readonly naNota: boolean, readonly dica = '') { super(); }
+  eq(outro: NumeroDaNota) { return outro.nome === this.nome && outro.naNota === this.naNota && outro.dica === this.dica; }
+  toDOM(view: EditorView) {
+    const s = document.createElement('span');
+    s.className = CLASSE + (this.naNota ? 'numero-da-nota' : 'chamada');
+    s.setAttribute('role', this.naNota ? 'doc-backlink' : 'doc-noteref');
+    s.setAttribute('aria-label', this.naNota ? `Nota de rodapé ${this.nome}, voltar ao texto` : `Nota de rodapé ${this.nome}`);
+    s.title = this.naNota ? 'Voltar ao texto' : this.dica || 'Nota sem texto';
+    s.textContent = this.nome;
+    s.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const { linhas } = view.state.field(aoVivo);
+      irAte(view, this.naNota ? lugarDaChamada(linhas, this.nome) : lugarDaNota(linhas, this.nome));
+    });
+    return s;
+  }
+  ignoreEvent() { return true; }
+}
+
+/** O desenho de cada caixa de destaque, na mesma grade de 16 dos ícones. */
+const DESENHO_DA_CAIXA: Record<EstiloDaCaixa, string> = {
+  nota: 'M8 2.200a5.800 5.800 0 100 11.600 5.800 5.800 0 000-11.600M8 7.400v3.400M8 5.200v.1',
+  dica: 'M6 11.500h4M6.500 13.800h3M6 11.500c0-1.500-2-2.300-2-5a4 4 0 018 0c0 2.700-2 3.500-2 5',
+  importante: 'M2.500 3h11v8H8l-3 2.500V11H2.500zM8 5v2.200M8 9v.1',
+  atencao: 'M8 2.500l6 11H2zM8 6.500v3M8 11.500v.1',
+  cuidado: 'M5.500 2.200h5l3.300 3.300v5l-3.300 3.300h-5l-3.300-3.300v-5zM8 5v3.500M8 11v.1'
+};
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** O começo da caixa de destaque: o desenho e, se a pessoa não deu um título, o nome dela. */
+class ComecoDaCaixa extends WidgetType {
+  constructor(readonly estilo: EstiloDaCaixa, readonly rotulo: string, readonly semTitulo: boolean) { super(); }
+  eq(outro: ComecoDaCaixa) { return outro.estilo === this.estilo && outro.rotulo === this.rotulo && outro.semTitulo === this.semTitulo; }
+  toDOM() {
+    const s = document.createElement('span');
+    s.className = CLASSE + 'comeco-da-caixa';
+    const desenho = document.createElementNS(SVG, 'svg');
+    desenho.setAttribute('viewBox', '0 0 16 16');
+    desenho.setAttribute('aria-hidden', 'true');
+    const traco = document.createElementNS(SVG, 'path');
+    traco.setAttribute('d', DESENHO_DA_CAIXA[this.estilo]);
+    desenho.append(traco);
+    s.append(desenho, this.semTitulo ? this.rotulo : '');
+    return comNome(s, `Caixa de destaque: ${this.rotulo}`);
+  }
+}
+
+type TipoDaMarcacao = MarcacaoDoLeaf['tipo'];
+type MarcacaoDo<T extends TipoDaMarcacao> = Extract<MarcacaoDoLeaf, { tipo: T }>;
+
 /** A decoração de cada tipo de marcação da regra. */
 const DECORACAO: { [T in TipoDaMarcacao]: (m: MarcacaoDo<T>) => Range<Decoration> } = {
   linha: m => Decoration.line({ class: m.classe.split(' ').map(c => CLASSE_DA_LINHA + c).join(' ') }).range(m.inicio),
@@ -121,10 +189,21 @@ const DECORACAO: { [T in TipoDaMarcacao]: (m: MarcacaoDo<T>) => Range<Decoration
   }).range(m.inicio, m.fim),
   marcador: m => Decoration.replace({ widget: new Bolinha() }).range(m.inicio, m.fim),
   caixinha: m => Decoration.replace({ widget: new Caixinha(m.marcada, m.troca, m.nome) }).range(m.inicio, m.fim),
-  divisoria: m => Decoration.replace({ widget: new Divisoria() }).range(m.inicio, m.fim)
+  divisoria: m => Decoration.replace({ widget: new Divisoria() }).range(m.inicio, m.fim),
+  realce: m => Decoration.mark({ class: CLASSE + 'realce' }).range(m.inicio, m.fim),
+  chamada: m => Decoration.replace({ widget: new NumeroDaNota(m.nome, false, m.dica) }).range(m.inicio, m.fim),
+  comecoDaNota: m => Decoration.replace({ widget: new NumeroDaNota(m.nome, true) }).range(m.inicio, m.fim),
+  comecoDaCaixa: m => Decoration.replace({ widget: new ComecoDaCaixa(m.estilo, m.rotulo, m.semTitulo) }).range(m.inicio, m.fim)
 };
 
-const decoracao = (m: Marcacao) => (DECORACAO[m.tipo] as (m: Marcacao) => Range<Decoration>)(m);
+const decoracao = (m: MarcacaoDoLeaf) => (DECORACAO[m.tipo] as (m: MarcacaoDoLeaf) => Range<Decoration>)(m);
+
+/** As marcações só do Leaf, e se tomam o lugar do texto (então o cursor as pula inteiras). */
+const TOMA_O_LUGAR_NO_LEAF: Record<Exclude<TipoDaMarcacao, Marcacao['tipo']>, boolean> = {
+  realce: false, chamada: true, comecoDaNota: true, comecoDaCaixa: true
+};
+const toma = (m: MarcacaoDoLeaf) =>
+  m.tipo in TOMA_O_LUGAR_NO_LEAF ? TOMA_O_LUGAR_NO_LEAF[m.tipo as keyof typeof TOMA_O_LUGAR_NO_LEAF] : tomaOLugar(m as Marcacao);
 
 /** Se a pessoa usa o dedo (celular ou tablet), e não o mouse. A mesma condição tira a faixa da margem em estilo.css. */
 const NO_TOQUE = '(pointer: coarse)';
@@ -135,7 +214,7 @@ const mudouOFoco = StateEffect.define<boolean>();
 
 /** Tudo o que o editor desenha de uma vez: as linhas lidas, as decorações e as que o cursor precisa pular inteiras. */
 interface AoVivo {
-  linhas: LinhaAoVivo[];
+  linhas: LinhaDoLeaf[];
   todas: DecorationSet;
   atomicas: DecorationSet;
   comFoco: boolean;
@@ -152,14 +231,18 @@ const DESENHA_O_PREFIXO: Record<TipoDaMarcacao, boolean> = {
   destaque: false,
   marcador: true,
   caixinha: true,
-  divisoria: false
+  divisoria: false,
+  realce: false,
+  chamada: false,
+  comecoDaNota: true,
+  comecoDaCaixa: true
 };
 
 /** Uma marcação que tem começo e fim (tudo menos a da linha inteira). */
-type MarcacaoComFaixa = Exclude<Marcacao, { tipo: 'linha' }>;
+type MarcacaoComFaixa = Exclude<MarcacaoDoLeaf, { tipo: 'linha' }>;
 
 /** Se esta marcação é o começo da linha (e não um sinal do meio dela, como os "**"). */
-function ehOPrefixoDa(m: Marcacao, linha: LinhaAoVivo): m is MarcacaoComFaixa {
+function ehOPrefixoDa(m: MarcacaoDoLeaf, linha: LinhaDoLeaf): m is MarcacaoComFaixa {
   return (
     m.tipo !== 'linha' &&
     DESENHA_O_PREFIXO[m.tipo] &&
@@ -174,7 +257,7 @@ function ehOPrefixoDa(m: Marcacao, linha: LinhaAoVivo): m is MarcacaoComFaixa {
  * do fim do sinal — na beirada da linha ou dentro do sinal. Logo depois do sinal, que é onde se escreve o texto, ele
  * fica escondido.
  */
-function linhaDaMargem(linhas: LinhaAoVivo[], state: EditorState): LinhaAoVivo | null {
+function linhaDaMargem(linhas: LinhaDoLeaf[], state: EditorState): LinhaDoLeaf | null {
   const selecao = state.selection.main;
   if (!selecao.empty || porToque()) return null;
   const linhaDoTexto = state.doc.lineAt(selecao.head);
@@ -184,7 +267,7 @@ function linhaDaMargem(linhas: LinhaAoVivo[], state: EditorState): LinhaAoVivo |
 }
 
 /** Os trechos do texto que são tabela. */
-function tabelasDe(linhas: LinhaAoVivo[]): Intervalo[] {
+function tabelasDe(linhas: LinhaDoLeaf[]): Intervalo[] {
   const tabelas: Intervalo[] = [];
   linhas.forEach((linha, i) => {
     if (linha.tipo !== 'tabela') return;
@@ -195,7 +278,7 @@ function tabelasDe(linhas: LinhaAoVivo[]): Intervalo[] {
 }
 
 /** Monta as decorações do texto, com o sinal da linha do cursor à vista: na margem ou, no celular, no próprio lugar. */
-function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean, tabelaEmTexto: boolean): AoVivo {
+function desenhar(linhas: LinhaDoLeaf[], state: EditorState, comFoco: boolean, tabelaEmTexto: boolean): AoVivo {
   const naMargem = linhaDaMargem(linhas, state);
   const tocada = comFoco && porToque() ? linhas[linhaDaPosicao(linhas, state.selection.main.head)] : null;
   const todas: Range<Decoration>[] = [];
@@ -211,7 +294,7 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean, t
     atomicas.push(tabela);
   }
 
-  for (const m of marcacoesAoVivo(linhas)) {
+  for (const m of marcacoesDoLeaf(linhas, state.doc.toString())) {
     if (tabelas.some(t => m.inicio >= t.inicio && m.inicio <= t.fim)) continue;
 
     // Um trecho vazio (que a regra não desenha) não vira decoração: o CodeMirror recusa intervalo vazio em "replace".
@@ -220,11 +303,13 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean, t
     // O sinal da linha do cursor vai para a margem como texto de verdade: dá para apagar e escrever em cima dele,
     // e o texto não sai do lugar porque a faixa da margem já estava reservada.
     if (naMargem && ehOPrefixoDa(m, naMargem)) {
-      todas.push(Decoration.mark({ class: CLASSE + 'na-margem' }).range(m.inicio, m.fim));
+      // O começo da caixa e o da nota não cabem na faixa: aparecem no próprio lugar.
+      const classe = naMargem.caixa?.comeca || naMargem.nota ? 'sinal' : 'na-margem';
+      todas.push(Decoration.mark({ class: CLASSE + classe }).range(m.inicio, m.fim));
       continue;
     }
 
-    if (tocada && m.tipo !== 'linha' && tomaOLugar(m) && m.inicio >= tocada.inicio && m.fim <= tocada.fim) {
+    if (tocada && m.tipo !== 'linha' && toma(m) && m.inicio >= tocada.inicio && m.fim <= tocada.fim) {
       const sinal = Decoration.mark({ class: CLASSE + 'sinal' }).range(m.inicio, m.fim);
       todas.push(sinal);
       atomicas.push(sinal);
@@ -233,7 +318,7 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean, t
 
     const faixa = decoracao(m);
     todas.push(faixa);
-    if (tomaOLugar(m) && m.tipo !== 'linha') atomicas.push(faixa);
+    if (toma(m) && m.tipo !== 'linha') atomicas.push(faixa);
   }
 
   return { linhas, todas: Decoration.set(todas, true), atomicas: Decoration.set(atomicas, true), comFoco, tabelas, tabelaEmTexto };
@@ -244,12 +329,12 @@ function desenhar(linhas: LinhaAoVivo[], state: EditorState, comFoco: boolean, t
  * escrita leem daqui.
  */
 const aoVivo = StateField.define<AoVivo>({
-  create: state => desenhar(linhasAoVivo(state.doc.toString()), state, false, false),
+  create: state => desenhar(lerTexto(state.doc.toString()), state, false, false),
   update: (valor, tr) => {
     let { comFoco } = valor;
     for (const efeito of tr.effects) if (efeito.is(mudouOFoco)) comFoco = efeito.value;
     if (!tr.docChanged && !tr.selection && comFoco === valor.comFoco) return valor;
-    const linhas = tr.docChanged ? linhasAoVivo(tr.newDoc.toString()) : valor.linhas;
+    const linhas = tr.docChanged ? lerTexto(tr.newDoc.toString()) : valor.linhas;
     const digitou = tr.docChanged && tr.isUserEvent('input.type') && !tr.isUserEvent(ESCRITA_NA_TABELA);
     const naTabela = linhas[linhaDaPosicao(linhas, tr.state.selection.main.head)].tipo === 'tabela';
     return desenhar(linhas, tr.state, comFoco, naTabela && (digitou || valor.tabelaEmTexto));
@@ -260,10 +345,12 @@ const aoVivo = StateField.define<AoVivo>({
   ]
 });
 
-/** O atalho que o SEMPER usa para o negrito e o itálico (a tabela ATALHOS do TextoFormatado). */
+/** Os atalhos: os do negrito e do itálico são os do SEMPER (a tabela ATALHOS do TextoFormatado). */
 const ATALHOS_DA_BARRA = [
   { key: 'Mod-b', marca: 'negrito' as const },
-  { key: 'Mod-i', marca: 'italico' as const }
+  { key: 'Mod-i', marca: 'italico' as const },
+  { key: 'Mod-Shift-x', marca: 'tachado' as const },
+  { key: 'Mod-Shift-h', marca: 'realce' as const }
 ];
 
 /** O que a barra de formatação precisa do editor: o texto e o trecho escolhidos, e o jeito de aplicar uma regra. */
@@ -272,9 +359,9 @@ export interface ApiDoEditor {
   escolha: () => Escolha | null;
   /** Aplica uma regra de `regras/formatacao.ts` ao trecho escolhido, e deixa o trecho novo escolhido. */
   aplicar: (regra: (escolha: Escolha) => Escolha) => void;
-  /** Liga ou desliga o negrito, o itálico ou o código no trecho escolhido ou, sem trecho, para o que se digitar. */
-  marcar: (marca: MarcaDoBotao) => void;
-  /** Se a pessoa está escrevendo numa célula de tabela, onde só cabem negrito, itálico e código. */
+  /** Liga ou desliga uma marca (o negrito, o marca-texto…) no trecho escolhido ou, sem trecho, para o que se digitar. */
+  marcar: (marca: MarcaDoLeaf) => void;
+  /** Se a pessoa está escrevendo numa célula de tabela, onde só cabem as marcas. */
   naCelula: () => boolean;
   /** Abre o painel de localizar e substituir. */
   localizar: () => void;
@@ -322,7 +409,7 @@ function aplicarNoEditor(view: EditorView, regra: (escolha: Escolha) => Escolha)
 }
 
 /** A linha em que está o cursor. */
-function linhaDoCursor(view: EditorView): LinhaAoVivo {
+function linhaDoCursor(view: EditorView): LinhaDoLeaf {
   const { linhas } = view.state.field(aoVivo);
   return linhas[linhaDaPosicao(linhas, view.state.selection.main.head)];
 }
@@ -338,14 +425,14 @@ function trocarAvisando(view: EditorView, resultado: Escolha, evento: string) {
   if (aviso) view.dispatch({ effects: EditorView.announce.of(aviso) });
 }
 
-/** O Enter que continua a lista, ou sai dela num item vazio (`continuarLista`). Fora dela, o Enter de sempre. */
+/** O Enter que continua a lista, ou sai dela num item vazio (`enterNoLeaf`). Fora dela, o Enter de sempre. */
 function enterNaLista(view: EditorView): boolean {
   if (naMargem(view.state)) return false;
   const linha = linhaDoCursor(view);
   const { empty, head } = view.state.selection.main;
   // Só há sinais escondidos dali ao fim da linha: o Enter vem depois deles, senão o "**" que fecha desceria sozinho.
   if (empty && soEscondido(view.state.field(aoVivo).linhas, head, linha.fim)) view.dispatch({ selection: { anchor: linha.fim } });
-  const resultado = continuarLista(linha, escolhaDe(view));
+  const resultado = enterNoLeaf(linha, escolhaDe(view));
   if (!resultado) return false;
   trocarAvisando(view, resultado, 'input');
   return true;
@@ -358,14 +445,16 @@ function enterNaLista(view: EditorView): boolean {
 function apagarOMarcadorNoComeco(view: EditorView): boolean {
   const selecao = view.state.selection.main;
   if (!selecao.empty || porToque()) return false;
-  const linha = view.state.doc.lineAt(selecao.head);
-  if (selecao.head !== linha.from) return false;
-  if (comecoDaLinha(linha.text).length === 0) return false;
-  view.dispatch({ changes: { from: linha.from, to: linha.from + 1 }, userEvent: 'delete.backward' });
+  const linha = linhaDoCursor(view);
+  if (selecao.head !== linha.inicio || linha.prefixo === 0) return false;
+  // A caixa e a nota saem de uma vez: a caixa vira citação, e a nota, texto. Um sinal a menos só deixaria "[!NOTE]" à mostra.
+  const doLeaf = linha.caixa?.comeca || linha.nota;
+  const from = linha.inicio + (doLeaf ? linha.prefixoDoSemper : 0);
+  view.dispatch({ changes: { from, to: doLeaf ? linha.inicio + linha.prefixo : from + 1 }, userEvent: 'delete.backward' });
   return true;
 }
 
-/** O Backspace ("paraTras") e o Delete que apagam o que a pessoa vê, sem desmanchar a formatação (`apagar`). */
+/** O Backspace ("paraTras") e o Delete que apagam o que a pessoa vê, sem desmanchar a formatação (`apagarNoLeaf`). */
 const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): boolean => {
   // Ao lado de uma tabela, apagar entra nela, em vez de juntar a linha com o Markdown que não se vê.
   const { empty, head } = view.state.selection.main;
@@ -375,8 +464,8 @@ const apagarAoVivo = (paraTras: boolean, evento: string) => (view: EditorView): 
   const { linhas } = view.state.field(aoVivo);
   const escolha = escolhaDe(view);
   // Antes do sinal da linha é como no começo do texto dela: senão o Backspace a juntaria à de cima com o sinal solto.
-  if (escolha.inicio === escolha.fim) escolha.inicio = escolha.fim = posicaoDoCursor(linhas, escolha.inicio);
-  const resultado = apagar(linhas, escolha, paraTras);
+  if (escolha.inicio === escolha.fim) escolha.inicio = escolha.fim = posicaoNoLeaf(linhas, escolha.inicio);
+  const resultado = apagarNoLeaf(linhas, escolha, paraTras);
   if (!resultado) return false;
   trocarAvisando(view, resultado, evento);
   return true;
@@ -425,13 +514,13 @@ function barraNoTrecho(lugar: HTMLElement): Extension {
 }
 
 /** Liga, desliga ou esquece a marca pendente. */
-const porPendente = StateEffect.define<MarcaPendente | null>();
+const porPendente = StateEffect.define<MarcaPendenteNoLeaf | null>();
 
 /**
  * A marca que o B, o I ou o Código ligou ou desligou com o cursor parado: vale para o que se digitar ali. Some quando o
  * cursor vai para outro lugar ou o texto muda de outro jeito.
  */
-const marcaPendente = StateField.define<MarcaPendente | null>({
+const marcaPendente = StateField.define<MarcaPendenteNoLeaf | null>({
   create: () => null,
   update: (pendente, tr) => {
     for (const efeito of tr.effects) if (efeito.is(porPendente)) return efeito.value;
@@ -442,8 +531,8 @@ const marcaPendente = StateField.define<MarcaPendente | null>({
   }
 });
 
-/** Põe ou tira a marca do trecho escolhido; sem trecho, da palavra do cursor ou do que se digitar (`marcarNoCursor`). */
-function marcar(view: EditorView, marca: MarcaDoBotao) {
+/** Põe ou tira a marca do trecho escolhido; sem trecho, da palavra do cursor ou do que se digitar (`marcarNoCursorNoLeaf`). */
+function marcar(view: EditorView, marca: MarcaDoLeaf) {
   if (celulaEmFoco(view)) {
     marcarNaCelula(view, marca);
     return;
@@ -451,7 +540,7 @@ function marcar(view: EditorView, marca: MarcaDoBotao) {
   if (encostaEmTabela(view.state)) return;
   const { texto, inicio, fim } = escolhaDe(view);
   if (inicio !== fim) {
-    aplicarNoEditor(view, escolha => alternarMarca(escolha, marca));
+    aplicarNoEditor(view, escolha => alternarMarcaNoLeaf(escolha, marca));
     return;
   }
   // Apertar de novo antes de digitar desiste da marca.
@@ -459,7 +548,7 @@ function marcar(view: EditorView, marca: MarcaDoBotao) {
     view.dispatch({ effects: porPendente.of(null) });
     return;
   }
-  const resultado = marcarNoCursor(view.state.field(aoVivo).linhas, texto, inicio, marca);
+  const resultado = marcarNoCursorNoLeaf(texto, inicio, marca);
   if ('troca' in resultado) trocar(view, resultado.troca, 'input.formatar');
   else view.dispatch({ selection: { anchor: resultado.pendente.posicao }, effects: porPendente.of(resultado.pendente) });
 }
@@ -468,8 +557,8 @@ function marcar(view: EditorView, marca: MarcaDoBotao) {
 const ESCRITA = new Set(['input.type', 'input.paste']);
 
 /**
- * O que se digita ou cola entra do lado do sinal escondido que mantém a formatação (`ondeEscrever`), com a marca pendente
- * se houver (`escreverComMarca`), e por cima de um trecho escolhido sem desmanchar a linha (`escreverNoEscolhido`).
+ * O que se digita ou cola entra do lado do sinal escondido que mantém a formatação (`ondeEscreverNoLeaf`), com a marca pendente
+ * se houver (`escreverComMarcaNoLeaf`), e por cima de um trecho escolhido sem desmanchar a linha (`escreverNoEscolhidoNoLeaf`).
  */
 const escreverNoLugar = EditorState.transactionFilter.of(tr => {
   const evento = tr.annotation(Transaction.userEvent);
@@ -482,18 +571,18 @@ const escreverNoLugar = EditorState.transactionFilter.of(tr => {
   const { linhas } = tr.startState.field(aoVivo);
   const antes = tr.startState.doc.toString();
   if (fim > inicio) {
-    const resultado = escreverNoEscolhido(linhas, { texto: antes, inicio, fim }, texto);
+    const resultado = escreverNoEscolhidoNoLeaf(linhas, { texto: antes, inicio, fim }, texto);
     return resultado ? mudancaPara(antes, resultado, evento) : tr;
   }
 
   const pendente = tr.startState.field(marcaPendente);
   // A marca vale no lugar em que foi ligada; um sinal escondido no meio não conta, porque na tela é o mesmo lugar.
   if (pendente && (pendente.posicao === inicio || soEscondido(linhas, Math.min(inicio, pendente.posicao), Math.max(inicio, pendente.posicao)))) {
-    const resultado = escreverComMarca(linhas, antes, pendente, texto);
+    const resultado = escreverComMarcaNoLeaf(antes, pendente, texto);
     return { ...mudancaPara(antes, resultado.escolha, evento), effects: porPendente.of(resultado.pendente) };
   }
 
-  const onde = ondeEscrever(linhas, antes, inicio, texto);
+  const onde = ondeEscreverNoLeaf(linhas, antes, inicio, texto);
   if (onde === inicio) return tr;
   return { changes: { from: onde, insert: texto }, selection: { anchor: onde + texto.length }, scrollIntoView: true, userEvent: evento };
 });
@@ -579,7 +668,7 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
     if (!porToque()) view.focus();
     // O cursor começa no texto, logo depois do sinal da primeira linha (e não na margem): a margem só aparece
     // quando a pessoa leva o cursor para a beirada da linha.
-    const primeira = linhasAoVivo(texto)[0];
+    const primeira = lerTexto(texto)[0];
     const comecoDoTexto = primeira ? Math.min(primeira.inicio + primeira.prefixo, view.state.doc.length) : 0;
     view.dispatch({ selection: { anchor: comecoDoTexto } });
 

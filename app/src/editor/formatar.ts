@@ -1,23 +1,13 @@
-// A barra de formatação do Leaf: os mesmos botões, na mesma ordem e com as mesmas regras do SEMPER
-// (app/src/ui/base/TextoFormatado.tsx, a tabela BOTOES, e app/src/regras/formatacao.ts).
+// A barra de formatação do Leaf: os botões do SEMPER, na mesma ordem e com as mesmas regras
+// (app/src/ui/base/TextoFormatado.tsx, a tabela BOTOES, e app/src/regras/formatacao.ts), e depois os que são só do Leaf.
 //
-// A regra é quem manda: cada botão só chama uma função pura de `regras/formatacao.ts`, que recebe o texto e o
+// A regra é quem manda: cada botão só chama uma função pura de `regras/`, que recebe o texto e o
 // trecho escolhido e devolve o texto novo com o trecho escolhido novo. Nada de manipular o texto à mão aqui.
-import {
-  alternarCodigo,
-  alternarInicioDeLinha,
-  alternarLista,
-  alternarMarca,
-  alternarTitulo,
-  linkPermitido,
-  porLink,
-  tirarLink,
-  type Escolha,
-  type MarcaDoBotao
-} from '../regras/formatacao';
+import { alternarCodigoNoLeaf, alternarInicioNoLeaf, alternarMarcaNoLeaf, porNotaDeRodape, type MarcaDoLeaf } from '../regras/escritaNoLeaf';
+import { linkPermitido, porLink, tirarLink, type Escolha } from '../regras/formatacao';
 
 /** Os desenhos dos botões que não são letra. */
-export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar';
+export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'tachado' | 'realce' | 'rodape' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar';
 
 /** Um botão da barra. Sem `regra`, ele precisa de algo antes de agir (o Link pede o endereço). */
 export interface ItemDaBarra {
@@ -30,23 +20,26 @@ export interface ItemDaBarra {
   /** O que o botão faz com o texto e o trecho escolhido. */
   regra?: (escolha: Escolha) => Escolha;
   /** A marca que, sem nada escolhido, vale para o que se digitar, em vez de a regra pôr os sinais vazios no texto. */
-  marca?: MarcaDoBotao;
+  marca?: MarcaDoLeaf;
 }
 
 /**
- * Os nove botões, na ordem do SEMPER: negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas,
- * citação, código e link.
+ * Os nove botões do SEMPER, na ordem dele (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação,
+ * código e link), e os três do Leaf.
  */
 export const ITENS_DA_BARRA: ItemDaBarra[] = [
-  { rotulo: 'Negrito (Ctrl+B)', letra: 'B', marca: 'negrito', regra: escolha => alternarMarca(escolha, 'negrito') },
-  { rotulo: 'Itálico (Ctrl+I)', letra: 'I', marca: 'italico', regra: escolha => alternarMarca(escolha, 'italico') },
-  { rotulo: 'Cabeçalho', icone: 'texto', regra: alternarTitulo },
-  { rotulo: 'Lista', icone: 'lista', regra: alternarLista },
-  { rotulo: 'Lista numerada', icone: 'numerada', regra: escolha => alternarInicioDeLinha(escolha, 'numerada') },
-  { rotulo: 'Lista de tarefas', icone: 'caixinha', regra: escolha => alternarInicioDeLinha(escolha, 'tarefa') },
-  { rotulo: 'Citação', icone: 'citacao', regra: escolha => alternarInicioDeLinha(escolha, 'citacao') },
-  { rotulo: 'Código', icone: 'codigo', marca: 'codigo', regra: alternarCodigo },
-  { rotulo: 'Link', icone: 'vinculo' }
+  { rotulo: 'Negrito (Ctrl+B)', letra: 'B', marca: 'negrito', regra: escolha => alternarMarcaNoLeaf(escolha, 'negrito') },
+  { rotulo: 'Itálico (Ctrl+I)', letra: 'I', marca: 'italico', regra: escolha => alternarMarcaNoLeaf(escolha, 'italico') },
+  { rotulo: 'Cabeçalho', icone: 'texto', regra: escolha => alternarInicioNoLeaf(escolha, 'titulo') },
+  { rotulo: 'Lista', icone: 'lista', regra: escolha => alternarInicioNoLeaf(escolha, 'lista') },
+  { rotulo: 'Lista numerada', icone: 'numerada', regra: escolha => alternarInicioNoLeaf(escolha, 'numerada') },
+  { rotulo: 'Lista de tarefas', icone: 'caixinha', regra: escolha => alternarInicioNoLeaf(escolha, 'tarefa') },
+  { rotulo: 'Citação', icone: 'citacao', regra: escolha => alternarInicioNoLeaf(escolha, 'citacao') },
+  { rotulo: 'Código', icone: 'codigo', marca: 'codigo', regra: alternarCodigoNoLeaf },
+  { rotulo: 'Link', icone: 'vinculo' },
+  { rotulo: 'Riscado (Ctrl+Shift+X)', icone: 'tachado', marca: 'tachado', regra: escolha => alternarMarcaNoLeaf(escolha, 'tachado') },
+  { rotulo: 'Marca-texto (Ctrl+Shift+H)', icone: 'realce', marca: 'realce', regra: escolha => alternarMarcaNoLeaf(escolha, 'realce') },
+  { rotulo: 'Nota de rodapé', icone: 'rodape', regra: porNotaDeRodape }
 ];
 
 /** Aplica uma regra da barra ao texto, devolvendo o texto e o trecho escolhido novos. */

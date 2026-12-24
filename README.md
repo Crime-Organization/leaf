@@ -1,6 +1,6 @@
 # Leaf
 
-Leitor e editor de documentos Markdown para **computador e celular**, de download gratuito para qualquer pessoa. Vai funcionar **offline**, abrindo os `.md` do próprio aparelho; a entrada com a conta do **SEMPER** vem no futuro.
+Leitor e editor de documentos Markdown de download gratuito para qualquer pessoa. **Por agora, no computador e no navegador**; o aplicativo de celular (Android e iPhone) fica para depois. Vai funcionar **offline**, abrindo os `.md` do próprio aparelho; a entrada com a conta do **SEMPER** vem no futuro.
 
 O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do futuro programa do SEMPER para computador.
 
@@ -21,10 +21,13 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 ### O que já funciona
 
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
-- **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e os atalhos **Ctrl+B** e **Ctrl+I**. Sem nada selecionado, o que se escrever em seguida já sai formatado, sem sinais à mostra.
+- **Barra de formatação** com os nove botões do SEMPER (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação, código e link) e três do Leaf (riscado, marca-texto e nota de rodapé), com os atalhos **Ctrl+B**, **Ctrl+I**, **Ctrl+Shift+X** (riscado) e **Ctrl+Shift+H** (marca-texto). Sem nada selecionado, o que se escrever em seguida já sai formatado, sem sinais à mostra.
 - **Abrir e salvar** arquivos `.md` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
 - **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar.
-- **Menu "/":** numa linha, "/" abre a lista do que inserir (títulos, listas, citação, tabela, código, divisória), com busca pelo nome.
+- **Marca-texto** (`==assim==`) e **títulos de seis níveis** (`#` a `######`).
+- **Caixas de destaque** em cinco tipos (nota, dica, importante, atenção e cuidado), no formato do GitHub e do Obsidian (`> [!NOTE]`), com título opcional.
+- **Notas de rodapé** (`[^1]`): o botão põe o número no texto e abre o lugar da nota no fim; clicar no número leva à nota, e o número dela volta ao texto.
+- **Menu "/":** numa linha, "/" abre a lista do que inserir (títulos, listas, citação, caixas, nota de rodapé, tabela, código, divisória), com busca pelo nome.
 - **Barra junto do trecho escolhido**, no computador, com os mesmos botões.
 - **Tabela editável no lugar:** Tab e Enter andam pelas células e criam linhas; os botões embaixo põem e tiram linhas e colunas.
 - **Localizar e substituir** (Ctrl+F ou a lupa no alto), só no que se vê: os sinais escondidos ficam de fora.
@@ -79,7 +82,7 @@ Um aplicativo de janela própria, com ícone no menu Iniciar, que:
 Decidido pelo dono em 23/12/2026 (ver D11 em [docs/ARQUITETURA.md](docs/ARQUITETURA.md)). O editor cresce nesta ordem:
 
 1. menu "/", barra ao selecionar, edição de tabela, localizar e substituir (**pronto**);
-2. marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé;
+2. marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé (**pronto**);
 3. sumário, recolher seções, arrastar parágrafos;
 4. ligações `[[` e quem aponta para o documento.
 
@@ -88,7 +91,7 @@ Por enquanto o editor é só de texto, tabelas e formatação: sem quadro branco
 As etapas do programa:
 
 1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER e uma pasta local aberta.
-2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos; depois, Android e iPhone.
+2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos. Android e iPhone ficam **adiados** (decisão do dono, 24/12/2026; ver D17).
 3. **Login e espelho** — entrar com a conta do SEMPER e navegar pelas pastas de lá; manter as anotações no disco, cifradas, só as que a pessoa abriu.
 4. **Sincronização** — fila de envio, detecção de edição concorrente e resolução por escolha da pessoa.
 

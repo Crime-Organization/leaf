@@ -45,6 +45,11 @@
   --white: #ffffff;
   --ok: #2e7d4f;
   --erro: #b42318;
+  /* Só do Leaf: o marca-texto e as caixas de destaque */
+  --marca-texto: #fdeb8f;
+  --caixa-nota: #2563a8;
+  --caixa-importante: #7a4bb5;
+  --caixa-atencao: #9a6200;
 
   --font: 'Lato', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-codigo: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -53,6 +58,10 @@
   --texto-nota-titulo-1: 1.6em;
   --texto-nota-titulo-2: 1.35em;
   --texto-nota-titulo-3: 1.15em;
+  /* Só do Leaf: os níveis 4 a 6, que se distinguem mais pela cor que pelo tamanho */
+  --texto-nota-titulo-4: 1.05em;
+  --texto-nota-titulo-5: 1em;
+  --texto-nota-titulo-6: 0.9em;
   /* A caixinha da lista de tarefas */
   --tamanho-da-caixinha: 16px;
   /* As tabelas dentro do texto: um ponto abaixo do texto, para caber mais colunas */
@@ -112,6 +121,10 @@
     --white: #22211d;
     --ok: #3fa06a;
     --erro: #f28b78;
+    --marca-texto: #6a5510;
+    --caixa-nota: #7db3ec;
+    --caixa-importante: #c3a0f0;
+    --caixa-atencao: #e5b454;
   }
 }
 
@@ -142,6 +155,10 @@
   --white: #22211d;
   --ok: #3fa06a;
   --erro: #f28b78;
+  --marca-texto: #6a5510;
+  --caixa-nota: #7db3ec;
+  --caixa-importante: #c3a0f0;
+  --caixa-atencao: #e5b454;
 }
 
 /* ------------------------------------------------------------ base -------- */
@@ -222,6 +239,12 @@ textarea {
   text-decoration: line-through;
   color: var(--muted);
 }
+/* O trecho pode juntar o marca-texto com o negrito ou o código: a cor vai só no fundo. */
+.ao-vivo-realce {
+  padding: 0.1em 0;
+  background: var(--marca-texto);
+  color: var(--ink);
+}
 .ao-vivo-link {
   color: var(--accent-ink);
   font-weight: 700;
@@ -237,7 +260,7 @@ textarea {
   color: var(--ink);
 }
 
-.editor-ao-vivo .cm-editor :is(.ao-vivo-linha-titulo-1, .ao-vivo-linha-titulo-2, .ao-vivo-linha-titulo-3) {
+.editor-ao-vivo .cm-editor :is(.ao-vivo-linha-titulo-1, .ao-vivo-linha-titulo-2, .ao-vivo-linha-titulo-3, .ao-vivo-linha-titulo-4, .ao-vivo-linha-titulo-5, .ao-vivo-linha-titulo-6) {
   padding-top: 0.5em;
   font-weight: 900;
   line-height: 1.3;
@@ -252,6 +275,17 @@ textarea {
 }
 .ao-vivo-linha-titulo-3 {
   font-size: var(--texto-nota-titulo-3);
+}
+.ao-vivo-linha-titulo-4 {
+  font-size: var(--texto-nota-titulo-4);
+}
+.editor-ao-vivo .cm-editor .ao-vivo-linha-titulo-5 {
+  font-size: var(--texto-nota-titulo-5);
+  color: var(--text2);
+}
+.editor-ao-vivo .cm-editor .ao-vivo-linha-titulo-6 {
+  font-size: var(--texto-nota-titulo-6);
+  color: var(--muted);
 }
 
 .editor-ao-vivo .cm-editor :is(.ao-vivo-linha-lista, .ao-vivo-linha-tarefa) {
@@ -283,6 +317,72 @@ textarea {
   padding-left: 14px;
   border-left: 2px solid var(--line2);
   color: var(--text2);
+}
+/* A caixa de destaque: uma citação com cor, desenho e fundo. */
+.ao-vivo-linha-caixa-nota {
+  --cor-da-caixa: var(--caixa-nota);
+}
+.ao-vivo-linha-caixa-dica {
+  --cor-da-caixa: var(--accent-ink);
+}
+.ao-vivo-linha-caixa-importante {
+  --cor-da-caixa: var(--caixa-importante);
+}
+.ao-vivo-linha-caixa-atencao {
+  --cor-da-caixa: var(--caixa-atencao);
+}
+.ao-vivo-linha-caixa-cuidado {
+  --cor-da-caixa: var(--erro);
+}
+.editor-ao-vivo .cm-editor .ao-vivo-linha-caixa {
+  padding: 0 14px;
+  border-left: 3px solid var(--cor-da-caixa);
+  background: color-mix(in srgb, var(--cor-da-caixa) 8%, var(--bg));
+  color: var(--text);
+}
+.editor-ao-vivo .cm-editor .ao-vivo-linha-caixa-comeca {
+  padding-top: 8px;
+  border-top-right-radius: 8px;
+  font-weight: 800;
+  color: var(--cor-da-caixa);
+}
+.editor-ao-vivo .cm-editor .ao-vivo-linha-caixa-acaba {
+  padding-bottom: 8px;
+  border-bottom-right-radius: 8px;
+}
+.ao-vivo-comeco-da-caixa svg {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 7px;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* As notas de rodapé: o número no texto e a nota no fim. */
+.ao-vivo-chamada {
+  padding: 0 2px;
+  font-size: 0.72em;
+  font-weight: 700;
+  vertical-align: super;
+  line-height: 0;
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.ao-vivo-linha-nota {
+  font-size: 0.9em;
+  color: var(--text2);
+}
+.ao-vivo-numero-da-nota {
+  display: inline-block;
+  min-width: var(--recuo-da-lista);
+  padding-right: 6px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  cursor: pointer;
 }
 .editor-ao-vivo .cm-editor :is(.ao-vivo-linha-cerca, .ao-vivo-linha-codigo) {
   padding: 0 14px;

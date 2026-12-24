@@ -3,7 +3,7 @@ import { aplicarRegra, comecarLink, ITENS_DA_BARRA, terminarLink } from './forma
 import { alternarMarca } from '../regras/formatacao';
 
 describe('ITENS_DA_BARRA', () => {
-  it('dada a barra, então ela tem os nove botões do SEMPER, na mesma ordem', () => {
+  it('dada a barra, então ela tem os nove botões do SEMPER, na mesma ordem, e depois os do Leaf', () => {
     expect(ITENS_DA_BARRA.map(item => item.rotulo)).toEqual([
       'Negrito (Ctrl+B)',
       'Itálico (Ctrl+I)',
@@ -13,7 +13,10 @@ describe('ITENS_DA_BARRA', () => {
       'Lista de tarefas',
       'Citação',
       'Código',
-      'Link'
+      'Link',
+      'Riscado (Ctrl+Shift+X)',
+      'Marca-texto (Ctrl+Shift+H)',
+      'Nota de rodapé'
     ]);
   });
 

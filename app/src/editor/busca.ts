@@ -2,7 +2,8 @@
 import { EditorState, type Extension } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { search, searchKeymap, SearchQuery, setSearchQuery } from '@codemirror/search';
-import { escondidosDaLinha, linhaDaPosicao, type LinhaAoVivo } from '../regras/aoVivo';
+import { linhaDaPosicao } from '../regras/aoVivo';
+import { escondidosNoLeaf, type LinhaDoLeaf } from '../regras/leituraDoLeaf';
 
 const EM_PORTUGUES = {
   Find: 'Localizar',
@@ -24,7 +25,7 @@ const EM_PORTUGUES = {
 const ATALHOS = new Set(['Mod-f', 'F3', 'Mod-g', 'Escape']);
 
 /** A busca só acha o que está à vista: substituir um "-" não pode desmanchar as listas nem as tabelas. */
-export function buscaNoTexto(linhasDe: (state: EditorState) => LinhaAoVivo[]): Extension {
+export function buscaNoTexto(linhasDe: (state: EditorState) => LinhaDoLeaf[]): Extension {
   const aVista = (achado: string, state: EditorState, de: number, ate: number) => {
     const linhas = linhasDe(state);
     const n = linhaDaPosicao(linhas, de);
@@ -34,7 +35,7 @@ export function buscaNoTexto(linhasDe: (state: EditorState) => LinhaAoVivo[]): E
       const separadora = linhas[n - 1]?.tipo === 'tabela' && linhas[n - 2]?.tipo !== 'tabela';
       return !separadora && !achado.includes('|');
     }
-    return !escondidosDaLinha(linha).some(e => e.inicio < ate && e.fim > de);
+    return !escondidosNoLeaf(linha).some(e => e.inicio < ate && e.fim > de);
   };
 
   return [

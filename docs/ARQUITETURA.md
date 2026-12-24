@@ -196,7 +196,7 @@ Decisões do dono (23/12/2026):
 - **Ordem do que entra no editor:** (1) menu "/", barra ao selecionar, edição de tabela, localizar e substituir; (2) marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé; (3) sumário, recolher seções, arrastar parágrafos; (4) ligações `[[` e quem aponta para o documento.
 - **Não copiar nem adaptar código do Flowplan**, que é AGPL-3.0.
 
-- **Android e iPhone**, os dois.
+- **Android e iPhone**, os dois. (Adiado em 24/12/2026: ver D17.)
 - **Sinais no celular:** "escondidos até eu clicar em cima do texto e eles aparecerem" (ver D13).
 
 ### D12. As teclas seguem o SEMPER, menos na margem
@@ -229,7 +229,7 @@ O grupo 1 da D11. O que é só do Leaf fica em arquivos próprios (`regras/tabel
 - **Tabela** é desenhada e editada no lugar; o texto continua Markdown. Mudar uma célula reescreve a tabela com espaços padronizados. A tabela fica em texto enquanto se escreve uma à mão e enquanto a busca tem um trecho escolhido nela.
 - O que se digita colado à tabela vai para um parágrafo próprio, e a barra não age sobre uma escolha que encosta nela: um sinal ali desmancharia o Markdown escondido.
 
-Limites conhecidos: numa célula só valem negrito, itálico e código (o link se escreve com os sinais); não há botão de alinhamento, mas o que o texto já tem é respeitado.
+Limites conhecidos: numa célula só valem as marcas: negrito, itálico, código, riscado e marca-texto (o link se escreve com os sinais); não há botão de alinhamento, mas o que o texto já tem é respeitado.
 
 ### D15. Abrir, salvar e as abas
 
@@ -243,6 +243,24 @@ Limites conhecidos: numa célula só valem negrito, itálico e código (o link s
 ### D16. As pastas do SEMPER dentro do Leaf
 
 Pedido do dono (23/12/2026): navegar no Leaf pelos documentos sincronizados com o SEMPER, nas **pastas do SEMPER na nuvem**, e abrir dali cada um numa aba. Depende da entrada com a conta e da sincronização (D4 a D6), que vêm antes. As regras da árvore já existem no SEMPER (`regras/pastas.ts`, seção 7).
+
+### D17. O aplicativo de celular fica adiado
+
+Decisão do dono (24/12/2026): "A gente não vai fazer aplicativo de celular por agora. Por agora é só o do computador e o que vai pro navegador."
+
+É adiamento, não desistência: as decisões da D11 e da D13 continuam valendo para quando ele entrar, e o que já funciona em tela pequena, pelo navegador, fica.
+
+### D18. Marca-texto, títulos 4 a 6, caixas e notas de rodapé
+
+O grupo 2 da D11. O riscado já era lido; ganhou botão e atalho.
+
+- **No arquivo**, tudo é Markdown que outros programas conhecem: `==marca-texto==`, `####` a `######`, `> [!NOTE]` (GitHub e Obsidian) e `[^1]` com `[^1]: ` no fim. Abrir e salvar continua devolvendo o arquivo igual.
+- **As regras do SEMPER não mudaram.** `regras/leituraDoLeaf.ts` completa o que elas leem, e `regras/escritaNoLeaf.ts` faz as teclas passarem por elas com um texto do mesmo tamanho que elas entendem (`==` como `~~`, `#### ` como um número de lista). Assim apagar, escrever e continuar a lista seguem iguais ao resto.
+- **No SEMPER**, enquanto ele não tiver isso, os quatro aparecem com os sinais à mostra (a caixa, como citação). Nada se perde. Levar para lá é proposta à parte, pelo caminho do [AGENTS.md](../AGENTS.md).
+- **Caixas:** cinco tipos no menu. Os outros nomes do Obsidian são lidos, com a cor mais próxima; o "+" e o "-" (recolher) ficam no arquivo, mas a caixa não recolhe ainda (grupo 3).
+- **Notas:** o número novo é o seguinte ao maior já usado, e as notas não são renumeradas quando uma sai ou muda de lugar. Apagar o número no texto não apaga a nota do fim.
+- **Na margem** (D9), o começo da caixa e o da nota não cabem na faixa: aparecem no próprio lugar. O Backspace ali tira o começo inteiro.
+- Numa célula de tabela valem o marca-texto e o riscado; a nota de rodapé, não.
 
 ---
 
