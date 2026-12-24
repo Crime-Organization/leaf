@@ -742,7 +742,7 @@ textarea {
    ========================================================================== */
 .app {
   display: grid;
-  grid-template-rows: var(--altura-topo) minmax(0, 1fr) var(--altura-pe);
+  grid-template-rows: var(--altura-topo) auto minmax(0, 1fr) var(--altura-pe);
   height: 100dvh;
 }
 
@@ -929,6 +929,23 @@ textarea {
 }
 
 /* Quem rola é a área inteira, como no SEMPER: o título e a barra rolam junto com o texto. */
+/* O endereço do documento à vista: numa linha só, logo abaixo das abas e no mesmo fundo do texto. */
+.endereco {
+  overflow: hidden;
+  padding: 8px 16px 4px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.endereco strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .area {
   overflow-y: auto;
   overflow-x: hidden;

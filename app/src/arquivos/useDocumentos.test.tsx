@@ -142,6 +142,24 @@ describe('abrir e salvar', () => {
   });
 });
 
+describe('o endereço', () => {
+  const endereco = () => screen.getByRole('group', { name: 'Endereço do arquivo' }).textContent;
+
+  it('dado um arquivo solto, então o Leaf mostra o nome e diz que a pasta não foi informada', async () => {
+    await abrirNoLeaf(arquivoFalso('nota.md', 'texto').arquivo);
+    expect(endereco()).toBe('Pasta não informada / nota.md');
+  });
+
+  it('dado um documento que nunca foi salvo, então o endereço diz que ainda não há arquivo', async () => {
+    render(<App />);
+    expect(endereco()).toBe('Leaf / Bem-vindo ao Leaf');
+    botao('Novo documento');
+    await waitFor(() => expect(endereco()).toBe('Ainda sem arquivo / Documento sem título'));
+    fireEvent.change(titulo(), { target: { value: 'Ata' } });
+    expect(endereco()).toBe('Ainda sem arquivo / Ata');
+  });
+});
+
 describe('sem perder o que foi escrito', () => {
   it('dadas mudanças não salvas, quando fecho a aba, então o Leaf pergunta; cancelar mantém tudo', async () => {
     render(<App />);

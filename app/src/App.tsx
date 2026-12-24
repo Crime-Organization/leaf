@@ -6,6 +6,7 @@ import { documentoNovo } from './regras/arquivoMarkdown';
 import { Abas } from './ui/Abas';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
+import { Endereco } from './ui/Endereco';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
 
@@ -30,7 +31,8 @@ export default function App() {
 
   const [largura, setLargura] = useState(larguraGuardada);
 
-  const { texto } = abas.find(a => a.numero === ativa)!.documento;
+  const aVista = abas.find(a => a.numero === ativa)!;
+  const { texto } = aVista.documento;
   const palavras = useMemo(() => contarPalavras(texto), [texto]);
   const minutos = useMemo(() => minutosDeLeitura(palavras), [palavras]);
 
@@ -60,6 +62,7 @@ export default function App() {
           }}
         />
       </header>
+      <Endereco aberto={aVista} />
 
       {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer. */}
       {abas.map(({ numero, documento }) => (

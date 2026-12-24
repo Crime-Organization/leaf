@@ -11,6 +11,8 @@ export interface Aberto {
   /** O nome do arquivo, ou null enquanto não há um. */
   nome: string | null;
   arquivo: Arquivo | null;
+  /** Se veio com o Leaf, como as boas-vindas. */
+  doLeaf: boolean;
   /** O que o Leaf escreveria se a pessoa não tivesse mudado nada. */
   salvo: string;
   /** O que o Leaf viu no arquivo por último: se estiver diferente, outro programa mexeu nele. */
@@ -57,8 +59,9 @@ const HA_MUDANCAS: Pergunta = {
   cancelar: 'Cancelar'
 };
 
-type Onde = Pick<Aberto, 'nome' | 'arquivo'>;
-const SEM_ARQUIVO: Onde = { nome: null, arquivo: null };
+type Onde = Pick<Aberto, 'nome' | 'arquivo' | 'doLeaf'>;
+const SEM_ARQUIVO: Onde = { nome: null, arquivo: null, doLeaf: false };
+const DO_LEAF: Onde = { ...SEM_ARQUIVO, doLeaf: true };
 
 const abaCom = (numero: number, documento: Documento, onde: Onde, noDisco = ''): Aberto => ({
   documento, numero, ...onde, salvo: escreverDocumento(documento), noDisco
@@ -68,6 +71,11 @@ const abaCom = (numero: number, documento: Documento, onde: Onde, noDisco = ''):
 export const naoSalvo = (a: Aberto) => escreverDocumento(a.documento) !== a.salvo;
 /** O nome da aba: o do arquivo ou, enquanto não há um, o título. */
 export const nomeDaAba = (a: Aberto) => a.nome ?? (a.documento.titulo.trim() || 'Documento sem título');
+/** Onde o documento está, da pasta de fora para a de dentro. O navegador só conta ao Leaf o nome do arquivo, nunca a pasta. */
+export function enderecoDe(a: Aberto): { pastas: string[]; nome: string; explicacao?: string } {
+  if (a.nome) return { pastas: ['Pasta não informada'], nome: a.nome, explicacao: 'O navegador só conta ao Leaf o nome do arquivo, e não a pasta em que ele está.' };
+  return { pastas: [a.doLeaf ? 'Leaf' : 'Ainda sem arquivo'], nome: nomeDaAba(a) };
+}
 /** Uma aba nova em que nada se escreveu: abrir um arquivo a aproveita, em vez de deixá-la sobrando. */
 const emBranco = (a: Aberto) => !a.nome && escreverDocumento(a.documento) === '';
 
@@ -78,7 +86,7 @@ interface Abas {
 }
 
 export function useDocumentos(inicial: Documento) {
-  const [estado, setEstado] = useState<Abas>(() => ({ abas: [abaCom(0, inicial, SEM_ARQUIVO)], ativa: 0 }));
+  const [estado, setEstado] = useState<Abas>(() => ({ abas: [abaCom(0, inicial, DO_LEAF)], ativa: 0 }));
   const ultimoNumero = useRef(0);
   const [pergunta, setPergunta] = useState<(Pergunta & { numero: number; responder: (opcao: string | null) => void }) | null>(null);
   /** Quantas perguntas já houve: cada uma é uma janela nova, mesmo que o texto se repita. */
@@ -216,7 +224,7 @@ export function useDocumentos(inicial: Documento) {
     // O mesmo arquivo em duas abas acabaria com uma apagando o que a outra salvou.
     const jaAberta = await abaDoArquivo(arquivo);
     if (jaAberta) mostrar(jaAberta.numero);
-    else porAba(lerDocumento(conteudo, nome), { nome, arquivo }, conteudo);
+    else porAba(lerDocumento(conteudo, nome), { nome, arquivo, doLeaf: false }, conteudo);
   }
 
   // Fechar a página com mudanças: o navegador pergunta antes.
