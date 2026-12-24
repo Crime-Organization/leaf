@@ -258,6 +258,42 @@ describe('as abas', () => {
     expect(nomesDasAbas()).toHaveLength(2);
   });
 
+  describe('o botão do scroll do mouse', () => {
+    const SCROLL = { button: 1 };
+    /** Clica com o botão do scroll. Diz se a rolagem automática do navegador ficou livre para ligar. */
+    const clicarComScroll = (elemento: Element) => {
+      const livre = fireEvent.mouseDown(elemento, SCROLL);
+      fireEvent(elemento, new MouseEvent('auxclick', { ...SCROLL, bubbles: true }));
+      return livre;
+    };
+    const aba = (nome: string) => screen.getByRole('button', { name: nome });
+
+    it('dada uma aba que não está na frente, quando clico nela com o scroll, então ela fecha e a da frente fica', async () => {
+      render(<App />);
+      botao('Novo documento');
+      expect(clicarComScroll(aba('Bem-vindo ao Leaf'))).toBe(false);
+      await waitFor(() => expect(nomesDasAbas()).toEqual(['Documento sem título']));
+    });
+
+    it('dadas mudanças não salvas, quando clico na aba com o scroll, então o Leaf pergunta antes', async () => {
+      render(<App />);
+      fireEvent.change(titulo(), { target: { value: 'Rascunho' } });
+      clicarComScroll(aba('Rascunho, não salvo'));
+      await waitFor(() => expect(janela()?.textContent).toContain('"Rascunho"'));
+      botao('Cancelar');
+      await waitFor(() => expect(janela()).toBeNull());
+      expect(nomesDasAbas()).toEqual(['Rascunho, não salvo']);
+    });
+
+    it('dado um clique do scroll fora das abas, ou do botão direito numa aba, então nada fecha', async () => {
+      render(<App />);
+      botao('Novo documento');
+      for (const fora of [aba('Novo documento'), screen.getByText('Leaf'), editorNaTela().contentDOM]) await act(async () => { clicarComScroll(fora); });
+      await act(async () => { fireEvent(aba('Bem-vindo ao Leaf'), new MouseEvent('auxclick', { button: 2, bubbles: true })); });
+      expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Documento sem título']);
+    });
+  });
+
   it('dado um documento novo em branco, quando abro um arquivo, então ele ocupa o lugar dessa aba', async () => {
     const { arquivo } = arquivoFalso('nota.md', 'texto');
     vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);

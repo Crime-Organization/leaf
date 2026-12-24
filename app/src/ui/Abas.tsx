@@ -3,6 +3,9 @@ import { useEffect, useRef } from 'react';
 import { Icone } from '../editor/Icone';
 import { naoSalvo, nomeDaAba, type Aberto } from '../arquivos/useDocumentos';
 
+/** O número que o navegador dá ao botão do scroll do mouse. */
+const BOTAO_DO_SCROLL = 1;
+
 interface Props {
   abas: Aberto[];
   ativa: number;
@@ -27,7 +30,14 @@ export function Abas({ abas, ativa, aoMostrar, aoFechar, aoCriar }: Props) {
           const porSalvar = naoSalvo(aba);
           const aVista = numero === ativa;
           return (
-            <div key={numero} ref={aVista ? daVez : undefined} className={aVista ? 'aba ativa' : 'aba'}>
+            <div
+              key={numero}
+              ref={aVista ? daVez : undefined}
+              className={aVista ? 'aba ativa' : 'aba'}
+              // Senão o Windows ligaria a rolagem automática.
+              onMouseDown={e => { if (e.button === BOTAO_DO_SCROLL) e.preventDefault(); }}
+              onAuxClick={e => { if (e.button === BOTAO_DO_SCROLL) aoFechar(numero); }}
+            >
               <button
                 type="button"
                 className="aba-nome"

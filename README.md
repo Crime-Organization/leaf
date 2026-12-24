@@ -24,7 +24,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
 - **Barra de formatação junto do trecho escolhido**, no computador: negrito, itálico, riscado e três pontinhos, que abrem o resto (cabeçalho, listas, citação, código, link, marca-texto e nota de rodapé). Cada opção tem atalho, mostrado ao lado dela. Sem nada selecionado, o atalho vale para o que se escrever em seguida, sem sinais à mostra.
 - **Abrir e salvar** arquivos `.md` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. **Salvar como** (F12) pergunta onde gravar. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
-- **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar; o **+** abre outra.
+- **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar; o **+** abre outra, e o **x** ou o botão do scroll do mouse fecha.
 - **Endereço** do arquivo, abaixo das abas. O navegador só informa o nome do arquivo, então a pasta aparece como "não informada".
 - **Menu** no alto, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto e o **manual de uso** (`app/src/ui/manual.md`), com todas as opções, atalhos e limites.
 - **Marca-texto** (`==assim==`) e **títulos de seis níveis** (`#` a `######`).

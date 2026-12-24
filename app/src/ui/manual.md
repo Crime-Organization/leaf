@@ -45,7 +45,7 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 
 ## As abas
 
-Cada documento fica numa aba. O **+** abre uma em branco, e o **x** fecha. O ponto verde ao lado do nome quer dizer que há mudanças por salvar.
+Cada documento fica numa aba. O **+** abre uma em branco, e o **x** fecha. Clicar numa aba com o botão do scroll do mouse também a fecha, mesmo que ela não esteja na frente. O ponto verde ao lado do nome quer dizer que há mudanças por salvar.
 
 Quando há muitas abas, use a roda do mouse em cima delas para ver as outras.
 
