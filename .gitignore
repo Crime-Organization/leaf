@@ -6,6 +6,7 @@ dist/
 dist-desktop/
 target/
 src-tauri/target/
+src-tauri/gen/
 
 # cache do npm (fica dentro do projeto em ambiente restrito)
 .npm-cache/

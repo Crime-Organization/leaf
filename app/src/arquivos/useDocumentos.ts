@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, type Documento } from '../regras/arquivoMarkdown';
 import type { Pergunta } from '../ui/JanelaDePergunta';
-import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, NaoEhTexto, salvarComo as gravarEmOutro, type Arquivo } from './arquivos';
+import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, NaoEhTexto, salvarComo as gravarEmOutro, type Arquivo, type ArquivoAberto } from './arquivos';
+import { aoFecharJanela, aoPedirArquivos, instalado } from './nativos';
 
 export interface Aberto {
   documento: Documento;
@@ -73,6 +74,8 @@ export const naoSalvo = (a: Aberto) => escreverDocumento(a.documento) !== a.salv
 export const nomeDaAba = (a: Aberto) => a.nome ?? (a.documento.titulo.trim() || 'Documento sem título');
 /** Onde o documento está, da pasta de fora para a de dentro. O navegador só conta ao Leaf o nome do arquivo, nunca a pasta. */
 export function enderecoDe(a: Aberto): { pastas: string[]; nome: string; explicacao?: string } {
+  const caminho = a.arquivo?.caminho;
+  if (a.nome && caminho) return { pastas: caminho.split('\\').filter(Boolean).slice(0, -1), nome: a.nome, explicacao: caminho };
   if (a.nome) return { pastas: ['Pasta não informada'], nome: a.nome, explicacao: 'O navegador só conta ao Leaf o nome do arquivo, e não a pasta em que ele está.' };
   return { pastas: [a.doLeaf ? 'Leaf' : 'Ainda sem arquivo'], nome: nomeDaAba(a) };
 }
@@ -198,17 +201,29 @@ export function useDocumentos(inicial: Documento) {
     else porAba(documento, DO_LEAF);
   }
 
+  /** Se a aba pode sumir: sem mudanças, com elas salvas agora, ou porque a pessoa abriu mão delas. */
+  async function podePerder(fechando: Aberto): Promise<boolean> {
+    if (!naoSalvo(fechando)) return true;
+    mostrar(fechando.numero);   // para a pessoa ver de que documento se fala
+    const resposta = await perguntar({ ...HA_MUDANCAS, texto: `"${nomeDaAba(fechando)}" tem mudanças que ainda não foram salvas. ${HA_MUDANCAS.texto}` });
+    return resposta === NAO_SALVAR || (resposta === SALVAR && (await gravarDocumento(fechando.numero)));
+  }
+
   const fechar = (numero: number) =>
     umaDeCadaVez(async () => {
       const fechando = aba(numero);
-      if (!fechando) return;
-      if (naoSalvo(fechando)) {
-        mostrar(numero);   // para a pessoa ver de que documento se fala
-        const resposta = await perguntar({ ...HA_MUDANCAS, texto: `"${nomeDaAba(fechando)}" tem mudanças que ainda não foram salvas. ${HA_MUDANCAS.texto}` });
-        if (resposta === null || (resposta === SALVAR && !(await gravarDocumento(numero)))) return;
-      }
-      tirarAba(numero);
+      if (fechando && (await podePerder(fechando))) tirarAba(numero);
     });
+
+  /** Pergunta por cada aba com mudanças. Nenhuma some antes da última resposta: cancelar no meio mantém todas. */
+  async function podeFecharTudo(): Promise<boolean> {
+    let pode = false;
+    await umaDeCadaVez(async () => {
+      for (const a of atual.current.abas) if (!(await podePerder(a))) return;
+      pode = true;
+    });
+    return pode;
+  }
 
   /** A aba que já tem esse arquivo. */
   async function abaDoArquivo(arquivo: Arquivo | null) {
@@ -216,12 +231,10 @@ export function useDocumentos(inicial: Documento) {
     return null;
   }
 
-  async function abrir() {
-    if (ocupado.current) return;
-    // Fora da vez: há navegador que não avisa quando a pessoa fecha o seletor, e a vez ficaria presa.
-    let escolhido: Awaited<ReturnType<typeof abrirArquivo>>;
+  async function abrirDe(ler: () => Promise<ArquivoAberto | null>) {
+    let escolhido: ArquivoAberto | null;
     try {
-      escolhido = await abrirArquivo();
+      escolhido = await ler();
     } catch (erro) {
       await umaDeCadaVez(() => perguntar(erro instanceof NaoEhTexto ? NAO_EH_TEXTO : FALHA_AO_ABRIR));
       return;
@@ -234,6 +247,16 @@ export function useDocumentos(inicial: Documento) {
     else porAba(lerDocumento(conteudo, nome), { nome, arquivo, doLeaf: false }, conteudo);
   }
 
+  // Fora da vez: há navegador que não avisa quando a pessoa fecha o seletor, e a vez ficaria presa.
+  const abrir = async () => {
+    if (!ocupado.current) await abrirDe(abrirArquivo);
+  };
+
+  /** Os que a pessoa abriu pelo Windows, um depois do outro. */
+  async function abrirPedidos(arquivos: Arquivo[]) {
+    for (const arquivo of arquivos) await abrirDe(async () => ({ nome: arquivo.name, arquivo, conteudo: await conteudoNoDisco(arquivo) }));
+  }
+
   // Fechar a página com mudanças: o navegador pergunta antes.
   useEffect(() => {
     if (!algumaMudanca) return;
@@ -244,6 +267,19 @@ export function useDocumentos(inicial: Documento) {
 
   const acoes = useRef({ salvar, salvarComo, abrir });
   acoes.current = { salvar, salvarComo, abrir };
+
+  const daJanela = useRef({ abrirPedidos, podeFecharTudo });
+  daJanela.current = { abrirPedidos, podeFecharTudo };
+  useEffect(() => {
+    if (!instalado()) return;
+    const pararPedidos = aoPedirArquivos(arquivos => void daJanela.current.abrirPedidos(arquivos));
+    const pararFechar = aoFecharJanela(() => daJanela.current.podeFecharTudo());
+    return () => {
+      pararPedidos();
+      pararFechar();
+    };
+  }, []);
+
   useEffect(() => {
     const ATALHOS: Record<string, keyof typeof acoes.current> = { 'Ctrl+s': 'salvar', 'Ctrl+o': 'abrir', F12: 'salvarComo' };
     const aoApertar = (evento: KeyboardEvent) => {

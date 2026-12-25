@@ -1,0 +1,21 @@
+[package]
+name = "leaf"
+version = "0.1.0"
+description = "Leitor e editor de Markdown"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+
+# Um programa menor, ao custo de uma compilação mais demorada.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

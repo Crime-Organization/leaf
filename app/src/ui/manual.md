@@ -35,13 +35,14 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 ## Abrir, salvar e fechar
 
 - **Abrir:** Ctrl+O, ou "Abrir arquivo" no menu dos três tracinhos, no alto à direita. O Leaf abre .md, .markdown e .txt.
+- **Com dois cliques:** no Leaf instalado, um .md da pasta abre numa aba. Se o Windows abrir outro programa, clique no arquivo com o botão direito, vá em "Abrir com", "Escolher outro aplicativo", e marque o Leaf como "Sempre".
 - **Salvar:** Ctrl+S. Na primeira vez de um documento novo, o Leaf pergunta onde guardar.
 - **Salvar como:** F12, ou pelo menu. Você escolhe a pasta e o nome, e passa a trabalhar no arquivo novo. O de antes fica como estava.
 - **Abrir e salvar sem mudar nada** devolve o arquivo igual.
 - Ao fechar com mudanças por salvar, o Leaf pergunta antes. Se outro programa mexeu no mesmo arquivo, ele também pergunta antes de gravar por cima.
 
-> [!IMPORTANT] Depende do navegador
-> No Chrome e no Edge do computador, o Leaf grava no próprio arquivo e deixa escolher a pasta. No Firefox, no Safari e na maioria dos celulares isso não é permitido: salvar baixa uma cópia para a pasta de downloads.
+> [!IMPORTANT] Instalado ou no navegador
+> No Leaf instalado no Windows, tudo se grava no próprio arquivo. No navegador, varia: no Chrome e no Edge do computador, o Leaf também grava no próprio arquivo e deixa escolher a pasta. No Firefox, no Safari e na maioria dos celulares isso não é permitido: salvar baixa uma cópia para a pasta de downloads.
 
 ## As abas
 
@@ -51,7 +52,7 @@ Quando há muitas abas, use a roda do mouse em cima delas para ver as outras.
 
 ## O endereço do arquivo
 
-Logo abaixo das abas aparece onde o documento está, com o nome realçado. Por segurança, o navegador só conta ao Leaf o **nome** do arquivo, e não a pasta. Por isso aparece "Pasta não informada". "Ainda sem arquivo" quer dizer que o documento nunca foi salvo.
+Logo abaixo das abas aparece onde o documento está, com o nome realçado. No Leaf instalado, é o caminho completo. No navegador, por segurança, ele só conta ao Leaf o **nome** do arquivo, e não a pasta. Por isso aparece "Pasta não informada". "Ainda sem arquivo" quer dizer que o documento nunca foi salvo.
 
 ## Formatar o texto
 
@@ -133,12 +134,12 @@ A barra de formatação fica no alto, com todas as opções. Um toque numa linha
 ## O que o Leaf não faz
 
 - Não salva sozinho: use Ctrl+S.
-- Não reabre as abas depois que você fecha ou recarrega a página.
-- Não abre uma pasta inteira: os arquivos se abrem um por um. Também não mostra a pasta do arquivo.
+- Não reabre as abas depois que você fecha o Leaf ou recarrega a página.
+- Não abre uma pasta inteira: os arquivos se abrem um por um. No navegador, também não mostra a pasta do arquivo.
 - Não mostra imagens.
 - Só abre textos em UTF-8, o formato normal dos .md de hoje. Recusa os outros para não estragar os acentos.
 - Não recolhe seções nem monta sumário.
 - Não se conecta ao SEMPER.
-- F12 é também a tecla das ferramentas de desenvolvedor do navegador. Com o Leaf aberto, ela salva; as ferramentas continuam no Ctrl+Shift+I.
+- No navegador, F12 é também a tecla das ferramentas de desenvolvedor do navegador. Com o Leaf aberto, ela salva; as ferramentas continuam no Ctrl+Shift+I.
 
 [^1]: Esta é a nota de rodapé do exemplo.

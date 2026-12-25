@@ -5,8 +5,8 @@ export function Endereco({ aberto }: { aberto: Aberto }) {
   const { pastas, nome, explicacao } = enderecoDe(aberto);
   return (
     <div className="endereco" role="group" aria-label="Endereço do arquivo" title={explicacao}>
-      {pastas.map(pasta => (
-        <span key={pasta}>{pasta} / </span>
+      {pastas.map((pasta, nivel) => (
+        <span key={nivel}>{pasta} / </span>
       ))}
       <strong>{nome}</strong>
     </div>

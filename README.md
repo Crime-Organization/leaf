@@ -15,8 +15,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 | Editor ao vivo | **funcionando** — regras do SEMPER portadas e testadas |
 | Abrir e salvar `.md`, em abas | **funcionando** |
 | Abrir uma pasta inteira do aparelho | recusado pelo dono (24/12/2026; ver D22) |
-| Próxima etapa | a escolher pelo dono |
-| Casca Tauri | etapa 2 |
+| Leaf instalado no Windows (Tauri) | **primeira versão**, para o dono testar |
 | Sync com o SEMPER | etapa 3 |
 
 ### O que já funciona
@@ -25,7 +24,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Barra de formatação junto do trecho escolhido**, no computador: negrito, itálico, riscado e três pontinhos, que abrem o resto (cabeçalho, listas, citação, código, link, marca-texto e nota de rodapé). Cada opção tem atalho, mostrado ao lado dela. Sem nada selecionado, o atalho vale para o que se escrever em seguida, sem sinais à mostra.
 - **Abrir e salvar** arquivos `.md` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. **Salvar como** (F12) pergunta onde gravar. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
 - **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar; o **+** abre outra, e o **x** ou o botão do scroll do mouse fecha.
-- **Endereço** do arquivo, abaixo das abas. O navegador só informa o nome do arquivo, então a pasta aparece como "não informada".
+- **Endereço** do arquivo, abaixo das abas. No Leaf instalado, é o caminho completo; o navegador só informa o nome, então ali a pasta aparece como "não informada".
 - **Menu** no alto, à direita: abrir, salvar, salvar como, localizar e substituir, a largura do texto, o tema e o **manual de uso** (`app/src/ui/manual.md`), com todas as opções, atalhos e limites.
 - **Marca-texto** (`==assim==`) e **títulos de seis níveis** (`#` a `######`).
 - **Caixas de destaque** em cinco tipos (nota, dica, importante, atenção e cuidado), no formato do GitHub e do Obsidian (`> [!NOTE]`), com título opcional.
@@ -59,6 +58,17 @@ npm run verificar  # tipos + testes
 npm run testar     # só os testes
 npm run build      # build de produção em app/dist
 ```
+
+### Como gerar o instalador do Windows
+
+Precisa do [Rust](https://rustup.rs) e das ferramentas de C++ da Microsoft (Build Tools do Visual Studio).
+
+```
+cd app
+npm run instalador    # sai em src-tauri/target/release/bundle/nsis/
+```
+
+O instalador não vai ao Git. Ele não tem assinatura digital: o Windows mostra "Editor desconhecido". Os testes da casca rodam com `cargo test`, dentro de `src-tauri`.
 
 As versões do CodeMirror são as mesmas do SEMPER, de propósito: as regras dependem do comportamento de decoração daquelas versões.
 

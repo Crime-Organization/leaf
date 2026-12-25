@@ -305,6 +305,19 @@ Decisão do dono (24/12/2026), ao ouvir a proposta de abrir uma pasta para o end
 - **Não muda a D16:** a barra lateral com as pastas do SEMPER é outro pedido e continua valendo para quando houver conexão.
 - A próxima etapa ainda será escolhida pelo dono.
 
+### D23. O Leaf instalado no Windows, primeira versão
+
+Aprovada pelo dono (25/12/2026). É a casca da D3, em `src-tauri/`; o editor é o mesmo do navegador, que continua funcionando igual.
+
+- **Arquivos:** `arquivos/nativos.ts` entrega o arquivo do Windows com a mesma forma do que o navegador entrega, e o resto do Leaf não vê diferença. O endereço mostra o caminho completo.
+- **Só o que a pessoa escolheu:** a casca recusa ler ou gravar um caminho que não veio do seletor nem dos dois cliques.
+- **Gravar** escreve ao lado e só então troca, para uma falha no meio não estragar o original.
+- **Dois cliques num .md** abrem no Leaf, numa aba da janela que já estiver aberta. O Windows pode manter o programa que a pessoa já usava; ela troca em "Abrir com".
+- **Fechar a janela** pergunta por cada aba com mudanças; cancelar no meio mantém todas.
+- **Links** abrem no navegador da pessoa, nunca dentro do Leaf.
+- **Instala só para a conta da pessoa**, sem pedir administrador.
+- **Fora desta versão:** login e sincronização com o SEMPER, celular, assinatura digital, atualização automática e distribuição para outras pessoas.
+
 ---
 
 ## 4. Limites que a interface precisa mostrar

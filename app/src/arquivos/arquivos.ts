@@ -1,8 +1,17 @@
 // A única camada que fala com os arquivos do aparelho. Onde o navegador deixa (Chrome e Edge), grava no próprio arquivo; onde
 // não deixa (Firefox, Safari, boa parte dos celulares), abre pelo seletor de arquivos e salva baixando uma cópia.
+// No Leaf instalado, os arquivos são os do Windows (nativos.ts).
+import { instalado, seletoresNativos } from './nativos';
 
 /** O arquivo que a pessoa escolheu, para gravar nele de novo. */
-export type Arquivo = Pick<FileSystemFileHandle, 'name' | 'getFile' | 'createWritable' | 'isSameEntry'>;
+export interface Arquivo {
+  name: string;
+  /** O endereço completo no aparelho. Só o Leaf instalado o conhece. */
+  caminho?: string;
+  getFile: () => Promise<Pick<Blob, 'arrayBuffer'>>;
+  createWritable: () => Promise<{ write: (parte: string) => Promise<void>; close: () => Promise<void> }>;
+  isSameEntry: (outro: FileSystemHandle) => Promise<boolean>;
+}
 
 export interface ArquivoAberto {
   nome: string;
@@ -14,9 +23,9 @@ export interface ArquivoAberto {
 /** O que falta nos tipos do TypeScript: os seletores só existem em alguns navegadores. */
 interface Seletores {
   showOpenFilePicker?: (opcoes: object) => Promise<Arquivo[]>;
-  showSaveFilePicker?: (opcoes: object) => Promise<Arquivo>;
+  showSaveFilePicker?: (opcoes: { suggestedName: string; types: object[] }) => Promise<Arquivo>;
 }
-const seletores = () => window as unknown as Seletores;
+const seletores = (): Seletores => (instalado() ? seletoresNativos : (window as unknown as Seletores));
 
 const TIPOS = [{ description: 'Documento Markdown', accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] } }];
 const TIPO_PARA_SALVAR = [{ description: 'Documento Markdown', accept: { 'text/markdown': ['.md'] } }];
@@ -31,7 +40,7 @@ export class NaoEhTexto extends Error {}
 /** A pessoa fechou o seletor sem escolher, ou ele já estava aberto. */
 const desistiu = (erro: unknown) => erro instanceof DOMException && ['AbortError', 'NotAllowedError'].includes(erro.name);
 
-async function lerTexto(arquivo: Blob): Promise<string> {
+async function lerTexto(arquivo: Pick<Blob, 'arrayBuffer'>): Promise<string> {
   try {
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await arquivo.arrayBuffer());
   } catch (erro) {

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 8100 --strictPort",
     "build": "npm run tipos && vite build",
+    "instalador": "cd .. && tauri build",
     "preview": "vite preview --port 8101",
     "tipos": "tsc --noEmit",
     "testar": "vitest run",
@@ -19,10 +20,12 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
     "@fontsource/lato": "^5.3.0",
+    "@tauri-apps/api": "2.13.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
