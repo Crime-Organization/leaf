@@ -316,7 +316,7 @@ Aprovada pelo dono (25/12/2026). É a casca da D3, em `src-tauri/`; o editor é 
 - **Fechar a janela** pergunta por cada aba com mudanças; cancelar no meio mantém todas.
 - **Links** abrem no navegador da pessoa, nunca dentro do Leaf.
 - **Instala só para a conta da pessoa**, sem pedir administrador.
-- **Fora desta versão:** login e sincronização com o SEMPER, celular, assinatura digital, atualização automática e distribuição para outras pessoas.
+- **Fora desta versão:** login e sincronização com o SEMPER, celular, assinatura digital e atualização automática (esta veio depois: D25).
 
 ### D24. Atalhos de navegador, várias janelas e abas no alto da janela
 
@@ -326,6 +326,15 @@ Pedidos do dono (25/12/2026), com o Chrome como referência. Só no Leaf instala
 - **Várias janelas** (Ctrl+N, ou levar uma aba para outra). O programa continua um só, e a casca sabe que arquivos cada janela tem: um arquivo já aberto não abre em outra, e o que vem do Windows vai para a última janela usada.
 - **Sem a barra de título do Windows:** as abas começam no alto, com minimizar, maximizar e fechar na mesma faixa. O ícone e o nome do Leaf saíram dela; já estão na barra de tarefas. Limite: parar o mouse no botão de maximizar não mostra os modelos de encaixe do Windows 11; as teclas Windows+setas e arrastar para a borda funcionam.
 - **A setinha** lista os documentos abertos, também no navegador.
+
+### D25. O Leaf se atualiza sozinho, pelo GitHub
+
+Pedido do dono (25/12/2026): "que eu possa fazer por aqui, atualizar e ele mandar pra algum lugar pra instalar".
+
+- **Onde:** nas Releases do repositório, com `npm run publicar`. O Leaf instalado consulta o `latest.json` da última ao abrir e a cada 4 horas.
+- **Como:** baixa em segundo plano, avisa no pé da tela e instala em silêncio **ao fechar a última janela**. Assim nada interrompe a escrita, e as perguntas sobre o que não foi salvo já passaram.
+- **Segurança:** o Leaf só aceita instalador assinado com a chave do dono, que não está no repositório. Perdida a chave, quem já tem o Leaf precisa instalar a versão seguinte à mão. Não é a assinatura digital paga: o aviso de "Editor desconhecido" continua na primeira instalação.
+- **winget:** fica para depois, porque exige uma licença definida e cada versão espera a aprovação da Microsoft.
 
 ---
 

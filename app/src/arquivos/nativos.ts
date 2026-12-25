@@ -71,6 +71,17 @@ export const fecharEstaJanela = () => getCurrentWindow().close();
 export const minimizar = () => getCurrentWindow().minimize();
 export const maximizarOuRestaurar = () => getCurrentWindow().toggleMaximize();
 
+/** De quanto em quanto tempo procurar uma versão nova, para quem deixa o Leaf aberto o dia todo: 4 horas. */
+const ESPERA_DA_VERSAO = 4 * 60 * 60 * 1000;
+
+/** Conta a versão nova quando a casca acaba de baixá-la. Sem internet, tenta de novo mais tarde, sem incomodar. */
+export function aoBaixarVersaoNova(contar: (versao: string | null) => void): () => void {
+  const procurar = () => void invoke<string | null>('versao_nova').then(contar, () => {});
+  procurar();
+  const relogio = setInterval(procurar, ESPERA_DA_VERSAO);
+  return () => clearInterval(relogio);
+}
+
 /** Conta se a janela está maximizada, agora e a cada mudança. */
 export function aoMaximizar(contar: (maximizada: boolean) => void): () => void {
   const janela = getCurrentWindow();

@@ -1,6 +1,6 @@
 [package]
 name = "leaf"
-version = "0.2.1"
+version = "0.0.0" # a do Leaf fica em app/package.json
 description = "Leitor e editor de Markdown"
 edition = "2021"
 
@@ -13,6 +13,7 @@ tauri = { version = "2.13", features = [] }
 tauri-plugin-dialog = "2.9"
 tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
+tauri-plugin-updater = "2.14"
 
 # Um programa menor, ao custo de uma compilação mais demorada.
 [profile.release]

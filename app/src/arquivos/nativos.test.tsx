@@ -12,12 +12,12 @@ const NOTA = 'C:\\Notas\\Notas\\nota.md';
 let windows: {
   disco: Record<string, string>; escolha: string | null; pedidos: string[]; fechou: boolean;
   /** As janelas que o Leaf abriu, com a aba levada, e os arquivos que estão em outra. */
-  janelas: unknown[]; emOutra: string[]; informados: string[];
+  janelas: unknown[]; versaoNova: () => string | null; emOutra: string[]; informados: string[];
 };
 
 beforeAll(simularJanelas);
 beforeEach(() => {
-  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], emOutra: [], informados: [] };
+  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], versaoNova: () => null, emOutra: [], informados: [] };
   const comandos: Record<string, (dados: Record<string, string>) => unknown> = {
     escolher_para_abrir: () => windows.escolha,
     escolher_para_salvar: () => windows.escolha,
@@ -27,6 +27,7 @@ beforeEach(() => {
       return new TextEncoder().encode(windows.disco[caminho]).buffer;
     },
     gravar_arquivo: ({ caminho, conteudo }) => { windows.disco[caminho] = conteudo; },
+    versao_nova: () => windows.versaoNova(),
     nova_janela: ({ aba }) => { windows.janelas.push(aba); },
     mostrar_em_outra_janela: ({ caminho }) => windows.emOutra.includes(caminho),
     informar_abertos: ({ caminhos }) => { windows.informados = caminhos as unknown as string[]; },
@@ -291,6 +292,22 @@ describe('as janelas', () => {
     act(() => { window.dispatchEvent(new Event('storage')); });
     expect(document.documentElement.dataset.tema).toBe('escuro');
     localStorage.clear();
+  });
+});
+
+describe('a versão nova', () => {
+  it('dada uma versão nova já baixada, então o pé da tela avisa que ela se instala ao fechar', async () => {
+    windows.versaoNova = () => '9.9.9';
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Leaf 9.9.9 pronto'));
+  });
+
+  it('dado que não há internet, então nada aparece', async () => {
+    windows.versaoNova = () => { throw new Error('sem internet'); };
+    render(<App />);
+    await act(async () => {});
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

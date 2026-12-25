@@ -1130,6 +1130,11 @@ textarea {
   white-space: nowrap;
 }
 
+.versao-nova {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+}
 
 /* Como no SEMPER: quem rola é a área, não o editor — assim o título e a barra acompanham o texto. */
 .editor-ao-vivo {

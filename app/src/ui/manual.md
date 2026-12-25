@@ -152,6 +152,10 @@ No menu dos três tracinhos: Estreita, Normal, Larga ou Janela inteira. A escolh
 
 No mesmo menu: Automático, Claro ou Escuro. O automático segue o tema do seu aparelho ou do navegador. A escolha também fica guardada neste aparelho e não muda nada nos arquivos.
 
+## As versões novas
+
+O Leaf instalado procura versões novas no GitHub, onde ele é publicado, e as baixa sozinho. Quando uma está pronta, o pé da tela avisa, e ela se instala quando você fecha o programa. Nada do que você escreve é enviado.
+
 ## No celular ou no tablet
 
 A barra de formatação fica no alto, com todas as opções. Um toque numa linha já mostra os sinais dela.

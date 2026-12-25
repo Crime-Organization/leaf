@@ -69,6 +69,14 @@ cd app
 npm run instalador    # sai em src-tauri/target/release/bundle/nsis/
 ```
 
+Para publicar uma versão, aumente a de `app/package.json`, faça o commit e o push, e rode, em `app`:
+
+```
+npm run publicar -- "O que mudou"
+```
+
+Ele testa, gera o instalador assinado e o põe nas [versões publicadas](https://github.com/Crime-Organization/leaf/releases); os Leafs instalados se atualizam sozinhos. Precisa da chave de atualização (`~/.tauri/leaf.key`), que fica só com o dono e nunca vai ao Git.
+
 O instalador não vai ao Git. Ele não tem assinatura digital: o Windows mostra "Editor desconhecido". Os testes da casca rodam com `cargo test`, dentro de `src-tauri`.
 
 As versões do CodeMirror são as mesmas do SEMPER, de propósito: as regras dependem do comportamento de decoração daquelas versões.

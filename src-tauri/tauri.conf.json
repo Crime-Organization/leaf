@@ -16,6 +16,12 @@
       "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI1N0JENDA0ODc1Q0Y4QkMKUldTOCtGeUhCTlI3dGVEZGsrMjVHNE9UWnNFcms1VC9OUTF6Z0R0a0E3U1dDUi83dUsvaG1RcXgK",
+      "endpoints": ["https://github.com/Crime-Organization/leaf/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],

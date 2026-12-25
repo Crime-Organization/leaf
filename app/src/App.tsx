@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { guardar, LARGURA, preferida, TEMA } from './arquivos/preferencias';
-import { instalado, mostrarNaPasta, novaJanela, telaCheia } from './arquivos/nativos';
+import { aoBaixarVersaoNova, instalado, mostrarNaPasta, novaJanela, telaCheia } from './arquivos/nativos';
 import { useDocumentos, type Aberto } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
 import { documentoNovo, lerDocumento } from './regras/arquivoMarkdown';
@@ -41,6 +41,8 @@ export default function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.tema = tema;
   }, [tema]);
+  const [versaoNova, setVersaoNova] = useState<string | null>(null);
+  useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
   // O que se escolhe numa janela vale também nas outras.
   useEffect(() => {
     const aoMudarEmOutra = () => {
@@ -139,6 +141,7 @@ export default function App() {
         </span>
         <span>{texto.length} caracteres</span>
         <span>{minutos} min de leitura</span>
+        {versaoNova && <span className="versao-nova" role="status">Leaf {versaoNova} pronto: instala sozinho quando você fechar o programa</span>}
       </footer>
       {pergunta && <JanelaDePergunta key={pergunta.numero} pergunta={pergunta} aoResponder={pergunta.responder} />}
     </div>

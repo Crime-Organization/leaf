@@ -2,13 +2,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod arquivos;
+mod atualizacao;
 
 use arquivos::Arquivos;
+use atualizacao::Atualizacao;
 use std::{
     path::Path,
     sync::atomic::{AtomicUsize, Ordering},
 };
-use tauri::{webview::NewWindowResponse, AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{webview::NewWindowResponse, AppHandle, Emitter, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 pub const PRIMEIRA_JANELA: &str = "main";
 /** O aviso à tela de que há arquivos à espera (o mesmo nome em app/src/arquivos/nativos.ts). */
@@ -87,11 +89,14 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(aberto_de_novo)) // precisa ser o primeiro
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(arquivos)
+        .manage(Atualizacao::default())
         .invoke_handler(tauri::generate_handler![
             arquivos::escolher_para_abrir,
             arquivos::escolher_para_salvar,
             nova_janela,
+            atualizacao::versao_nova,
             arquivos::arquivos_pedidos,
             arquivos::informar_abertos,
             arquivos::mostrar_em_outra_janela,
@@ -111,6 +116,11 @@ fn main() {
             criar_janela(app.handle(), PRIMEIRA_JANELA, "")?.center()?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("o Leaf não conseguiu abrir a janela");
+        .build(tauri::generate_context!())
+        .expect("o Leaf não conseguiu abrir a janela")
+        .run(|app, evento| {
+            if let RunEvent::Exit = evento {
+                atualizacao::instalar_ao_sair(app);
+            }
+        });
 }
