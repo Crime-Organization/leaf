@@ -713,6 +713,23 @@ textarea {
   margin: 8px 0 0;
   color: var(--erro);
 }
+.sobre {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+.sobre dt {
+  color: var(--ink);
+  font-weight: 700;
+}
+.sobre dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sobre a {
+  color: var(--accent-ink);
+}
 .janela-acoes {
   display: flex;
   flex-wrap: wrap;

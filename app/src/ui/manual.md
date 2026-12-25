@@ -158,6 +158,8 @@ O Leaf instalado procura versões novas no GitHub, onde ele é publicado, e as b
 
 ## Licença
 
+No menu, **Sobre o Leaf** mostra a versão que você está usando, o autor e a licença.
+
 Copyright (C) 2026 Mateus Freitas Gonçalves. O Leaf é software livre, sob a [licença AGPL-3.0](https://github.com/Crime-Organization/leaf/blob/main/LICENSE), e vem sem garantia nenhuma. O código está em [github.com/Crime-Organization/leaf](https://github.com/Crime-Organization/leaf).
 
 ## No celular ou no tablet

@@ -55,6 +55,8 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   salvarComo: <path d="M6 2.5v7M3.5 7L6 9.5 8.5 7M2 10.5v3h12v-3M12 3v4M10 5h4" />,
   // O manual: o livro aberto.
   manual: <path d="M8 4.5C6.5 3.5 4.5 3 2 3v9c2.5 0 4.5.5 6 1.5 1.5-1 3.5-1.5 6-1.5V3c-2.5 0-4.5.5-6 1.5zM8 4.5v9" />,
+  // Sobre o Leaf: o "i" no círculo.
+  sobre: <path d="M8 2a6 6 0 1 0 0 12A6 6 0 1 0 8 2zM8 7.5v3.5M8 5v.2" />,
   // Nova janela: uma atrás da outra.
   janela: <path d="M5.5 5.5V2.5h8v8h-3M2.5 5.5h8v8h-8z" />,
   // Tela cheia: os quatro cantos.

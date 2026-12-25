@@ -12,6 +12,7 @@ import { Endereco } from './ui/Endereco';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
 import MANUAL from './ui/manual.md?raw';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
+import { SobreOLeaf } from './ui/SobreOLeaf';
 import { useAtalhos } from './ui/useAtalhos';
 
 const BOAS_VINDAS = documentoNovo(TITULO_DE_BOAS_VINDAS, TEXTO_DE_BOAS_VINDAS);
@@ -43,6 +44,7 @@ export default function App() {
   }, [tema]);
   const [versaoNova, setVersaoNova] = useState<string | null>(null);
   useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
+  const [sobre, setSobre] = useState(false);
   // O que se escolhe numa janela vale também nas outras.
   useEffect(() => {
     const aoMudarEmOutra = () => {
@@ -69,7 +71,8 @@ export default function App() {
           { nome: 'Tela cheia', atalho: 'F11', icone: 'telaCheia', aoApertar: telaCheia }
         ] satisfies ItemDoMenu[])
       : []),
-    { nome: 'Manual de uso', icone: 'manual', aoApertar: () => abrirDoLeaf(lerDocumento(MANUAL, 'Manual do Leaf')) }
+    { nome: 'Manual de uso', icone: 'manual', aoApertar: () => abrirDoLeaf(lerDocumento(MANUAL, 'Manual do Leaf')) },
+    { nome: 'Sobre o Leaf', icone: 'sobre', aoApertar: () => setSobre(true) }
   ];
 
   /** O atalho das abas só existe no Leaf instalado: no navegador, essas teclas são dele. */
@@ -143,6 +146,7 @@ export default function App() {
         <span>{minutos} min de leitura</span>
         {versaoNova && <span className="versao-nova" role="status">Leaf {versaoNova} pronto: instala sozinho quando você fechar o programa</span>}
       </footer>
+      {sobre && <SobreOLeaf aoFechar={() => setSobre(false)} />}
       {pergunta && <JanelaDePergunta key={pergunta.numero} pergunta={pergunta} aoResponder={pergunta.responder} />}
     </div>
   );

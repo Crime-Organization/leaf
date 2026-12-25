@@ -3,10 +3,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import App from '../App';
 import { ITENS_DA_BARRA } from '../editor/formatar';
 import ESTILO from '../estilo.css?raw';
+import { version } from '../../package.json';
 import MANUAL from './manual.md?raw';
+import { simularJanelas } from '../testes/janelas';
 import { guardar, LARGURA, preferida } from '../arquivos/preferencias';
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  simularJanelas();
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -15,11 +20,11 @@ afterEach(() => {
 const opcao = (nome: string) => screen.getByRole<HTMLInputElement>('radio', { name: nome, hidden: true });
 
 describe('o menu e o "+"', () => {
-  it('dado o alto da tela, então abrir, salvar, salvar como, localizar e o manual ficam dentro do menu', () => {
+  it('dado o alto da tela, então abrir, salvar, salvar como, localizar, o manual e o sobre ficam dentro do menu', () => {
     render(<App />);
     const painel = document.getElementById(screen.getByRole('button', { name: 'Menu' }).getAttribute('popovertarget')!)!;
     expect(Array.from(painel.querySelectorAll('button'), b => b.getAttribute('aria-label'))).toEqual([
-      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Salvar como (F12)', 'Localizar e substituir (Ctrl+F)', 'Manual de uso'
+      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Salvar como (F12)', 'Localizar e substituir (Ctrl+F)', 'Manual de uso', 'Sobre o Leaf'
     ]);
   });
 
@@ -29,6 +34,17 @@ describe('o menu e o "+"', () => {
     const abas = screen.getByRole('navigation', { name: 'Documentos abertos' });
     expect(abas.querySelectorAll('.aba')).toHaveLength(2);
     expect(abas.querySelector('[aria-current]')!.getAttribute('aria-label')).toBe('Documento sem título');
+  });
+});
+
+describe('o sobre', () => {
+  it('dado o menu, quando peço "Sobre o Leaf", então vejo a versão, o autor e a licença, e consigo fechar', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sobre o Leaf', hidden: true }));
+    const janela = screen.getByRole('dialog', { name: 'Sobre o Leaf' });
+    for (const dado of [version, 'Mateus Freitas Gonçalves', 'AGPL-3.0']) expect(janela.textContent).toContain(dado);
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
