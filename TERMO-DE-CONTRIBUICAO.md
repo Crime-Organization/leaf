@@ -20,7 +20,7 @@ Você concede ao Titular licença **não exclusiva, gratuita, irrevogável, vál
 1. usar, reproduzir, exibir, publicar e distribuir a contribuição;
 2. modificar, adaptar, traduzir, e juntar a outros programas e obras;
 3. explorá-la economicamente, por venda, assinatura, serviço ou outra forma;
-4. **usá-la e licenciá-la a terceiros sob quaisquer condições: no SEMPER e em outros programas do Titular, em versões de código fechado, vendidas ou sob licença diferente da AGPL-3.0**;
+4. **usá-la e licenciá-la a terceiros sob quaisquer condições: em qualquer programa, em versões de código fechado, vendidas ou sob licença diferente da AGPL-3.0**;
 5. transferir esta autorização, ou conceder outras com base nela, a quem o Titular escolher.
 
 A autorização vale também para os sucessores do Titular.

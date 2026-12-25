@@ -47,7 +47,7 @@ Regras do dono, valem sempre que a tarefa for no repositório do SEMPER.
 
 ## Antes de enviar ao `main`
 
-- Código de outra pessoa só entra com o aceite do [Termo de Contribuição](TERMO-DE-CONTRIBUICAO.md) marcado no pedido, com o nome completo. Sem ele, não juntar nem copiar o trecho para cá ou para o SEMPER.
+- Código de outra pessoa só entra com o aceite do [Termo de Contribuição](TERMO-DE-CONTRIBUICAO.md) marcado no pedido, com o nome completo. Sem ele, não juntar nem copiar o trecho.
 - `npm run verificar` passa (tipos, lint e testes).
 - Todo código novo tem teste, no padrão **Dado / Quando / Então**.
 - Nunca apagar, pular (`.skip`) ou afrouxar um teste para ele passar, nem desligar regra de lint.

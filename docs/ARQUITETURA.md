@@ -341,7 +341,7 @@ Pedido do dono (25/12/2026): "que eu possa fazer por aqui, atualizar e ele manda
 Decisão do dono (25/12/2026): quem usar o Leaf tem de abrir o código, e quem contribuir deixa o dono usá-lo como quiser.
 
 - **Licença:** AGPL-3.0, com Mateus Freitas Gonçalves como titular.
-- **[Termo de contribuição](../TERMO-DE-CONTRIBUICAO.md):** autorização ampla, e não cessão; quem contribui continua dono do trecho. É o que permite levar melhorias do Leaf ao SEMPER, que é fechado.
+- **[Termo de contribuição](../TERMO-DE-CONTRIBUICAO.md):** autorização ampla, e não cessão; quem contribui continua dono do trecho.
 - **O aceite** é marcado no pedido de alteração, e fica registrado no GitHub. Sem ele, nada entra.
 
 ---
