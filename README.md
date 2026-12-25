@@ -129,4 +129,12 @@ Detalhes de cada etapa, e o porquê de cada decisão, em [docs/ARQUITETURA.md](d
 
 ## Licença
 
-A definir pelo dono do projeto. O repositório é público apenas para leitura e discussão; isso não concede licença de uso.
+Copyright (C) 2026 Mateus Freitas Gonçalves.
+
+O Leaf é software livre, sob a [GNU Affero General Public License, versão 3](LICENSE) (AGPL-3.0). Você pode usá-lo, estudá-lo, modificá-lo e distribuí-lo. Se distribuir o Leaf, ou uma versão modificada, ou oferecer uma versão modificada pela internet, tem de entregar o código dela sob a mesma licença. Ele vem **sem garantia nenhuma**.
+
+As bibliotecas de terceiros seguem as licenças delas.
+
+## Contribuir
+
+Contribuições são bem-vindas, com uma condição: aceitar o [Termo de Contribuição](TERMO-DE-CONTRIBUICAO.md). O trecho continua seu, mas você autoriza o titular do Leaf a usá-lo como quiser, inclusive fora da AGPL-3.0. O aceite é marcado no próprio pedido de alteração.

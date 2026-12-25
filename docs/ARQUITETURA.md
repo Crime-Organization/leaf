@@ -334,7 +334,15 @@ Pedido do dono (25/12/2026): "que eu possa fazer por aqui, atualizar e ele manda
 - **Onde:** nas Releases do repositório, com `npm run publicar`. O Leaf instalado consulta o `latest.json` da última ao abrir e a cada 4 horas.
 - **Como:** baixa em segundo plano, avisa no pé da tela e instala em silêncio **ao fechar a última janela**. Assim nada interrompe a escrita, e as perguntas sobre o que não foi salvo já passaram.
 - **Segurança:** o Leaf só aceita instalador assinado com a chave do dono, que não está no repositório. Perdida a chave, quem já tem o Leaf precisa instalar a versão seguinte à mão. Não é a assinatura digital paga: o aviso de "Editor desconhecido" continua na primeira instalação.
-- **winget:** fica para depois, porque exige uma licença definida e cada versão espera a aprovação da Microsoft.
+- **winget:** fica para depois, porque cada versão espera a aprovação da Microsoft.
+
+### D26. AGPL-3.0 para quem usa, termo de contribuição para quem contribui
+
+Decisão do dono (25/12/2026): quem usar o Leaf tem de abrir o código, e quem contribuir deixa o dono usá-lo como quiser.
+
+- **Licença:** AGPL-3.0, com Mateus Freitas Gonçalves como titular.
+- **[Termo de contribuição](../TERMO-DE-CONTRIBUICAO.md):** autorização ampla, e não cessão; quem contribui continua dono do trecho. É o que permite levar melhorias do Leaf ao SEMPER, que é fechado.
+- **O aceite** é marcado no pedido de alteração, e fica registrado no GitHub. Sem ele, nada entra.
 
 ---
 

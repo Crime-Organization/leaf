@@ -3,6 +3,7 @@ name = "leaf"
 version = "0.0.0" # a do Leaf fica em app/package.json
 description = "Leitor e editor de Markdown"
 edition = "2021"
+license = "AGPL-3.0-only"
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }

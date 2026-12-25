@@ -156,6 +156,10 @@ No mesmo menu: Automático, Claro ou Escuro. O automático segue o tema do seu a
 
 O Leaf instalado procura versões novas no GitHub, onde ele é publicado, e as baixa sozinho. Quando uma está pronta, o pé da tela avisa, e ela se instala quando você fecha o programa. Nada do que você escreve é enviado.
 
+## Licença
+
+Copyright (C) 2026 Mateus Freitas Gonçalves. O Leaf é software livre, sob a [licença AGPL-3.0](https://github.com/Crime-Organization/leaf/blob/main/LICENSE), e vem sem garantia nenhuma. O código está em [github.com/Crime-Organization/leaf](https://github.com/Crime-Organization/leaf).
+
 ## No celular ou no tablet
 
 A barra de formatação fica no alto, com todas as opções. Um toque numa linha já mostra os sinais dela.
