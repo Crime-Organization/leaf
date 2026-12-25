@@ -9,8 +9,30 @@ const PAINEL = 'menu-do-leaf';
 export interface ItemDoMenu {
   nome: string;
   atalho?: string;
-  icone: NomeDoIcone;
+  icone?: NomeDoIcone;
+  /** Se é o que está à vista agora. */
+  atual?: boolean;
   aoApertar: () => void;
+}
+
+/** Os botões de um painel, que se fecha quando um deles é apertado. */
+export function BotoesDoPainel({ itens, painel }: { itens: ItemDoMenu[]; painel: string }) {
+  return itens.map(({ nome, atalho, icone, atual, aoApertar }, i) => (
+    <button
+      key={i}
+      type="button"
+      className="painel-item"
+      aria-label={atalho ? `${nome} (${atalho})` : nome}
+      aria-current={atual || undefined}
+      popoverTarget={painel}
+      popoverTargetAction="hide"
+      onClick={aoApertar}
+    >
+      {icone && <Icone nome={icone} />}
+      {nome}
+      {atalho && <kbd>{atalho}</kbd>}
+    </button>
+  ));
 }
 
 interface Props {
@@ -50,21 +72,7 @@ export function MenuDoLeaf({ itens, largura, aoEscolherLargura, tema, aoEscolher
         <Icone nome="menu" />
       </button>
       <div id={PAINEL} className="painel" popover="auto">
-        {itens.map(({ nome, atalho, icone, aoApertar }) => (
-          <button
-            key={nome}
-            type="button"
-            className="painel-item"
-            aria-label={atalho ? `${nome} (${atalho})` : nome}
-            popoverTarget={PAINEL}
-            popoverTargetAction="hide"
-            onClick={aoApertar}
-          >
-            <Icone nome={icone} />
-            {nome}
-            {atalho && <kbd>{atalho}</kbd>}
-          </button>
-        ))}
+        <BotoesDoPainel itens={itens} painel={PAINEL} />
         <Escolha titulo="Largura do texto" className="escolha-da-largura" opcoes={LARGURA.opcoes} escolhida={largura} aoEscolher={aoEscolherLargura} />
         <Escolha titulo="Tema" className="escolha-do-tema" opcoes={TEMA.opcoes} escolhida={tema} aoEscolher={aoEscolherTema} />
       </div>

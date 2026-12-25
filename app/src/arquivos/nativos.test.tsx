@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import App from '../App';
@@ -9,11 +9,15 @@ import { simularJanelas } from '../testes/janelas';
 const NOTA = 'C:\\Notas\\Notas\\nota.md';
 
 /** O Windows de mentira: os arquivos, o que a pessoa responde nos seletores e o que ela abriu com dois cliques. */
-let windows: { disco: Record<string, string>; escolha: string | null; pedidos: string[]; fechou: boolean };
+let windows: {
+  disco: Record<string, string>; escolha: string | null; pedidos: string[]; fechou: boolean;
+  /** As janelas que o Leaf abriu, com a aba levada, e os arquivos que estão em outra. */
+  janelas: unknown[]; emOutra: string[]; informados: string[];
+};
 
 beforeAll(simularJanelas);
 beforeEach(() => {
-  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false };
+  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], emOutra: [], informados: [] };
   const comandos: Record<string, (dados: Record<string, string>) => unknown> = {
     escolher_para_abrir: () => windows.escolha,
     escolher_para_salvar: () => windows.escolha,
@@ -23,6 +27,10 @@ beforeEach(() => {
       return new TextEncoder().encode(windows.disco[caminho]).buffer;
     },
     gravar_arquivo: ({ caminho, conteudo }) => { windows.disco[caminho] = conteudo; },
+    nova_janela: ({ aba }) => { windows.janelas.push(aba); },
+    mostrar_em_outra_janela: ({ caminho }) => windows.emOutra.includes(caminho),
+    informar_abertos: ({ caminhos }) => { windows.informados = caminhos as unknown as string[]; },
+    'plugin:window|is_maximized': () => false,
     'plugin:window|destroy': () => { windows.fechou = true; }
   };
   mockWindows('main');
@@ -34,6 +42,7 @@ afterEach(async () => {
   await new Promise(pronto => setTimeout(pronto));   // o Leaf para de ouvir a janela um instante depois de sair
   clearMocks();
   Reflect.deleteProperty(globalThis, 'isTauri');
+  Reflect.deleteProperty(window, 'janelaNova');
 });
 
 const botao = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }));
@@ -44,6 +53,19 @@ const esperarArquivo = (final: string) =>
     expect(endereco()).toBe(final);
     expect(editorNaTela()).toBeTruthy();
   });
+const abas = () => within(screen.getByRole('navigation', { name: 'Documentos abertos' }));
+const nomesDasAbas = () => abas().getAllByRole('button').map(b => b.getAttribute('aria-label')!).filter(n => !n.startsWith('Fechar '));
+const aVista = () => abas().getAllByRole('button').find(b => b.hasAttribute('aria-current'))!.getAttribute('aria-label');
+/** Aperta uma tecla com o cursor no texto. Diz se ela seguiria para o navegador. */
+const tecla = (key: string, mais: object = {}) => fireEvent.keyDown(editorNaTela().contentDOM, { key, ctrlKey: true, ...mais });
+const SHIFT = { shiftKey: true };
+const escreverTitulo = (value: string) =>
+  fireEvent.change(screen.getByRole('textbox', { name: 'Título do documento' }), { target: { value } });
+/** Escolhe uma opção do botão direito numa aba. */
+function noMenuDaAba(aba: string, opcao: string | RegExp) {
+  fireEvent.contextMenu(abas().getByRole('button', { name: aba }));
+  fireEvent.click(within(screen.getByLabelText('Opções da aba')).getByRole('button', { name: opcao, hidden: true }));
+}
 const fecharJanela = () => act(() => emit('tauri://close-requested'));
 
 /** Abre o Leaf com a nota pedida pelo Windows. */
@@ -72,7 +94,7 @@ describe('o Leaf instalado', () => {
     windows.disco[NOTA.toUpperCase()] = 'texto';
     await act(() => emit('ha-arquivos-pedidos'));
     await esperarArquivo('C: / Notas / Notas / nota.md');
-    expect(screen.getAllByRole('button', { name: /^Fechar / })).toHaveLength(3);
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'nota.md', 'outra.md']);
   });
 
   it('dado o seletor do Windows, quando escolho, então abre; quando desisto, então nada muda', async () => {
@@ -123,5 +145,150 @@ describe('o Leaf instalado', () => {
     botao('Salvar');
     await waitFor(() => expect(windows.fechou).toBe(true));
     expect(windows.disco[NOTA]).toBe('xtexto');
+  });
+});
+
+describe('os atalhos das abas', () => {
+  /** Três abas: as boas-vindas, "Um" e "Dois", com a última à vista. */
+  async function abrirTres() {
+    render(<App />);
+    for (const titulo of ['Um', 'Dois']) {
+      tecla('t');
+      await waitFor(() => expect(aVista()).toBe('Documento sem título'));
+      escreverTitulo(titulo);
+      await waitFor(() => expect(editorNaTela()).toBeTruthy());
+    }
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Um, não salvo', 'Dois, não salvo']);
+  }
+
+  it('dadas três abas, então Ctrl+Tab e os números trocam de aba, dando a volta', async () => {
+    await abrirTres();
+    const depoisDe = async (key: string, mais?: object) => { tecla(key, mais); await waitFor(() => expect(editorNaTela()).toBeTruthy()); return aVista(); };
+    expect(await depoisDe('Tab')).toBe('Bem-vindo ao Leaf');
+    expect(await depoisDe('Tab', SHIFT)).toBe('Dois, não salvo');
+    expect(await depoisDe('2')).toBe('Um, não salvo');
+    expect(await depoisDe('9')).toBe('Dois, não salvo');
+    expect(await depoisDe('7')).toBe('Dois, não salvo');
+  });
+
+  it('dada uma aba fechada sem salvar, quando aperto Ctrl+Shift+T, então ela volta com o que tinha', async () => {
+    await abrirTres();
+    tecla('w');
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy());
+    tecla('Tab');
+    expect(aVista()).toBe('Dois, não salvo');   // com a pergunta na tela, os atalhos esperam
+    botao('Não salvar');
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Um, não salvo']));
+    await waitFor(() => expect(editorNaTela()).toBeTruthy());
+    tecla('T', SHIFT);
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Um, não salvo', 'Dois, não salvo']));
+  });
+
+  it('dado um arquivo salvo e fechado, quando o reabro, então vem como está no disco agora', async () => {
+    await abrirComANota();
+    tecla('w');
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf']));
+    windows.disco[NOTA] = 'mudou';
+    await waitFor(() => expect(editorNaTela()).toBeTruthy());
+    tecla('T', SHIFT);
+    await esperarArquivo('C: / Notas / Notas / nota.md');
+    expect(textoDoEditor()).toBe('mudou');
+  });
+
+  it('dada uma aba, quando a mudo de lugar pelo teclado ou arrastando, então a ordem muda', async () => {
+    await abrirTres();
+    tecla('PageUp', SHIFT);
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Dois, não salvo', 'Um, não salvo']);
+    const caixa = (nome: string) => abas().getByRole('button', { name: nome }).parentElement!;
+    const dataTransfer = { setData: () => {} };
+    fireEvent.dragStart(caixa('Bem-vindo ao Leaf'), { dataTransfer });
+    const sobre = new MouseEvent('dragover', { bubbles: true, cancelable: true, clientX: 1 });   // depois do meio: no jsdom, tudo mede zero
+    fireEvent(caixa('Um, não salvo'), sobre);
+    expect(nomesDasAbas()).toEqual(['Dois, não salvo', 'Um, não salvo', 'Bem-vindo ao Leaf']);
+  });
+
+  it('dado o botão direito numa aba, quando fecho as outras e cancelo no meio, então nenhuma fecha', async () => {
+    await abrirTres();
+    noMenuDaAba('Bem-vindo ao Leaf', 'Fechar as outras');
+    await waitFor(() => expect(screen.getByRole('dialog').textContent).toContain('"Um"'));
+    botao('Não salvar');
+    await waitFor(() => expect(screen.getByRole('dialog').textContent).toContain('"Dois"'));
+    botao('Cancelar');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(nomesDasAbas()).toHaveLength(3);
+  });
+
+  it('dada a setinha, então ela lista os documentos, e escolher um o mostra', async () => {
+    await abrirTres();
+    const lista = document.getElementById(screen.getByRole('button', { name: 'Ver os documentos abertos' }).getAttribute('popovertarget')!)!;
+    const itens = within(lista).getAllByRole('button', { hidden: true });
+    expect(itens.map(i => i.textContent)).toEqual(['Bem-vindo ao Leaf', 'Um (não salvo)', 'Dois (não salvo)']);
+    fireEvent.click(itens[1]);
+    expect(aVista()).toBe('Um, não salvo');
+  });
+
+  it('dadas as teclas de recarregar, então elas não chegam ao navegador', () => {
+    render(<App />);
+    expect(tecla('F5', { ctrlKey: false })).toBe(false);
+    expect(tecla('r')).toBe(false);
+  });
+});
+
+describe('as janelas', () => {
+  it('dado Ctrl+N, então abre outra janela, em branco', () => {
+    render(<App />);
+    tecla('n');
+    expect(windows.janelas).toEqual([null]);
+  });
+
+  it('dada uma aba com mudanças, quando a levo para outra janela, então vai inteira e sai desta', async () => {
+    await abrirComANota();
+    digitar('x');
+    noMenuDaAba('nota.md, não salvo', 'Levar para uma nova janela');
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf']));
+    cleanup();
+
+    Object.assign(window, { janelaNova: { aba: JSON.parse(JSON.stringify(windows.janelas[0])) } });
+    render(<App />);
+    await esperarArquivo('C: / Notas / Notas / nota.md');
+    expect(nomesDasAbas()).toEqual(['nota.md, não salvo']);
+    expect(textoDoEditor()).toBe('xtexto');
+    tecla('s');
+    await waitFor(() => expect(windows.disco[NOTA]).toBe('xtexto'));
+  });
+
+  it('dado um arquivo aberto em outra janela, quando o abro, então ele não abre de novo aqui', async () => {
+    windows.emOutra = [NOTA];
+    windows.escolha = NOTA;
+    render(<App />);
+    await act(async () => noMenu('Abrir arquivo (Ctrl+O)'));
+    await act(async () => {});
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf']);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('dado um arquivo aberto e depois fechado, então a casca fica sabendo das duas coisas', async () => {
+    await abrirComANota();
+    expect(windows.informados).toEqual([NOTA]);
+    tecla('w');
+    await waitFor(() => expect(windows.informados).toEqual([]));
+  });
+
+  it('dado um tema escolhido em outra janela, então esta muda junto', () => {
+    render(<App />);
+    localStorage.setItem('leaf-tema', 'escuro');
+    act(() => { window.dispatchEvent(new Event('storage')); });
+    expect(document.documentElement.dataset.tema).toBe('escuro');
+    localStorage.clear();
+  });
+});
+
+describe('o Leaf no navegador', () => {
+  it('dado que as teclas das abas são do navegador, então o Leaf não as pega nem mostra os botões da janela', () => {
+    Reflect.deleteProperty(globalThis, 'isTauri');
+    render(<App />);
+    expect(tecla('t')).toBe(true);
+    expect(tecla('F5', { ctrlKey: false })).toBe(true);
+    expect(screen.queryByRole('group', { name: 'Janela' })).toBeNull();
   });
 });

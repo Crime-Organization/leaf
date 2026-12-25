@@ -55,6 +55,16 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   salvarComo: <path d="M6 2.5v7M3.5 7L6 9.5 8.5 7M2 10.5v3h12v-3M12 3v4M10 5h4" />,
   // O manual: o livro aberto.
   manual: <path d="M8 4.5C6.5 3.5 4.5 3 2 3v9c2.5 0 4.5.5 6 1.5 1.5-1 3.5-1.5 6-1.5V3c-2.5 0-4.5.5-6 1.5zM8 4.5v9" />,
+  // Nova janela: uma atrás da outra.
+  janela: <path d="M5.5 5.5V2.5h8v8h-3M2.5 5.5h8v8h-8z" />,
+  // Tela cheia: os quatro cantos.
+  telaCheia: <path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10" />,
+  // Os botões da janela: o traço, o quadrado e os dois quadrados.
+  minimizar: <path d="M3 8h10" />,
+  maximizar: <path d="M3.5 3.5h9v9h-9z" />,
+  restaurar: <path d="M6 5.5V3h7v7h-2.5M3 6h7v7H3z" />,
+  // A lista das abas: a setinha para baixo.
+  setinha: <path d="M4 6l4 4 4-4" />,
   // Fechar: o x.
   fechar: <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />,
   // O menu: os três tracinhos.

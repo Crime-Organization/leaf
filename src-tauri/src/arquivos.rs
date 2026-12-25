@@ -1,12 +1,12 @@
 // Os arquivos do Windows. A tela só lê e grava o que a pessoa escolheu num seletor ou abriu pelo Windows: nenhum outro caminho passa.
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs::{self, File, OpenOptions},
     io::{self, Write},
     path::{self, Path, PathBuf},
     sync::Mutex,
 };
-use tauri::{ipc::Response, State, WebviewWindow};
+use tauri::{ipc::Response, AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
 const EXTENSOES: [&str; 3] = ["md", "markdown", "txt"];
@@ -15,8 +15,33 @@ const EXTENSOES: [&str; 3] = ["md", "markdown", "txt"];
 pub struct Arquivos {
     /** Os que a pessoa escolheu ou abriu desde que o Leaf começou. */
     permitidos: Mutex<HashSet<PathBuf>>,
-    /** Os abertos pelo Windows, à espera de a tela buscar. */
-    pedidos: Mutex<Vec<PathBuf>>,
+    janelas: Mutex<Janelas>,
+}
+
+/** O que cada janela tem, pelo nome dela. */
+#[derive(Default)]
+struct Janelas {
+    /** Os arquivos à espera de a tela da janela buscar. */
+    pedidos: HashMap<String, Vec<PathBuf>>,
+    abertos: HashMap<String, HashSet<String>>,
+    /** A última em que a pessoa esteve: é nela que um arquivo novo abre. */
+    da_vez: Option<String>,
+}
+
+/** O caminho para comparar: o Windows não distingue maiúsculas. */
+fn chave(caminho: &Path) -> String {
+    caminho.to_string_lossy().to_lowercase()
+}
+
+impl Janelas {
+    fn com(&self, caminho: &Path) -> Option<String> {
+        let chave = chave(caminho);
+        self.abertos.iter().find(|(_, abertos)| abertos.contains(&chave)).map(|(janela, _)| janela.clone())
+    }
+
+    fn pedir(&mut self, janela: &str, caminho: PathBuf) {
+        self.pedidos.entry(janela.to_owned()).or_default().push(caminho);
+    }
 }
 
 impl Arquivos {
@@ -29,15 +54,40 @@ impl Arquivos {
         permitido.then_some(()).ok_or_else(|| "O arquivo não foi escolhido pela pessoa.".into())
     }
 
-    /** Guarda os arquivos que vieram na linha de comando, como o Windows faz nos dois cliques. */
-    pub fn pedir(&self, argumentos: impl IntoIterator<Item = String>, pasta: &Path) {
+    pub fn entrou_na_janela(&self, janela: &str) {
+        self.janelas.lock().unwrap().da_vez = Some(janela.to_owned());
+    }
+
+    pub fn janela_fechou(&self, janela: &str) {
+        let mut janelas = self.janelas.lock().unwrap();
+        janelas.pedidos.remove(janela);
+        janelas.abertos.remove(janela);
+        if janelas.da_vez.as_deref() == Some(janela) {
+            janelas.da_vez = janelas.abertos.keys().next().cloned();
+        }
+    }
+
+    /**
+     * Guarda os arquivos que vieram na linha de comando, como o Windows faz nos dois cliques: cada um para a janela em que já está
+     * aberto ou, se em nenhuma, para a última usada. Diz quais janelas têm de vir para a frente.
+     */
+    pub fn pedir(&self, argumentos: impl IntoIterator<Item = String>, pasta: &Path) -> Vec<String> {
+        let mut janelas = self.janelas.lock().unwrap();
+        let da_vez = janelas.da_vez.clone().unwrap_or_else(|| crate::PRIMEIRA_JANELA.to_owned());
+        let mut chamadas = vec![];
         // O primeiro argumento é o próprio programa.
         // O caminho fica completo e só com "\\", como a tela espera, mesmo que venha com "/" ou "..".
         let caminhos = argumentos.into_iter().skip(1).filter_map(|a| path::absolute(pasta.join(a)).ok());
         for caminho in caminhos.filter(|c| c.is_file()) {
             self.permitir(&caminho);
-            self.pedidos.lock().unwrap().push(caminho);
+            let janela = janelas.com(&caminho).unwrap_or_else(|| da_vez.clone());
+            janelas.pedir(&janela, caminho);
+            chamadas.push(janela);
         }
+        if chamadas.is_empty() {
+            chamadas.push(da_vez); // abriram o Leaf de novo, sem arquivo
+        }
+        chamadas
     }
 
     fn escolhido(&self, resposta: Option<FilePath>) -> Result<Option<PathBuf>, String> {
@@ -81,8 +131,37 @@ pub async fn escolher_para_salvar(janela: WebviewWindow, arquivos: State<'_, Arq
 }
 
 #[tauri::command]
-pub fn arquivos_pedidos(arquivos: State<Arquivos>) -> Vec<PathBuf> {
-    std::mem::take(&mut arquivos.pedidos.lock().unwrap())
+pub fn arquivos_pedidos(janela: WebviewWindow, arquivos: State<Arquivos>) -> Vec<PathBuf> {
+    arquivos.janelas.lock().unwrap().pedidos.remove(janela.label()).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn informar_abertos(janela: WebviewWindow, arquivos: State<Arquivos>, caminhos: Vec<PathBuf>) {
+    let abertos = caminhos.iter().map(|c| chave(c)).collect();
+    arquivos.janelas.lock().unwrap().abertos.insert(janela.label().to_owned(), abertos);
+}
+
+/** Se outra janela já tem o arquivo, ela vem para a frente e o mostra. */
+#[tauri::command]
+pub fn mostrar_em_outra_janela(app: AppHandle, janela: WebviewWindow, arquivos: State<Arquivos>, caminho: PathBuf) -> bool {
+    let outra = {
+        let mut janelas = arquivos.janelas.lock().unwrap();
+        let outra = janelas.com(&caminho).filter(|outra| outra != janela.label());
+        if let Some(outra) = &outra {
+            janelas.pedir(outra, caminho);
+        }
+        outra
+    };
+    if let Some(outra) = &outra {
+        crate::chamar(&app, outra);
+    }
+    outra.is_some()
+}
+
+#[tauri::command]
+pub async fn mostrar_na_pasta(arquivos: State<'_, Arquivos>, caminho: PathBuf) -> Result<(), String> {
+    arquivos.conferir(&caminho)?;
+    tauri_plugin_opener::reveal_item_in_dir(caminho).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -138,9 +217,29 @@ mod testes {
         fs::write(&nota, "").unwrap();
         let arquivos = Arquivos::default();
         arquivos.pedir(["leaf.exe", "sub/nota.md", "--opcao", "sumiu.md"].map(String::from), &pasta);
-        assert_eq!(arquivos.pedidos.lock().unwrap()[..], [nota.clone()]);
-        assert!(!arquivos.pedidos.lock().unwrap()[0].to_string_lossy().contains('/'));
+        let pedidos = arquivos.janelas.lock().unwrap().pedidos[crate::PRIMEIRA_JANELA].clone();
+        assert_eq!(pedidos, [nota.clone()]);
+        assert!(!pedidos[0].to_string_lossy().contains('/'));
         assert!(arquivos.conferir(&nota).is_ok());
         assert!(arquivos.conferir(&pasta.join("outro.md")).is_err());
+    }
+
+    #[test]
+    fn dadas_duas_janelas_quando_o_windows_abre_um_arquivo_entao_ele_vai_para_a_que_ja_o_tem_ou_para_a_ultima_usada() {
+        let pasta = pasta("janelas");
+        for nome in ["aberto.md", "novo.md"] {
+            fs::write(pasta.join(nome), "").unwrap();
+        }
+        let arquivos = Arquivos::default();
+        let pedir = |nome: &str| arquivos.pedir(["leaf.exe", nome].map(String::from), &pasta);
+        let na_um = HashSet::from([chave(&pasta.join("aberto.md"))]);
+        arquivos.janelas.lock().unwrap().abertos = HashMap::from([("um".into(), na_um), ("dois".into(), HashSet::new())]);
+        arquivos.entrou_na_janela("dois");
+        assert_eq!(pedir("ABERTO.md"), ["um"]);
+        assert_eq!(pedir("novo.md"), ["dois"]);
+        assert_eq!(pedir("sumiu.md"), ["dois"]);
+
+        arquivos.janela_fechou("dois");
+        assert_eq!(pedir("novo.md"), ["um"]);
     }
 }

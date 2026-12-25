@@ -1,15 +1,18 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { guardar, LARGURA, preferida, TEMA } from './arquivos/preferencias';
-import { useDocumentos } from './arquivos/useDocumentos';
+import { instalado, mostrarNaPasta, novaJanela, telaCheia } from './arquivos/nativos';
+import { useDocumentos, type Aberto } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
 import { documentoNovo, lerDocumento } from './regras/arquivoMarkdown';
 import { Abas } from './ui/Abas';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
+import { BotoesDaJanela } from './ui/BotoesDaJanela';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
 import { Endereco } from './ui/Endereco';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
 import MANUAL from './ui/manual.md?raw';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
+import { useAtalhos } from './ui/useAtalhos';
 
 const BOAS_VINDAS = documentoNovo(TITULO_DE_BOAS_VINDAS, TEXTO_DE_BOAS_VINDAS);
 
@@ -26,7 +29,9 @@ export function minutosDeLeitura(palavras: number): number {
 }
 
 export default function App() {
-  const { abas, ativa, pergunta, mudar, mostrar, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar } = useDocumentos(BOAS_VINDAS);
+  const documentos = useDocumentos(BOAS_VINDAS);
+  const { abas, ativa, pergunta, mudar, mostrar, mover, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar } = documentos;
+  useAtalhos(documentos);
   /** O editor de cada aba. */
   const editores = useRef(new Map<number, ApiDoEditor>());
 
@@ -36,6 +41,15 @@ export default function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.tema = tema;
   }, [tema]);
+  // O que se escolhe numa janela vale também nas outras.
+  useEffect(() => {
+    const aoMudarEmOutra = () => {
+      setLargura(preferida(LARGURA));
+      setTema(preferida(TEMA));
+    };
+    window.addEventListener('storage', aoMudarEmOutra);
+    return () => window.removeEventListener('storage', aoMudarEmOutra);
+  }, []);
 
   const aVista = abas.find(a => a.numero === ativa)!;
   const { texto } = aVista.documento;
@@ -47,19 +61,48 @@ export default function App() {
     { nome: 'Salvar', atalho: 'Ctrl+S', icone: 'salvar', aoApertar: salvar },
     { nome: 'Salvar como', atalho: 'F12', icone: 'salvarComo', aoApertar: salvarComo },
     { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() },
+    ...(instalado()
+      ? ([
+          { nome: 'Nova janela', atalho: 'Ctrl+N', icone: 'janela', aoApertar: () => novaJanela() },
+          { nome: 'Tela cheia', atalho: 'F11', icone: 'telaCheia', aoApertar: telaCheia }
+        ] satisfies ItemDoMenu[])
+      : []),
     { nome: 'Manual de uso', icone: 'manual', aoApertar: () => abrirDoLeaf(lerDocumento(MANUAL, 'Manual do Leaf')) }
   ];
 
+  /** O atalho das abas só existe no Leaf instalado: no navegador, essas teclas são dele. */
+  const seInstalado = (atalho: string) => (instalado() ? atalho : undefined);
+  function itensDaAba({ numero, arquivo }: Aberto): ItemDoMenu[] {
+    const caminho = arquivo?.caminho;
+    const outras = abas.length > 1;
+    return [
+      { nome: 'Fechar', atalho: seInstalado('Ctrl+W'), aoApertar: () => fechar(numero) },
+      ...(outras ? [{ nome: 'Fechar as outras', aoApertar: () => documentos.fecharOutras(numero) }] : []),
+      ...(documentos.podeReabrir() ? [{ nome: 'Reabrir a última fechada', atalho: seInstalado('Ctrl+Shift+T'), aoApertar: documentos.reabrir }] : []),
+      ...(outras && instalado() ? [{ nome: 'Levar para uma nova janela', aoApertar: () => documentos.levarParaNovaJanela(numero) }] : []),
+      ...(caminho
+        ? [
+            { nome: 'Copiar o endereço', aoApertar: () => navigator.clipboard.writeText(caminho) },
+            { nome: 'Mostrar na pasta', aoApertar: () => mostrarNaPasta(caminho) }
+          ]
+        : [])
+    ];
+  }
+
   return (
     <div className="app" data-largura={largura}>
-      <header className="topo">
-        <div className="marca">
-          <span className="marca-desenho" aria-hidden="true">
-            M<i>↓</i>
-          </span>
-          <span className="marca-nome">Leaf</span>
-        </div>
-        <Abas abas={abas} ativa={ativa} aoMostrar={mostrar} aoFechar={fechar} aoCriar={novo} />
+      {/* No Leaf instalado, a faixa é também o alto da janela: arrastar o vão move a janela, e dois cliques a maximizam. */}
+      <header className="topo" data-tauri-drag-region>
+        {/* O instalado já mostra o ícone e o nome na barra de tarefas. */}
+        {!instalado() && (
+          <div className="marca">
+            <span className="marca-desenho" aria-hidden="true">
+              M<i>↓</i>
+            </span>
+            <span className="marca-nome">Leaf</span>
+          </div>
+        )}
+        <Abas abas={abas} ativa={ativa} aoMostrar={mostrar} aoFechar={fechar} aoCriar={novo} aoMover={mover} itensDaAba={itensDaAba} />
         <MenuDoLeaf
           itens={itensDoMenu}
           largura={largura}
@@ -73,11 +116,13 @@ export default function App() {
             guardar(TEMA, novo);
           }}
         />
+        {instalado() && <BotoesDaJanela />}
       </header>
       <Endereco aberto={aVista} />
 
-      {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer. */}
-      {abas.map(({ numero, documento }) => (
+      {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer.
+          Na ordem em que abriram, e não na das abas: mudar um documento de lugar na página perderia a rolagem dele. */}
+      {abas.toSorted((a, b) => a.numero - b.numero).map(({ numero, documento }) => (
         <DocumentoNaTela
           key={numero}
           titulo={documento.titulo}

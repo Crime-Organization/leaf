@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, type Documento } from '../regras/arquivoMarkdown';
 import type { Pergunta } from '../ui/JanelaDePergunta';
 import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, NaoEhTexto, salvarComo as gravarEmOutro, type Arquivo, type ArquivoAberto } from './arquivos';
-import { aoFecharJanela, aoPedirArquivos, instalado } from './nativos';
+import { aoFecharJanela, aoPedirArquivos, arquivoNativo, informarAbertos, instalado, janelaNova, mostrarEmOutraJanela, novaJanela } from './nativos';
 
 export interface Aberto {
   documento: Documento;
@@ -19,6 +19,9 @@ export interface Aberto {
   /** O que o Leaf viu no arquivo por último: se estiver diferente, outro programa mexeu nele. */
   noDisco: string;
 }
+
+/** Uma aba a caminho de outra janela, com o que ainda não foi salvo. O arquivo vai pelo endereço. */
+export type AbaLevada = Omit<Aberto, 'numero' | 'arquivo'> & { caminho: string | null };
 
 const NAO_SALVAR = 'Não salvar';
 const SALVAR = 'Salvar';
@@ -82,6 +85,15 @@ export function enderecoDe(a: Aberto): { pastas: string[]; nome: string; explica
 /** Uma aba nova em que nada se escreveu: abrir um arquivo a aproveita, em vez de deixá-la sobrando. */
 const emBranco = (a: Aberto) => !a.nome && escreverDocumento(a.documento) === '';
 
+/** A aba com que a janela começa: a que veio de outra, uma em branco (nova janela) ou a que o Leaf mostra ao abrir. */
+function primeiraAba(aoAbrir: Documento): Aberto {
+  const nova = janelaNova();
+  if (!nova) return abaCom(0, aoAbrir, DO_LEAF);
+  if (!nova.aba) return abaCom(0, documentoNovo(), SEM_ARQUIVO);
+  const { caminho, ...resto } = nova.aba;
+  return { ...resto, numero: 0, arquivo: caminho ? arquivoNativo(caminho) : null };
+}
+
 /** As abas e a que está à vista. Há sempre pelo menos uma. */
 interface Abas {
   abas: Aberto[];
@@ -89,7 +101,7 @@ interface Abas {
 }
 
 export function useDocumentos(inicial: Documento) {
-  const [estado, setEstado] = useState<Abas>(() => ({ abas: [abaCom(0, inicial, DO_LEAF)], ativa: 0 }));
+  const [estado, setEstado] = useState<Abas>(() => ({ abas: [primeiraAba(inicial)], ativa: 0 }));
   const ultimoNumero = useRef(0);
   const [pergunta, setPergunta] = useState<(Pergunta & { numero: number; responder: (opcao: string | null) => void }) | null>(null);
   /** Quantas perguntas já houve: cada uma é uma janela nova, mesmo que o texto se repita. */
@@ -99,6 +111,8 @@ export function useDocumentos(inicial: Documento) {
   atual.current = estado;
   /** Uma ação de cada vez: dois Ctrl+S seguidos não gravam um por cima do outro. */
   const ocupado = useRef(false);
+  /** As abas fechadas, da mais antiga para a mais nova, como estavam. */
+  const fechadas = useRef<Aberto[]>([]);
 
   const algumaMudanca = useMemo(() => estado.abas.some(naoSalvo), [estado.abas]);
 
@@ -111,10 +125,35 @@ export function useDocumentos(inicial: Documento) {
 
   const mostrar = (numero: number) => setEstado(e => ({ ...e, ativa: numero }));
 
-  function porAba(documento: Documento, onde: Onde, noDisco?: string) {
-    const nova = abaCom(++ultimoNumero.current, documento, onde, noDisco);
-    setEstado(e => ({ abas: [...e.abas.filter(a => !(onde.nome && emBranco(a))), nova], ativa: nova.numero }));
+  /** A aba `passo` posições depois da que está à vista. Da última se volta à primeira. */
+  const andar = (passo: number) =>
+    setEstado(e => {
+      const { length } = e.abas;
+      return { ...e, ativa: e.abas[(e.abas.findIndex(a => a.numero === e.ativa) + passo + length) % length].numero };
+    });
+
+  /** A aba dessa posição, contada do zero; -1 é a última. */
+  const mostrarPosicao = (posicao: number) => setEstado(e => ({ ...e, ativa: e.abas.at(posicao)?.numero ?? e.ativa }));
+
+  /** Põe a aba no lugar em que está a outra. */
+  const mover = (numero: number, lugarDe: number) =>
+    setEstado(e => {
+      const para = e.abas.findIndex(a => a.numero === lugarDe);
+      const movida = e.abas.find(a => a.numero === numero);
+      return movida && para >= 0 ? { ...e, abas: e.abas.filter(a => a !== movida).toSpliced(para, 0, movida) } : e;
+    });
+
+  function moverDeLado(passo: number) {
+    const { abas, ativa } = atual.current;
+    const vizinha = abas[abas.findIndex(a => a.numero === ativa) + passo];
+    if (vizinha) mover(ativa, vizinha.numero);
   }
+
+  const acrescentar = (nova: Aberto) =>
+    setEstado(e => ({ abas: [...e.abas.filter(a => !(nova.nome && emBranco(a))), nova], ativa: nova.numero }));
+
+  const porAba = (documento: Documento, onde: Onde, noDisco?: string) =>
+    acrescentar(abaCom(++ultimoNumero.current, documento, onde, noDisco));
 
   function tirarAba(numero: number) {
     // Fechar a última deixa um documento novo no lugar.
@@ -209,26 +248,53 @@ export function useDocumentos(inicial: Documento) {
     return resposta === NAO_SALVAR || (resposta === SALVAR && (await gravarDocumento(fechando.numero)));
   }
 
-  const fechar = (numero: number) =>
-    umaDeCadaVez(async () => {
-      const fechando = aba(numero);
-      if (fechando && (await podePerder(fechando))) tirarAba(numero);
-    });
-
   /** Pergunta por cada aba com mudanças. Nenhuma some antes da última resposta: cancelar no meio mantém todas. */
+  async function podePerderTodas(abas: Aberto[]): Promise<boolean> {
+    for (const a of abas) if (!(await podePerder(a))) return false;
+    return true;
+  }
+
+  const fecharAs = (quais: (a: Aberto) => boolean) =>
+    umaDeCadaVez(async () => {
+      const fechando = atual.current.abas.filter(quais);
+      if (!(await podePerderTodas(fechando))) return;
+      for (const { numero } of fechando) {
+        const comoFicou = aba(numero)!;
+        if (!emBranco(comoFicou)) fechadas.current.push(comoFicou);
+        tirarAba(numero);
+      }
+    });
+  const fechar = (numero: number) => fecharAs(a => a.numero === numero);
+  const fecharOutras = (numero: number) => fecharAs(a => a.numero !== numero);
+
   async function podeFecharTudo(): Promise<boolean> {
     let pode = false;
     await umaDeCadaVez(async () => {
-      for (const a of atual.current.abas) if (!(await podePerder(a))) return;
-      pode = true;
+      pode = await podePerderTodas(atual.current.abas);
     });
     return pode;
   }
+
+  /** Muda a aba de janela, com o que ainda não foi salvo. A única da janela fica: não há o que separar. */
+  const levarParaNovaJanela = (numero: number) =>
+    umaDeCadaVez(async () => {
+      if (atual.current.abas.length < 2) return;
+      const { arquivo, numero: _, ...resto } = aba(numero)!;
+      await novaJanela({ ...resto, caminho: arquivo?.caminho ?? null });
+      tirarAba(numero);
+    });
 
   /** A aba que já tem esse arquivo. */
   async function abaDoArquivo(arquivo: Arquivo | null) {
     for (const a of atual.current.abas) if (arquivo && a.arquivo && (await a.arquivo.isSameEntry(arquivo as FileSystemFileHandle))) return a;
     return null;
+  }
+
+  /** Se o arquivo já está aberto, nesta janela ou em outra, vai até ele. Em dois lugares, um acabaria apagando o que o outro salvou. */
+  async function irAte(arquivo: Arquivo | null): Promise<boolean> {
+    const jaAberta = await abaDoArquivo(arquivo);
+    if (jaAberta) mostrar(jaAberta.numero);
+    return !!jaAberta || (!!arquivo?.caminho && (await mostrarEmOutraJanela(arquivo.caminho)));
   }
 
   async function abrirDe(ler: () => Promise<ArquivoAberto | null>) {
@@ -241,10 +307,7 @@ export function useDocumentos(inicial: Documento) {
     }
     if (!escolhido) return;
     const { nome, arquivo, conteudo } = escolhido;
-    // O mesmo arquivo em duas abas acabaria com uma apagando o que a outra salvou.
-    const jaAberta = await abaDoArquivo(arquivo);
-    if (jaAberta) mostrar(jaAberta.numero);
-    else porAba(lerDocumento(conteudo, nome), { nome, arquivo, doLeaf: false }, conteudo);
+    if (!(await irAte(arquivo))) porAba(lerDocumento(conteudo, nome), { nome, arquivo, doLeaf: false }, conteudo);
   }
 
   // Fora da vez: há navegador que não avisa quando a pessoa fecha o seletor, e a vez ficaria presa.
@@ -252,9 +315,20 @@ export function useDocumentos(inicial: Documento) {
     if (!ocupado.current) await abrirDe(abrirArquivo);
   };
 
+  const abrirEste = (arquivo: Arquivo) => abrirDe(async () => ({ nome: arquivo.name, arquivo, conteudo: await conteudoNoDisco(arquivo) }));
+
   /** Os que a pessoa abriu pelo Windows, um depois do outro. */
   async function abrirPedidos(arquivos: Arquivo[]) {
-    for (const arquivo of arquivos) await abrirDe(async () => ({ nome: arquivo.name, arquivo, conteudo: await conteudoNoDisco(arquivo) }));
+    for (const arquivo of arquivos) await abrirEste(arquivo);
+  }
+
+  /** Traz de volta a última aba fechada: do arquivo, como ele está agora, ou com o que nela não tinha sido salvo. */
+  async function reabrir() {
+    if (ocupado.current) return;
+    const fechada = fechadas.current.pop();
+    if (!fechada) return;
+    if (fechada.arquivo && !naoSalvo(fechada)) await abrirEste(fechada.arquivo);
+    else if (!(await irAte(fechada.arquivo))) acrescentar({ ...fechada, numero: ++ultimoNumero.current });
   }
 
   // Fechar a página com mudanças: o navegador pergunta antes.
@@ -264,9 +338,6 @@ export function useDocumentos(inicial: Documento) {
     window.addEventListener('beforeunload', segurar);
     return () => window.removeEventListener('beforeunload', segurar);
   }, [algumaMudanca]);
-
-  const acoes = useRef({ salvar, salvarComo, abrir });
-  acoes.current = { salvar, salvarComo, abrir };
 
   const daJanela = useRef({ abrirPedidos, podeFecharTudo });
   daJanela.current = { abrirPedidos, podeFecharTudo };
@@ -280,17 +351,13 @@ export function useDocumentos(inicial: Documento) {
     };
   }, []);
 
+  const abertos = estado.abas.flatMap(a => a.arquivo?.caminho ?? []).join('\n');
   useEffect(() => {
-    const ATALHOS: Record<string, keyof typeof acoes.current> = { 'Ctrl+s': 'salvar', 'Ctrl+o': 'abrir', F12: 'salvarComo' };
-    const aoApertar = (evento: KeyboardEvent) => {
-      const acao = ATALHOS[evento.ctrlKey || evento.metaKey ? `Ctrl+${evento.key.toLowerCase()}` : evento.key];
-      if (!acao || evento.altKey || evento.shiftKey) return;
-      evento.preventDefault();   // senão o navegador abriria ou salvaria a página, ou abriria as ferramentas dele (F12)
-      if (!evento.repeat) void acoes.current[acao]();
-    };
-    window.addEventListener('keydown', aoApertar);
-    return () => window.removeEventListener('keydown', aoApertar);
-  }, []);
+    if (instalado()) void informarAbertos(abertos ? abertos.split('\n') : []);
+  }, [abertos]);
 
-  return { ...estado, pergunta, mudar, mostrar, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar };
+  return {
+    ...estado, pergunta, mudar, mostrar, andar, mostrarPosicao, mover, moverDeLado, novo, abrir, abrirDoLeaf, salvar, salvarComo,
+    fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaNovaJanela
+  };
 }

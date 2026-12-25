@@ -2,6 +2,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Arquivo } from './arquivos';
+import type { AbaLevada } from './useDocumentos';
 
 /** O aviso da casca de que há arquivos à espera, pedidos pelo Windows. */
 const HA_PEDIDOS = 'ha-arquivos-pedidos';
@@ -48,6 +49,40 @@ export function aoPedirArquivos(abrir: (arquivos: Arquivo[]) => void): () => voi
   const ouvindo = getCurrentWindow().listen(HA_PEDIDOS, buscar);
   void ouvindo.then(buscar);   // só depois de ouvir, para nenhum pedido passar no intervalo
   return () => void ouvindo.then(parar => parar());
+}
+
+/** Como esta janela nasceu, posto pela casca antes de a tela carregar. Só as abertas pelo próprio Leaf têm. */
+export const janelaNova = () => (window as { janelaNova?: { aba: AbaLevada | null } }).janelaNova;
+
+/** Abre outra janela do Leaf, com a aba dada ou em branco. */
+export const novaJanela = (aba: AbaLevada | null = null) => invoke<void>('nova_janela', { aba });
+
+/** Conta à casca que arquivos esta janela tem abertos, para nenhum abrir em duas. */
+export const informarAbertos = (caminhos: string[]) => invoke<void>('informar_abertos', { caminhos });
+
+/** Se outra janela já tem o arquivo, traz ela para a frente, na aba dele. */
+export const mostrarEmOutraJanela = (caminho: string) => invoke<boolean>('mostrar_em_outra_janela', { caminho });
+
+export const mostrarNaPasta = (caminho: string) => invoke<void>('mostrar_na_pasta', { caminho });
+
+/** O mesmo que o X da janela: pergunta antes, se houver mudanças. */
+export const fecharEstaJanela = () => getCurrentWindow().close();
+
+export const minimizar = () => getCurrentWindow().minimize();
+export const maximizarOuRestaurar = () => getCurrentWindow().toggleMaximize();
+
+/** Conta se a janela está maximizada, agora e a cada mudança. */
+export function aoMaximizar(contar: (maximizada: boolean) => void): () => void {
+  const janela = getCurrentWindow();
+  const conferir = async () => contar(await janela.isMaximized());
+  const ouvindo = janela.onResized(conferir);
+  void ouvindo.then(conferir);
+  return () => void ouvindo.then(parar => parar());
+}
+
+export async function telaCheia() {
+  const janela = getCurrentWindow();
+  await janela.setFullscreen(!(await janela.isFullscreen()));
 }
 
 /** Antes de a janela fechar, pergunta se pode. */

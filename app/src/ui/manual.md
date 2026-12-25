@@ -32,6 +32,21 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 | Abrir o menu do que inserir | / |
 | Esconder os sinais do Markdown | Esc |
 
+Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são dele:
+
+| O que faz | Atalho |
+| --- | --- |
+| Nova aba | Ctrl+T |
+| Fechar a aba | Ctrl+W ou Ctrl+F4 |
+| Reabrir a última aba fechada | Ctrl+Shift+T |
+| Próxima aba, ou a anterior | Ctrl+Tab ou Ctrl+Shift+Tab |
+| Ir a uma aba pela posição | Ctrl+1 a Ctrl+8 |
+| Ir à última aba | Ctrl+9 |
+| Mudar a aba de lugar | Ctrl+Shift+PageUp ou Ctrl+Shift+PageDown |
+| Nova janela | Ctrl+N |
+| Fechar a janela | Ctrl+Shift+W |
+| Tela cheia, ou sair dela | F11 |
+
 ## Abrir, salvar e fechar
 
 - **Abrir:** Ctrl+O, ou "Abrir arquivo" no menu dos três tracinhos, no alto à direita. O Leaf abre .md, .markdown e .txt.
@@ -48,7 +63,17 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 
 Cada documento fica numa aba. O **+** abre uma em branco, e o **x** fecha. Clicar numa aba com o botão do scroll do mouse também a fecha, mesmo que ela não esteja na frente. O ponto verde ao lado do nome quer dizer que há mudanças por salvar.
 
-Quando há muitas abas, use a roda do mouse em cima delas para ver as outras.
+Quando há muitas abas, use a roda do mouse em cima delas para ver as outras, ou a **setinha** à esquerda, que lista todos os documentos abertos.
+
+- **Mudar a ordem:** arraste a aba para o lado.
+- **Botão direito na aba:** fechar, fechar as outras e reabrir a última fechada. No Leaf instalado, também levar para uma nova janela, copiar o endereço e mostrar na pasta.
+- **Reabrir** uma aba que você fechou sem salvar traz de volta o que estava escrito, enquanto a janela não for fechada.
+
+## Duas janelas lado a lado
+
+No Leaf instalado, aperte Ctrl+N para abrir outra janela, ou leve uma aba para ela pelo botão direito. Para pôr as duas lado a lado, use a tecla Windows com a seta para a esquerda numa e para a direita na outra.
+
+O mesmo arquivo não abre em duas janelas: o Leaf vai até a que já o tem. A largura do texto e o tema valem para todas.
 
 ## O endereço do arquivo
 
@@ -134,7 +159,7 @@ A barra de formatação fica no alto, com todas as opções. Um toque numa linha
 ## O que o Leaf não faz
 
 - Não salva sozinho: use Ctrl+S.
-- Não reabre as abas depois que você fecha o Leaf ou recarrega a página.
+- Não reabre as abas depois que você fecha a janela ou recarrega a página.
 - Não abre uma pasta inteira: os arquivos se abrem um por um. No navegador, também não mostra a pasta do arquivo.
 - Não mostra imagens.
 - Só abre textos em UTF-8, o formato normal dos .md de hoje. Recusa os outros para não estragar os acentos.

@@ -318,6 +318,15 @@ Aprovada pelo dono (25/12/2026). É a casca da D3, em `src-tauri/`; o editor é 
 - **Instala só para a conta da pessoa**, sem pedir administrador.
 - **Fora desta versão:** login e sincronização com o SEMPER, celular, assinatura digital, atualização automática e distribuição para outras pessoas.
 
+### D24. Atalhos de navegador, várias janelas e abas no alto da janela
+
+Pedidos do dono (25/12/2026), com o Chrome como referência. Só no Leaf instalado: no navegador, essas teclas e a janela são dele.
+
+- **Atalhos** das abas e das janelas, numa tabela só (`ui/useAtalhos.ts`). Recarregar (F5, Ctrl+R) fica desligado, porque fecharia as abas.
+- **Várias janelas** (Ctrl+N, ou levar uma aba para outra). O programa continua um só, e a casca sabe que arquivos cada janela tem: um arquivo já aberto não abre em outra, e o que vem do Windows vai para a última janela usada.
+- **Sem a barra de título do Windows:** as abas começam no alto, com minimizar, maximizar e fechar na mesma faixa. O ícone e o nome do Leaf saíram dela; já estão na barra de tarefas. Limite: parar o mouse no botão de maximizar não mostra os modelos de encaixe do Windows 11; as teclas Windows+setas e arrastar para a borda funcionam.
+- **A setinha** lista os documentos abertos, também no navegador.
+
 ---
 
 ## 4. Limites que a interface precisa mostrar

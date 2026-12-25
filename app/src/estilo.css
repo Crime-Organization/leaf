@@ -89,6 +89,9 @@
   /* A barra de formatação: o botão e a folga de cima (6px) e de baixo (8px) */
   --altura-da-barra: calc(var(--botao-da-formatacao) + 14px);
   --altura-topo: 40px;
+  /* O vermelho do Windows no botão de fechar a janela, igual nos dois temas */
+  --fechar-janela: #c42b1c;
+  --sobre-fechar-janela: #fff;
   --altura-pe: 30px;
 }
 
@@ -816,6 +819,32 @@ textarea {
   margin-left: auto;
 }
 
+/* Os botões da janela, do tamanho dos do Windows, colados no canto. */
+.botoes-da-janela {
+  --largura-do-botao: 46px;
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  margin: 0 -8px 0 4px; /* desfaz o respiro da faixa: o canto da tela também fecha */
+}
+.botoes-da-janela button {
+  display: grid;
+  place-items: center;
+  width: var(--largura-do-botao);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text2);
+}
+.botoes-da-janela button:hover {
+  background: var(--line2);
+  color: var(--ink);
+}
+.botoes-da-janela button:last-child:hover {
+  background: var(--fechar-janela);
+  color: var(--sobre-fechar-janela);
+}
+
 /* As abas, na linha da marca, como as do Obsidian e do Chrome: cada uma do tamanho do nome, encolhem juntas e, no mínimo, rolam
    de lado. As medidas seguem uma grade de 4px.
    A ativa se emenda no documento, com o fundo dele. */
@@ -1022,6 +1051,22 @@ textarea {
   color: var(--muted);
   font-family: inherit;
   font-size: var(--texto-miudo);
+}
+/* O menu do botão direito numa aba, onde o mouse está, sem sair da janela pela direita. */
+.menu-da-aba {
+  --largura-do-menu: 260px;
+  inset: var(--y) auto auto min(var(--x), calc(100vw - var(--largura-do-menu) - 8px));
+  width: var(--largura-do-menu);
+}
+/* A lista dos documentos abertos, embaixo da setinha. */
+.lista-das-abas {
+  inset: calc(var(--altura-topo) + 2px) auto auto 8px;
+  max-width: calc(100vw - 16px);
+}
+.painel-item[aria-current] {
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 700;
 }
 /* As opções dos três pontinhos: abrem para cima, para não cobrir o trecho escolhido; sem espaço, para baixo. */
 .painel-da-barra {

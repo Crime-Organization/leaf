@@ -4,10 +4,13 @@
 mod arquivos;
 
 use arquivos::Arquivos;
-use std::path::Path;
-use tauri::{webview::NewWindowResponse, AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use std::{
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+use tauri::{webview::NewWindowResponse, AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
-const JANELA: &str = "main";
+pub const PRIMEIRA_JANELA: &str = "main";
 /** O aviso à tela de que há arquivos à espera (o mesmo nome em app/src/arquivos/nativos.ts). */
 const HA_PEDIDOS: &str = "ha-arquivos-pedidos";
 const LARGURA: f64 = 1100.0;
@@ -31,14 +34,50 @@ fn do_leaf(url: &Url) -> bool {
     }
 }
 
-/** Abriram outro arquivo com o Leaf já aberto: ele vai para uma aba desta janela. */
-fn abrir_na_mesma_janela(app: &AppHandle, argumentos: Vec<String>, pasta: String) {
-    app.state::<Arquivos>().pedir(argumentos, Path::new(&pasta));
-    let _ = app.emit(HA_PEDIDOS, ());
-    if let Some(janela) = app.get_webview_window(JANELA) {
+/** Traz a janela para a frente e a avisa de que há arquivos à espera. */
+pub fn chamar(app: &AppHandle, janela: &str) {
+    let _ = app.emit_to(janela, HA_PEDIDOS, ());
+    if let Some(janela) = app.get_webview_window(janela) {
         let _ = janela.unminimize();
         let _ = janela.set_focus();
     }
+}
+
+/** Abriram o Leaf de novo, com ou sem arquivo: ele continua um só, nas janelas que já tem. */
+fn aberto_de_novo(app: &AppHandle, argumentos: Vec<String>, pasta: String) {
+    for janela in app.state::<Arquivos>().pedir(argumentos, Path::new(&pasta)) {
+        chamar(app, &janela);
+    }
+}
+
+fn criar_janela(app: &AppHandle, nome: &str, ao_nascer: &str) -> tauri::Result<WebviewWindow> {
+    WebviewWindowBuilder::new(app, nome, WebviewUrl::default())
+        .title("Leaf")
+        .decorations(false) // as abas ficam no alto da janela, com os botões dela na mesma faixa (BotoesDaJanela.tsx)
+        .inner_size(LARGURA, ALTURA)
+        .min_inner_size(LARGURA_MINIMA, ALTURA_MINIMA)
+        .initialization_script(ao_nascer)
+        .disable_drag_drop_handler() // senão arrastar um trecho dentro do texto não funcionaria no Windows
+        .on_navigation(|url| {
+            let fica = do_leaf(url);
+            if !fica {
+                abrir_fora(url);
+            }
+            fica
+        })
+        .on_new_window(|url, _| {
+            abrir_fora(&url);
+            NewWindowResponse::Deny
+        })
+        .build()
+}
+
+/** Outra janela do Leaf, com a aba que veio de uma ou, sem ela, em branco. `async`: criar janela num comando comum trava no Windows. */
+#[tauri::command]
+async fn nova_janela(app: AppHandle, aba: serde_json::Value) -> Result<(), String> {
+    static ULTIMA: AtomicUsize = AtomicUsize::new(0);
+    let nome = format!("janela-{}", ULTIMA.fetch_add(1, Ordering::Relaxed));
+    criar_janela(&app, &nome, &format!("window.janelaNova = {{ aba: {aba} }};")).map(|_| ()).map_err(|e| e.to_string())
 }
 
 fn main() {
@@ -46,35 +85,30 @@ fn main() {
     arquivos.pedir(std::env::args(), &std::env::current_dir().unwrap_or_default());
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(abrir_na_mesma_janela)) // precisa ser o primeiro
+        .plugin(tauri_plugin_single_instance::init(aberto_de_novo)) // precisa ser o primeiro
         .plugin(tauri_plugin_dialog::init())
         .manage(arquivos)
         .invoke_handler(tauri::generate_handler![
             arquivos::escolher_para_abrir,
             arquivos::escolher_para_salvar,
+            nova_janela,
             arquivos::arquivos_pedidos,
+            arquivos::informar_abertos,
+            arquivos::mostrar_em_outra_janela,
+            arquivos::mostrar_na_pasta,
             arquivos::ler_arquivo,
             arquivos::gravar_arquivo
         ])
+        .on_window_event(|janela, evento| {
+            let arquivos = janela.state::<Arquivos>();
+            match evento {
+                WindowEvent::Focused(true) => arquivos.entrou_na_janela(janela.label()),
+                WindowEvent::Destroyed => arquivos.janela_fechou(janela.label()),
+                _ => {}
+            }
+        })
         .setup(|app| {
-            WebviewWindowBuilder::new(app, JANELA, WebviewUrl::default())
-                .title("Leaf")
-                .inner_size(LARGURA, ALTURA)
-                .min_inner_size(LARGURA_MINIMA, ALTURA_MINIMA)
-                .center()
-                .disable_drag_drop_handler() // senão arrastar um trecho dentro do texto não funcionaria no Windows
-                .on_navigation(|url| {
-                    let fica = do_leaf(url);
-                    if !fica {
-                        abrir_fora(url);
-                    }
-                    fica
-                })
-                .on_new_window(|url, _| {
-                    abrir_fora(&url);
-                    NewWindowResponse::Deny
-                })
-                .build()?;
+            criar_janela(app.handle(), PRIMEIRA_JANELA, "")?.center()?;
             Ok(())
         })
         .run(tauri::generate_context!())
