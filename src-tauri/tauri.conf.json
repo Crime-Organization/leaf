@@ -21,7 +21,8 @@
     "targets": ["nsis"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
     "fileAssociations": [
-      { "ext": ["md", "markdown"], "name": "Documento Markdown", "description": "Documento Markdown", "mimeType": "text/markdown", "role": "Editor" }
+      { "ext": ["md", "markdown"], "name": "Documento Markdown", "description": "Documento Markdown", "mimeType": "text/markdown", "role": "Editor" },
+      { "ext": ["txt"], "name": "Documento de texto do Leaf", "description": "Documento de texto", "mimeType": "text/plain", "role": "Editor" }
     ],
     "windows": {
       "nsis": { "installMode": "currentUser", "languages": ["PortugueseBR"] }

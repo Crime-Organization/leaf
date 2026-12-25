@@ -84,6 +84,17 @@ describe('o Leaf instalado', () => {
     await waitFor(() => expect(windows.disco[NOTA]).toBe('xtexto'));
   });
 
+  it('dado um .txt aberto com dois cliques, então ele abre com o nome inteiro, e salvar só muda o que escrevi', async () => {
+    windows.disco['C:\\lista.txt'] = 'pão\r\nleite';
+    windows.pedidos = ['C:\\lista.txt'];
+    render(<App />);
+    await esperarArquivo('C: / lista.txt');
+    expect(nomesDasAbas()).toContain('lista.txt');
+    digitar('- ');
+    tecla('s');
+    await waitFor(() => expect(windows.disco['C:\\lista.txt']).toBe('- pão\r\nleite'));
+  });
+
   it('dado o Leaf já aberto, quando abro outro arquivo e depois o mesmo de novo, então há uma aba só para cada', async () => {
     await abrirComANota();
     windows.disco['C:\\outra.md'] = 'outro';

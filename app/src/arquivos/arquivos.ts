@@ -28,7 +28,10 @@ interface Seletores {
 const seletores = (): Seletores => (instalado() ? seletoresNativos : (window as unknown as Seletores));
 
 const TIPOS = [{ description: 'Documento Markdown', accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] } }];
-const TIPO_PARA_SALVAR = [{ description: 'Documento Markdown', accept: { 'text/markdown': ['.md'] } }];
+const TIPOS_PARA_SALVAR = [
+  { description: 'Documento Markdown', accept: { 'text/markdown': ['.md'] } },
+  { description: 'Documento de texto', accept: { 'text/plain': ['.txt'] } }
+];
 /** O mesmo, para o seletor comum. */
 const EXTENSOES = '.md,.markdown,.txt,text/markdown,text/plain';
 /** Quanto esperar para soltar da memória a cópia baixada: o navegador precisa ter começado a baixá-la. */
@@ -108,7 +111,7 @@ export async function salvarComo(nome: string, conteudo: string): Promise<Omit<A
   }
   let arquivo: Arquivo;
   try {
-    arquivo = await showSaveFilePicker.call(window, { suggestedName: nome, types: TIPO_PARA_SALVAR });
+    arquivo = await showSaveFilePicker.call(window, { suggestedName: nome, types: TIPOS_PARA_SALVAR });
   } catch (erro) {
     if (desistiu(erro)) return null;
     throw erro;

@@ -1,6 +1,6 @@
 # Manual do Leaf
 
-O Leaf abre, mostra e edita arquivos **.md** (Markdown), que são textos comuns. Você vê o documento já formatado, e o arquivo continua podendo ser aberto em qualquer outro programa.
+O Leaf abre, mostra e edita arquivos **.md** (Markdown) e **.txt**, que são textos comuns. Você vê o documento já formatado, e o arquivo continua podendo ser aberto em qualquer outro programa.
 
 Este manual é um documento como os outros: pode mexer nele à vontade para experimentar. Só vira arquivo se você salvar.
 
@@ -50,7 +50,7 @@ Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são
 ## Abrir, salvar e fechar
 
 - **Abrir:** Ctrl+O, ou "Abrir arquivo" no menu dos três tracinhos, no alto à direita. O Leaf abre .md, .markdown e .txt.
-- **Com dois cliques:** no Leaf instalado, um .md da pasta abre numa aba. Se o Windows abrir outro programa, clique no arquivo com o botão direito, vá em "Abrir com", "Escolher outro aplicativo", e marque o Leaf como "Sempre".
+- **Com dois cliques:** no Leaf instalado, um .md ou .txt da pasta abre numa aba. Se o Windows abrir outro programa, clique no arquivo com o botão direito, vá em "Abrir com", "Escolher outro aplicativo", e marque o Leaf como "Sempre".
 - **Salvar:** Ctrl+S. Na primeira vez de um documento novo, o Leaf pergunta onde guardar.
 - **Salvar como:** F12, ou pelo menu. Você escolhe a pasta e o nome, e passa a trabalhar no arquivo novo. O de antes fica como estava.
 - **Abrir e salvar sem mudar nada** devolve o arquivo igual.

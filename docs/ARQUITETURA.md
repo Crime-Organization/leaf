@@ -312,7 +312,7 @@ Aprovada pelo dono (25/12/2026). É a casca da D3, em `src-tauri/`; o editor é 
 - **Arquivos:** `arquivos/nativos.ts` entrega o arquivo do Windows com a mesma forma do que o navegador entrega, e o resto do Leaf não vê diferença. O endereço mostra o caminho completo.
 - **Só o que a pessoa escolheu:** a casca recusa ler ou gravar um caminho que não veio do seletor nem dos dois cliques.
 - **Gravar** escreve ao lado e só então troca, para uma falha no meio não estragar o original.
-- **Dois cliques num .md** abrem no Leaf, numa aba da janela que já estiver aberta. O Windows pode manter o programa que a pessoa já usava; ela troca em "Abrir com".
+- **Dois cliques num .md ou .txt** (o .txt, a pedido do dono) abrem no Leaf, numa aba da janela que já estiver aberta. O Windows pode manter o programa que a pessoa já usava; ela troca em "Abrir com".
 - **Fechar a janela** pergunta por cada aba com mudanças; cancelar no meio mantém todas.
 - **Links** abrem no navegador da pessoa, nunca dentro do Leaf.
 - **Instala só para a conta da pessoa**, sem pedir administrador.

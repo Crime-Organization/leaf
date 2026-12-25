@@ -126,7 +126,13 @@ pub async fn escolher_para_abrir(janela: WebviewWindow, arquivos: State<'_, Arqu
 
 #[tauri::command]
 pub async fn escolher_para_salvar(janela: WebviewWindow, arquivos: State<'_, Arquivos>, nome: String) -> Result<Option<PathBuf>, String> {
-    let seletor = janela.dialog().file().set_parent(&janela).add_filter("Documento Markdown", &["md"]).set_file_name(nome);
+    // O primeiro tipo é o que o seletor oferece: um .txt continua .txt.
+    let mut tipos = [("Documento Markdown", "md"), ("Documento de texto", "txt")];
+    if nome.to_lowercase().ends_with(".txt") {
+        tipos.reverse();
+    }
+    let seletor = janela.dialog().file().set_parent(&janela).set_file_name(nome);
+    let seletor = tipos.iter().fold(seletor, |s, (tipo, extensao)| s.add_filter(*tipo, &[*extensao]));
     arquivos.escolhido(seletor.blocking_save_file())
 }
 
