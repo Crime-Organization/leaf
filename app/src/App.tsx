@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { guardar, LARGURA, preferida, TEMA } from './arquivos/preferencias';
+import { version } from '../package.json';
+import { guardado, guardar, LARGURA, preferida, TEMA, VERSAO_VISTA } from './arquivos/preferencias';
 import { aoBaixarVersaoNova, instalado, mostrarNaPasta, novaJanela, telaCheia } from './arquivos/nativos';
 import { useDocumentos, type Aberto } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
@@ -30,7 +31,9 @@ export function minutosDeLeitura(palavras: number): number {
 }
 
 export default function App() {
-  const documentos = useDocumentos(BOAS_VINDAS);
+  const [versaoVista] = useState(() => guardado(VERSAO_VISTA));
+  useEffect(() => guardar(VERSAO_VISTA, version), []);
+  const documentos = useDocumentos(versaoVista === version ? null : BOAS_VINDAS);
   const { abas, ativa, pergunta, mudar, mostrar, mover, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar } = documentos;
   useAtalhos(documentos);
   /** O editor de cada aba. */

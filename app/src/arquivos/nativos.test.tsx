@@ -40,6 +40,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
+  localStorage.clear();   // cada teste abre o Leaf pela primeira vez
   await new Promise(pronto => setTimeout(pronto));   // o Leaf para de ouvir a janela um instante depois de sair
   clearMocks();
   Reflect.deleteProperty(globalThis, 'isTauri');

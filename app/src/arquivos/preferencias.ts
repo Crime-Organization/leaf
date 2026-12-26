@@ -28,17 +28,25 @@ export const TEMA = preferencia('leaf-tema', 'automatico', [
 export type Largura = ValorDe<typeof LARGURA>;
 export type Tema = ValorDe<typeof TEMA>;
 
-/** O que está guardado, ou o padrão. O navegador pode negar o acesso ao que se guarda (no modo restrito). */
-export function preferida<T extends string>({ chave, opcoes, padrao }: Preferencia<T>): T {
+/** A versão do Leaf que a pessoa já usou aqui. As boas-vindas só aparecem quando ela muda. */
+export const VERSAO_VISTA = { chave: 'leaf-versao-vista' };
+
+/** O que está guardado, ou null. O navegador pode negar o acesso ao que se guarda (no modo restrito). */
+export function guardado({ chave }: { chave: string }): string | null {
   try {
-    const guardada = localStorage.getItem(chave);
-    return opcoes.find(o => o.valor === guardada)?.valor ?? padrao;
+    return localStorage.getItem(chave);
   } catch {
-    return padrao;
+    return null;
   }
 }
 
-export function guardar<T extends string>({ chave }: Preferencia<T>, valor: NoInfer<T>) {
+/** O que a pessoa escolheu, ou o padrão. */
+export function preferida<T extends string>({ opcoes, padrao, ...onde }: Preferencia<T>): T {
+  const guardada = guardado(onde);
+  return opcoes.find(o => o.valor === guardada)?.valor ?? padrao;
+}
+
+export function guardar<T extends string>({ chave }: { chave: string; padrao?: T }, valor: NoInfer<T>) {
   try {
     localStorage.setItem(chave, valor);
   } catch {

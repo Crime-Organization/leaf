@@ -8,6 +8,7 @@ import type { Arquivo } from './arquivos';
 beforeAll(simularJanelas);
 afterEach(() => {
   cleanup();
+  localStorage.clear();   // cada teste abre o Leaf pela primeira vez
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -139,6 +140,27 @@ describe('abrir e salvar', () => {
     await act(async () => noMenu('Abrir arquivo (Ctrl+O)'));
     expect(titulo().value).toBe('Bem-vindo ao Leaf');
     expect(janela()).toBeNull();
+  });
+});
+
+describe('as boas-vindas', () => {
+  /** Abre o Leaf, vê as abas e fecha. */
+  function abrirEFechar() {
+    render(<App />);
+    const nomes = nomesDasAbas();
+    cleanup();
+    return nomes;
+  }
+
+  it('dado o Leaf aberto pela segunda vez, então ele começa num documento em branco', () => {
+    expect(abrirEFechar()).toEqual(['Bem-vindo ao Leaf']);
+    expect(abrirEFechar()).toEqual(['Documento sem título']);
+  });
+
+  it('dado o Leaf atualizado desde a última vez, então as boas-vindas voltam, uma vez só', () => {
+    localStorage.setItem('leaf-versao-vista', '0.0.1');
+    expect(abrirEFechar()).toEqual(['Bem-vindo ao Leaf']);
+    expect(abrirEFechar()).toEqual(['Documento sem título']);
   });
 });
 

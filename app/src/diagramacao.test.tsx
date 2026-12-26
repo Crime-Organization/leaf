@@ -4,6 +4,7 @@ import App from './App';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();   // cada teste abre o Leaf pela primeira vez
   vi.unstubAllGlobals();
 });
 

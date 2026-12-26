@@ -86,10 +86,10 @@ export function enderecoDe(a: Aberto): { pastas: string[]; nome: string; explica
 const emBranco = (a: Aberto) => !a.nome && escreverDocumento(a.documento) === '';
 
 /** A aba com que a janela começa: a que veio de outra, uma em branco (nova janela) ou a que o Leaf mostra ao abrir. */
-function primeiraAba(aoAbrir: Documento): Aberto {
+function primeiraAba(aoAbrir: Documento | null): Aberto {
   const nova = janelaNova();
-  if (!nova) return abaCom(0, aoAbrir, DO_LEAF);
-  if (!nova.aba) return abaCom(0, documentoNovo(), SEM_ARQUIVO);
+  if (!nova && aoAbrir) return abaCom(0, aoAbrir, DO_LEAF);
+  if (!nova?.aba) return abaCom(0, documentoNovo(), SEM_ARQUIVO);
   const { caminho, ...resto } = nova.aba;
   return { ...resto, numero: 0, arquivo: caminho ? arquivoNativo(caminho) : null };
 }
@@ -100,7 +100,8 @@ interface Abas {
   ativa: number;
 }
 
-export function useDocumentos(inicial: Documento) {
+/** `inicial` é o que o Leaf mostra ao abrir; sem ele, abre um documento em branco. */
+export function useDocumentos(inicial: Documento | null) {
   const [estado, setEstado] = useState<Abas>(() => ({ abas: [primeiraAba(inicial)], ativa: 0 }));
   const ultimoNumero = useRef(0);
   const [pergunta, setPergunta] = useState<(Pergunta & { numero: number; responder: (opcao: string | null) => void }) | null>(null);
