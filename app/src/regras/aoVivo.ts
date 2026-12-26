@@ -2,6 +2,7 @@
 // Copiado de Crime-Organization/semper @ 12f6ee624eb4babe59a95dd005eb36dcaf77a3eb
 // Origem: app/src/regras/aoVivo.ts
 // Nao editar sem propor a mesma mudanca no SEMPER (ver AGENTS.md).
+// Diferente do SEMPER: aqui as marcas valem no meio da palavra (D27).
 // ---------------------------------------------------------------------------
 
 // O editor ao vivo das anotações (#364): o texto continua sendo o mesmo Markdown guardado, mas aparece já formatado enquanto a
@@ -333,7 +334,7 @@ export function escreverNoEscolhido(linhas: LinhaAoVivo[], escolha: Escolha, ins
 /**
  * Onde entra o que a pessoa digita ou cola na "posicao". Colado a um sinal escondido, o mesmo lugar da tela tem mais de uma
  * posição no texto (antes e depois do "**"): entra na que mantém a formatação como a pessoa a vê. O "s" digitado logo depois de
- * "**contrato**" entra antes dos "**" ("**contrato**s" desmancharia o negrito, e os sinais apareceriam); a letra digitada antes
+ * "**contrato**" entra antes dos "**" (continua a palavra, em negrito); a letra digitada antes
  * da bolinha de um item entra depois do "- ". Se nenhuma mantiver (a pessoa está escrevendo a sintaxe na mão, como o último "*"
  * de "**x**"), entra onde está o cursor.
  */
@@ -344,7 +345,15 @@ export function ondeEscrever(linhas: LinhaAoVivo[], texto: string, posicao: numb
   const escondidos = escondidosDaLinha(l);
   const letras = semOsTrechos(texto, l.inicio, posicao, escondidos) + inserido + semOsTrechos(texto, posicao, l.fim, escondidos);
   const fica = (p: number) => ficaComo(l, texto.slice(l.inicio, p) + inserido + texto.slice(p, l.fim), letras);
-  return [posicao, ...passos(escondidos, posicao, true), ...passos(escondidos, posicao, false)].find(fica) ?? posicao;
+  const aqui = LETRA.test(inserido.charAt(0)) ? antesDosQueFecham(l, texto, posicao) : posicao;
+  return [aqui, posicao, ...passos(escondidos, posicao, true), ...passos(escondidos, posicao, false)].find(fica) ?? posicao;
+}
+
+/** Antes dos sinais de destaque que fecham na posição: a letra digitada ali continua a palavra, com o destaque dela. */
+function antesDosQueFecham(l: LinhaAoVivo, texto: string, posicao: number): number {
+  const fecha = l.simbolos.find(s => s.fim === posicao && DE_DESTAQUE.test(texto.charAt(s.inicio))
+    && (l.trechos.some(t => t.fim === s.inicio) || l.simbolos.some(o => o.fim === s.inicio && antesDosQueFecham(l, texto, o.fim) < o.fim)));
+  return fecha ? antesDosQueFecham(l, texto, fecha.inicio) : posicao;
 }
 
 /**
@@ -382,6 +391,8 @@ export type MarcaNoCursor = { troca: Escolha } | { pendente: MarcaPendente };
 
 /** Uma letra ou um algarismo (o que forma uma palavra). */
 const LETRA = /[\p{L}\p{N}]/u;
+/** Os sinais de negrito, itálico e tachado. */
+const DE_DESTAQUE = /[*_~]/;
 
 /** O par de sinais da marca (os "**" que abrem e fecham) que tem a posição dentro dele ou colada a ele, na linha "l". */
 function parEmVolta(texto: string, l: LinhaAoVivo, posicao: number, marca: MarcaDoBotao) {

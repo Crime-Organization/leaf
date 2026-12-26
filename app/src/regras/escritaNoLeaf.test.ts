@@ -93,12 +93,21 @@ describe('as marcas', () => {
     ['realce', 'um [[trecho]] aqui', 'um ==[[trecho]]== aqui'],
     ['tachado', '**um** [[trecho_x]]', '**um** ~~[[trecho_x]]~~'],
     ['realce', '[[a\n#### b\n> [!NOTE] c]]', '[[==a==\n#### ==b==\n> [!NOTE] ==c==]]'],
-    ['negrito', '[[#### a]]', '#### **[[a]]**']
+    ['negrito', '[[#### a]]', '#### **[[a]]**'],
+    ['negrito', 'pala[[vra]]', 'pala**[[vra]]**'],
+    ['realce', 'pa[[la]]vra', 'pa==[[la]]==vra']
   ])('dado o botão %s, quando marco "%s", então fica "%s", e apertar de novo desfaz', (marca, antes, depois) => {
     const e = ler(antes);
     const marcado = alternarMarcaNoLeaf(e, marca);
     expect(mostrar(marcado)).toBe(depois);
     expect(alternarMarcaNoLeaf(marcado, marca).texto).toBe(e.texto);
+  });
+
+  it.each<[MarcaDoLeaf, string, string]>([
+    ['negrito', '[[pala**vra**]]', '**palavra**'],
+    ['realce', '[[pala==vra==]]', '==palavra==']
+  ])('dada uma palavra com metade em %s, quando marco a palavra toda, então ela fica toda, sem sinal sobrando', (marca, antes, depois) => {
+    expect(alternarMarcaNoLeaf(ler(antes), marca).texto).toBe(depois);
   });
 
   it('dado o cursor parado, quando ligo o marca-texto e digito, então o que entra fica marcado', () => {

@@ -412,6 +412,10 @@ describe('Onde entra o que a pessoa digita colado a um sinal escondido (#368)', 
     ['**|RG** hoje', ' ', ' |**RG** hoje'],
     ['|- RG', 'x', '- x|RG'],
     ['Levar o **R|**', 'G', 'Levar o **RG|**'],
+    ['***a***|', 'b', '***ab|***'],
+    ['pa**la**|vra', 'x', 'pa**lax|**vra'],
+    ['pa|**la**vra', 'x', 'pax|**la**vra'],
+    ['**RG**s|', 'x', '**RG**sx|'],
     ['- |', 'https://site.com/a_b_c', '- https://site.com/a_b_c|']
   ])('dado "%s", quando a pessoa digita "%s", então entra onde a formatação se mantém', (antes, inserido, depois) => {
     // Então

@@ -2,6 +2,7 @@
 // Copiado de Crime-Organization/semper @ 12f6ee624eb4babe59a95dd005eb36dcaf77a3eb
 // Origem: app/src/regras/formatacao.ts
 // Nao editar sem propor a mesma mudanca no SEMPER (ver AGENTS.md).
+// Diferente do SEMPER: aqui as marcas valem no meio da palavra (D27).
 // ---------------------------------------------------------------------------
 
 // Descrição de tarefas e demandas com negrito, itálico e listas (#293), com as marcas do Trello: **negrito** (ou __negrito__),
@@ -118,8 +119,10 @@ const MARCA_DO_PAR: Record<string, Partial<Record<1 | 2, Marca>>> = {
 };
 /** As sequências que podem abrir ou fechar um destaque: de "*" e "_", qualquer uma; de "~", só a de dois ("~~"). */
 const SEQUENCIA_VALE: Record<string, (tamanho: number) => boolean> = { '*': () => true, _: () => true, '~': n => n === 2 };
-/** Letra, número ou barra invertida: a marca colada a eles faz parte da palavra ("contrato_final_v2.pdf", "a*b*c"). */
+/** Letra, número ou barra invertida: o "_" colado a eles faz parte da palavra ("contrato_final_v2.pdf"). */
 const DA_PALAVRA = /[\p{L}\p{N}\\]/u;
+/** O que impede uma marca de abrir ou fechar ali. No meio da palavra valem todas ("pala**vra**"), menos o "_", como no Markdown comum. */
+const IMPEDE: Record<string, RegExp> = { '*': /\\/, '~': /\\/, _: DA_PALAVRA };
 const ESPACO = /\s/;
 /**
  * Cada sinal da linha: uma sequência de "*", de "_", de "~" ou de crases seguidos, um "[" ou um "](endereço)". O "](endereço)"
@@ -129,11 +132,14 @@ const ESPACO = /\s/;
  * texto: os "_", "*" e "~" dele ("Cap_1_-_Livro_IG.pdf") nunca viram itálico nem negrito. Ele começa fora de uma palavra e para
  * no espaço, nos "<", ">", crases e colchetes; a pontuação do fim ("." "," ")" "*" "_"…) fica fora dele, para "**https://a.b**"
  * continuar em negrito e "(veja https://a.b)." fechar o parêntese.
+ *
+ * Uma conta de letras soltas e números ("a*b*c", "10*2") também fica como texto, inteira. Com um "*" sozinho encostado numa das
+ * pontas, não é conta: é o itálico numa palavra curta ("*o*s").
  */
-const SINAL = /\*+|_+|~+|`+|\[|\]\(([^()\s]*)\)|(?<![\p{L}\p{N}])(https?:\/\/[^\s<>`[\]]*[^\s<>`[\]*_~.,:;!?'")])/gu;
+const SINAL = /\*+|_+|~+|`+|\[|\]\(([^()\s]*)\)|(?<![\p{L}\p{N}])(https?:\/\/[^\s<>`[\]]*[^\s<>`[\]*_~.,:;!?'")]|(?<!(?<!\*)\*)(?:\p{L}|\p{N}+)(?:\*(?:\p{L}|\p{N}+))+(?![\p{L}\p{N}]|\*(?!\*)))/gu;
 
 /** Uma sequência de marcas na linha e o que ela fez: quantos caracteres sobraram como texto, que destaques fechou e abriu. */
-interface Sequencia { tipo: 'marca'; inicio: number; fim: number; ch: string; sobra: number; abre: boolean; fecha: boolean; fechaAqui: Marca[]; abreAqui: Marca[] }
+interface Sequencia { tipo: 'marca'; inicio: number; fim: number; ch: string; sobra: number; abre: boolean; fecha: boolean; noMeio: boolean; fechaAqui: Marca[]; abreAqui: Marca[] }
 /** Um "[" (sem endereço) ou um "](endereço)". Os dois de um par que vira link guardam o endereço já conferido. */
 interface Colchete { tipo: 'colchete'; inicio: number; fim: number; endereco?: string; link?: string }
 /** Uma sequência de crases, que abre ou fecha um código com outra do mesmo tamanho. */
@@ -152,11 +158,12 @@ const LER_SINAL: Record<string, (inicio: number, fim: number, m: RegExpMatchArra
 function lerSinal(linha: string, m: RegExpMatchArray): Sequencia | Colchete | Crase {
   const inicio = m.index ?? 0, fim = inicio + m[0].length, ch = m[0].charAt(0), ler = LER_SINAL[ch];
   if (ler) return ler(inicio, fim, m);
-  const antes = linha.charAt(inicio - 1), depois = linha.charAt(fim), vale = SEQUENCIA_VALE[ch](m[0].length);
+  const antes = linha.charAt(inicio - 1), depois = linha.charAt(fim), vale = SEQUENCIA_VALE[ch](m[0].length), impede = IMPEDE[ch];
   return {
     tipo: 'marca', inicio, fim, ch, sobra: m[0].length, fechaAqui: [], abreAqui: [],
-    abre: vale && depois !== '' && !ESPACO.test(depois) && !DA_PALAVRA.test(antes),
-    fecha: vale && antes !== '' && !ESPACO.test(antes) && !DA_PALAVRA.test(depois)
+    noMeio: DA_PALAVRA.test(antes) && DA_PALAVRA.test(depois),
+    abre: vale && depois !== '' && !ESPACO.test(depois) && !impede.test(antes),
+    fecha: vale && antes !== '' && !ESPACO.test(antes) && !impede.test(depois)
   };
 }
 
@@ -230,8 +237,7 @@ function linksDaLinha(linha: string): LinkNaLinha[] {
 /**
  * Os pedaços de uma linha, já com o negrito e o itálico (um dentro do outro também) e os links. Lê a linha uma vez só, sinal
  * por sinal, guardando as marcas que podem abrir até uma que feche (sem isso, uma descrição longa com marcas soltas travava o
- * cartão). Só abre a sequência colada no começo de uma palavra (sem letra, número ou "\" antes, e sem espaço depois) e só fecha
- * a colada no fim de uma (sem espaço antes, e sem letra ou número depois). Marca aberta e nunca fechada fica como texto.
+ * cartão). Só abre a sequência sem espaço depois e só fecha a sem espaço antes; o "_", além disso, só na borda da palavra. Marca aberta e nunca fechada fica como texto.
  * O texto do link é uma barreira: marca aberta fora dele não fecha dentro, e marca aberta dentro e não fechada lá fica como
  * texto. Assim "**[a](u)**" é um link em negrito e "[**a** b](u)" é um link com uma palavra em negrito, mas nunca um negrito
  * começa dentro do link e termina fora. "[" ou "](endereço)" sem par, ou com endereço não permitido, ficam como texto.
@@ -323,6 +329,15 @@ export function marcasNaLinha(linha: string): MarcasNaLinha {
 }
 
 /**
+ * No meio da palavra, a marca pode tanto abrir quanto fechar. Um "*" e um "**" então não se fecham um ao outro: em
+ * "*pala**vra***" o "**" abre o negrito dentro do itálico (é a "regra do 3" do Markdown comum).
+ */
+function naoCasam(a: Sequencia, s: Sequencia) {
+  const deA = a.fim - a.inicio, deS = s.fim - s.inicio;
+  return (a.noMeio || s.noMeio) && (deA + deS) % 3 === 0 && deA % 3 !== 0;
+}
+
+/**
  * Os sinais da linha já lidos: os links achados e, em cada sequência de marcas, os destaques que ela fecha e abre e quantos
  * caracteres sobram como texto (veja pedacosDaLinha). Os pedaços para ler e as marcas do editor ao vivo saem daqui, então os
  * dois nunca discordam.
@@ -341,7 +356,7 @@ function marcasDaLinha(linha: string): Sinal[] {
     }
     for (let i = abertas.length - 1; s.fecha && s.sobra && i >= barreira; i--) {
       const a = abertas[i];
-      if (a.ch !== s.ch) continue;
+      if (a.ch !== s.ch || naoCasam(a, s)) continue;
       while (a.sobra && s.sobra) {
         const usa = a.sobra >= 2 && s.sobra >= 2 ? 2 : 1, marca = MARCA_DO_PAR[s.ch][usa];
         if (!marca) break;
@@ -527,7 +542,7 @@ function bordas(linha: string) {
  * Põe a marca em volta do trecho escolhido, ou a tira se ele já está marcado (por fora ou por dentro da escolha). Os espaços
  * das pontas ficam fora da marca, e um trecho de várias linhas ganha a marca em cada linha (veja alternarMarcaEmLinhas). Sem
  * trecho escolhido, põe as duas marcas e deixa o cursor entre elas, para a pessoa escrever. Se o trecho já tem a marca, conta
- * os caracteres seguidos dela (TEM_A_MARCA).
+ * os caracteres seguidos dela (TEM_A_MARCA). Se só uma parte do trecho já tem a marca, os sinais dela saem e o trecho todo a ganha.
  */
 export function alternarMarca({ texto, inicio, fim }: Escolha, marca: MarcaDoBotao): Escolha {
   const m = MARCA_NO_TEXTO[marca], t = m.length, ch = m.charAt(0), escolhido = texto.slice(inicio, fim), tem = TEM_A_MARCA[marca];
@@ -538,6 +553,9 @@ export function alternarMarca({ texto, inicio, fim }: Escolha, marca: MarcaDoBot
   const naFrente = seguidos(escolhido, 0, 1), atras = seguidos(escolhido, escolhido.length - 1, -1);
   if (naFrente + atras < escolhido.length && tem(naFrente) && tem(atras))
     return { texto: texto.slice(0, inicio) + escolhido.slice(t, -t) + texto.slice(fim), inicio, fim: fim - 2 * t };
+  const { de } = linhasDaEscolha(texto, inicio, fim), linha = texto.slice(de).split('\n', 1)[0];
+  if (inicio < fim && paresDaMarca(linha, marca).some(p => de + p.abre.inicio < fim && de + p.fecha.fim > inicio))
+    return alternarMarcaEmLinhas({ texto, inicio, fim }, marca);
   const b = bordas(escolhido), comeco = inicio + b.antes.length + t;
   return { texto: texto.slice(0, inicio) + b.antes + m + b.miolo + m + b.depois + texto.slice(fim), inicio: comeco, fim: comeco + b.miolo.length };
 }

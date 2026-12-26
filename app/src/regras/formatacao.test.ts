@@ -38,6 +38,29 @@ describe('Negrito e itálico na linha (#293)', () => {
     expect(pedacosDaLinha(texto)).toEqual([so(texto)]);
   });
 
+  it.each<[string, string, Marca[]]>([
+    ['pala**vra**', 'vra', ['negrito']],
+    ['p**ala**vra', 'ala', ['negrito']],
+    ['**pala**vra', 'pala', ['negrito']],
+    ['p*ala*vra', 'ala', ['italico']],
+    ['*o*s', 'o', ['italico']],
+    ['pa~~la~~vra', 'la', ['tachado']],
+    ['pa***la***vra', 'la', ['negrito', 'italico']],
+    ['*pala**vra***', 'vra', ['italico', 'negrito']],
+    ['**a*b**', 'a*b', ['negrito']]
+  ])('dada a marca no meio da palavra ("%s"), quando lê, então "%s" fica com ela', (texto, trecho, marcas) => {
+    // Quando
+    const pedaco = pedacosDaLinha(texto).find(p => p.texto === trecho);
+    // Então
+    expect(pedaco?.marcas.toSorted()).toEqual(marcas.toSorted());
+    expect(pedacosDaLinha(texto).map(p => p.texto).join('')).toBe(texto === '**a*b**' ? 'a*b' : texto.replace(/[*~]/g, ''));
+  });
+
+  it.each([['10*20*30'], ['a*b e c*d'], ['x\\*y\\*z']])('dada uma conta ou um sinal com a barra ("%s"), quando lê, então fica como foi escrito', texto => {
+    // Então
+    expect(pedacosDaLinha(texto)).toEqual([so(texto)]);
+  });
+
   it('dado texto parecido com código de página, quando lê, então é só texto', () => {
     // Então
     expect(pedacosDaLinha('<script>alert(1)</script> <img src=x onerror=alert(1)>')).toEqual([so('<script>alert(1)</script> <img src=x onerror=alert(1)>')]);

@@ -1,5 +1,5 @@
 // O que o Leaf lê a mais que o SEMPER (o grupo 2 da D11): marca-texto (==assim==), títulos de nível 4 a 6, caixas de destaque
-// ("> [!NOTE]") e notas de rodapé ("[^1]" e "[^1]: "). As regras copiadas do SEMPER (aoVivo.ts e formatacao.ts) não mudam: elas
+// ("> [!NOTE]") e notas de rodapé ("[^1]" e "[^1]: "). As regras copiadas do SEMPER (aoVivo.ts e formatacao.ts)
 // leem o texto primeiro, e aqui cada linha ganha o que falta.
 import { escondidosDaLinha, linhasAoVivo, marcacoesAoVivo, type LinhaAoVivo, type Marcacao, type TipoDaLinha } from './aoVivo';
 import { comecoDaLinha, marcasNaLinha, pedacosDaLinha, type Intervalo, type Marca, type NivelTitulo } from './formatacao';
@@ -34,6 +34,8 @@ const COMECO_DA_NOTA = /^\[\^([^\]\s]+)\]: /;
 const CHAMADA = /(?<!\\)\[\^([^\]\s]+)\](?!\()/g;
 /** Os sinais do marca-texto: só dois seguidos, como o "~~". */
 const DOIS_IGUAIS = /(?<!=)==(?!=)/g;
+/** Uma comparação de letras soltas e números ("a==b==c"), que não é marca-texto. */
+const COMPARACAO = /(?<![\p{L}\p{N}=])(?:\p{L}|\p{N}+)(?:==(?:\p{L}|\p{N}+))+(?![\p{L}\p{N}=])/gu;
 /** Ocupa o lugar de um sinal que não interessa numa leitura. Não é letra, nem espaço, nem existe em texto de verdade. */
 const INERTE = '\uFDD0';
 
@@ -68,10 +70,13 @@ export function comecoNoLeaf(linha: string): string {
   return comecoDaLinha(linha);
 }
 
+/** O texto com "~~" no lugar dos "==" do marca-texto. */
+const iguaisComoTis = (texto: string) => texto.replace(COMPARACAO, conta => conta.replace(/=/g, INERTE)).replace(DOIS_IGUAIS, '~~');
+
 /** Os trechos com marca-texto e os sinais deles. É a leitura do tachado do SEMPER, com "==" no lugar de "~~". */
 function lerRealces(linha: string): { simbolos: Intervalo[]; realces: Intervalo[] } {
   if (!linha.includes('==')) return { simbolos: [], realces: [] };
-  const { simbolos, trechos } = marcasNaLinha(linha.replace(/~/g, INERTE).replace(DOIS_IGUAIS, '~~'));
+  const { simbolos, trechos } = marcasNaLinha(iguaisComoTis(linha.replace(/~/g, INERTE)));
   return {
     simbolos: simbolos.filter(s => linha.slice(s.inicio, s.fim) === '=='),
     realces: trechos.filter(t => t.marcas.includes('tachado')).map(({ inicio, fim }) => ({ inicio, fim }))
@@ -208,4 +213,4 @@ export const lugarDaChamada = (linhas: LinhaDoLeaf[], nome: string): number | nu
  * começo do título 4 a 6 vira um número de lista ("#### " → "111. "). As teclas passam por elas com ele, e as posições valem nos dois.
  */
 export const comoOSemperLe = (texto: string) =>
-  texto.replace(/^#{4,6}(?= )/gm, sinal => '1'.repeat(sinal.length - 1) + '.').replace(DOIS_IGUAIS, '~~');
+  iguaisComoTis(texto.replace(/^#{4,6}(?= )/gm, sinal => '1'.repeat(sinal.length - 1) + '.'));

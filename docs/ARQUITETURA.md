@@ -344,6 +344,19 @@ Decisão do dono (25/12/2026): quem usar o Leaf tem de abrir o código, e quem c
 - **[Termo de contribuição](../TERMO-DE-CONTRIBUICAO.md):** autorização ampla, e não cessão; quem contribui continua dono do trecho.
 - **O aceite** é marcado no pedido de alteração, e fica registrado no GitHub. Sem ele, nada entra.
 
+### D27. As marcas valem no meio da palavra
+
+Pedido do dono (25/12/2026): a formatação de um pedaço da palavra não aparecia. O botão gravava `pala**vra**`, mas a leitura que veio do SEMPER só aceitava marca na borda da palavra.
+
+- **Vale no meio:** `*`, `**`, `~~` e `==`, como no Markdown comum. O `_` não, para `contrato_final_v2` continuar texto.
+- **Contas ficam como texto:** `a*b*c`, `10*20*30` e `a==b==c`.
+- **A letra digitada logo depois de um destaque** continua nele, como antes.
+- `formatacao.ts` e `aoVivo.ts` ficam diferentes dos do SEMPER até o dono decidir se leva a mudança para lá.
+
+### D28. As boas-vindas só na primeira vez e depois de uma atualização
+
+Pedido do dono (25/12/2026). A última versão usada fica guardada no aparelho; quando é a mesma, o Leaf abre num documento em branco.
+
 ---
 
 ## 4. Limites que a interface precisa mostrar
