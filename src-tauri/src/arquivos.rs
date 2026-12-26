@@ -6,6 +6,7 @@ use std::{
     path::{self, Path, PathBuf},
     sync::Mutex,
 };
+use serde::{Deserialize, Serialize};
 use tauri::{ipc::Response, AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
@@ -16,6 +17,8 @@ pub struct Arquivos {
     /** Os que a pessoa escolheu ou abriu desde que o Leaf começou. */
     permitidos: Mutex<HashSet<PathBuf>>,
     janelas: Mutex<Janelas>,
+    /** Onde fica anotado o que está aberto, para reabrir na próxima vez. */
+    sessao: Mutex<Option<PathBuf>>,
 }
 
 /** O que cada janela tem, pelo nome dela. */
@@ -23,9 +26,18 @@ pub struct Arquivos {
 struct Janelas {
     /** Os arquivos à espera de a tela da janela buscar. */
     pedidos: HashMap<String, Vec<PathBuf>>,
-    abertos: HashMap<String, HashSet<String>>,
+    abertos: HashMap<String, Vec<PathBuf>>,
+    /** Os das janelas já fechadas: não reabrem, mas uma cópia automática pode apontar para eles. */
+    ja_fechados: Vec<PathBuf>,
     /** A última em que a pessoa esteve: é nela que um arquivo novo abre. */
     da_vez: Option<String>,
+}
+
+/** O que o Leaf tinha aberto da última vez. */
+#[derive(Default, Serialize, Deserialize)]
+struct Sessao {
+    abertos: Vec<PathBuf>,
+    ja_fechados: Vec<PathBuf>,
 }
 
 /** O caminho para comparar: o Windows não distingue maiúsculas. */
@@ -36,7 +48,7 @@ fn chave(caminho: &Path) -> String {
 impl Janelas {
     fn com(&self, caminho: &Path) -> Option<String> {
         let chave = chave(caminho);
-        self.abertos.iter().find(|(_, abertos)| abertos.contains(&chave)).map(|(janela, _)| janela.clone())
+        self.abertos.iter().find(|(_, abertos)| abertos.iter().any(|a| self::chave(a) == chave)).map(|(janela, _)| janela.clone())
     }
 
     fn pedir(&mut self, janela: &str, caminho: PathBuf) {
@@ -61,9 +73,30 @@ impl Arquivos {
     pub fn janela_fechou(&self, janela: &str) {
         let mut janelas = self.janelas.lock().unwrap();
         janelas.pedidos.remove(janela);
-        janelas.abertos.remove(janela);
+        let fechados = janelas.abertos.remove(janela).unwrap_or_default();
+        janelas.ja_fechados.extend(fechados);
         if janelas.da_vez.as_deref() == Some(janela) {
             janelas.da_vez = janelas.abertos.keys().next().cloned();
+        }
+    }
+
+    /** Põe de volta o que estava aberto da última vez, antes do que o Windows pediu agora. */
+    pub fn retomar(&self, sessao: PathBuf) {
+        let antes: Sessao = fs::read(&sessao).ok().and_then(|s| serde_json::from_slice(&s).ok()).unwrap_or_default();
+        *self.sessao.lock().unwrap() = Some(sessao);
+        antes.abertos.iter().chain(&antes.ja_fechados).for_each(|c| self.permitir(c));
+        let mut janelas = self.janelas.lock().unwrap();
+        let pedidos = janelas.pedidos.entry(crate::PRIMEIRA_JANELA.to_owned()).or_default();
+        pedidos.splice(0..0, antes.abertos.into_iter().filter(|c| c.is_file()));
+    }
+
+    fn informar(&self, janela: &str, caminhos: Vec<PathBuf>) {
+        let mut janelas = self.janelas.lock().unwrap();
+        janelas.abertos.insert(janela.to_owned(), caminhos);
+        let sessao = Sessao { abertos: janelas.abertos.values().flatten().cloned().collect(), ja_fechados: janelas.ja_fechados.clone() };
+        if let (Some(arquivo), Ok(escrita)) = (&*self.sessao.lock().unwrap(), serde_json::to_vec(&sessao)) {
+            let _ = arquivo.parent().map(fs::create_dir_all);
+            let _ = gravar_sem_risco(arquivo, &escrita); // sem ela, só não reabre
         }
     }
 
@@ -99,7 +132,7 @@ impl Arquivos {
 }
 
 /** Grava ao lado e só então troca: uma falha no meio não estraga o original. */
-fn gravar_sem_risco(caminho: &Path, conteudo: &str) -> io::Result<()> {
+pub fn gravar_sem_risco(caminho: &Path, conteudo: &[u8]) -> io::Result<()> {
     // Um atalho simbólico continua atalho: quem muda é o arquivo para onde ele aponta.
     let alvo = fs::canonicalize(caminho).unwrap_or_else(|_| caminho.to_owned());
     if alvo.exists() {
@@ -110,7 +143,7 @@ fn gravar_sem_risco(caminho: &Path, conteudo: &str) -> io::Result<()> {
     let ao_lado = alvo.with_file_name(nome);
     // shortcut: permissões próprias do arquivo voltam a ser as da pasta; usar ReplaceFileW se alguém precisar delas.
     let gravado = File::create(&ao_lado)
-        .and_then(|mut f| f.write_all(conteudo.as_bytes()).and_then(|()| f.sync_all()))
+        .and_then(|mut f| f.write_all(conteudo).and_then(|()| f.sync_all()))
         .and_then(|()| fs::rename(&ao_lado, &alvo));
     if gravado.is_err() {
         let _ = fs::remove_file(&ao_lado);
@@ -143,8 +176,7 @@ pub fn arquivos_pedidos(janela: WebviewWindow, arquivos: State<Arquivos>) -> Vec
 
 #[tauri::command]
 pub fn informar_abertos(janela: WebviewWindow, arquivos: State<Arquivos>, caminhos: Vec<PathBuf>) {
-    let abertos = caminhos.iter().map(|c| chave(c)).collect();
-    arquivos.janelas.lock().unwrap().abertos.insert(janela.label().to_owned(), abertos);
+    arquivos.informar(janela.label(), caminhos);
 }
 
 /** Se outra janela já tem o arquivo, ela vem para a frente e o mostra. */
@@ -179,15 +211,15 @@ pub async fn ler_arquivo(arquivos: State<'_, Arquivos>, caminho: PathBuf) -> Res
 #[tauri::command]
 pub async fn gravar_arquivo(arquivos: State<'_, Arquivos>, caminho: PathBuf, conteudo: String) -> Result<(), String> {
     arquivos.conferir(&caminho)?;
-    gravar_sem_risco(&caminho, &conteudo).map_err(|e| e.to_string())
+    gravar_sem_risco(&caminho, conteudo.as_bytes()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
-mod testes {
+pub mod testes {
     use super::*;
 
     /** Uma pasta vazia só deste teste. */
-    fn pasta(nome: &str) -> PathBuf {
+    pub fn pasta(nome: &str) -> PathBuf {
         let pasta = std::env::temp_dir().join(format!("leaf-{nome}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&pasta);
         fs::create_dir_all(&pasta).unwrap();
@@ -198,8 +230,8 @@ mod testes {
     fn dado_um_arquivo_quando_gravo_entao_ele_muda_e_nada_sobra_ao_lado() {
         let pasta = pasta("gravar");
         let nota = pasta.join("anotação.md");
-        gravar_sem_risco(&nota, "um").unwrap();
-        gravar_sem_risco(&nota, "dois").unwrap();
+        gravar_sem_risco(&nota, b"um").unwrap();
+        gravar_sem_risco(&nota, b"dois").unwrap();
         assert_eq!(fs::read_to_string(&nota).unwrap(), "dois");
         assert_eq!(fs::read_dir(&pasta).unwrap().count(), 1);
     }
@@ -211,7 +243,7 @@ mod testes {
         let mut permissoes = fs::metadata(&nota).unwrap().permissions();
         permissoes.set_readonly(true);
         fs::set_permissions(&nota, permissoes).unwrap();
-        assert!(gravar_sem_risco(&nota, "outro").is_err());
+        assert!(gravar_sem_risco(&nota, b"outro").is_err());
         assert_eq!(fs::read_to_string(&nota).unwrap(), "original");
     }
 
@@ -238,8 +270,8 @@ mod testes {
         }
         let arquivos = Arquivos::default();
         let pedir = |nome: &str| arquivos.pedir(["leaf.exe", nome].map(String::from), &pasta);
-        let na_um = HashSet::from([chave(&pasta.join("aberto.md"))]);
-        arquivos.janelas.lock().unwrap().abertos = HashMap::from([("um".into(), na_um), ("dois".into(), HashSet::new())]);
+        let na_um = vec![pasta.join("aberto.md")];
+        arquivos.janelas.lock().unwrap().abertos = HashMap::from([("um".into(), na_um), ("dois".into(), vec![])]);
         arquivos.entrou_na_janela("dois");
         assert_eq!(pedir("ABERTO.md"), ["um"]);
         assert_eq!(pedir("novo.md"), ["dois"]);
@@ -247,5 +279,25 @@ mod testes {
 
         arquivos.janela_fechou("dois");
         assert_eq!(pedir("novo.md"), ["um"]);
+    }
+
+    #[test]
+    fn dado_o_que_estava_aberto_quando_o_leaf_abre_de_novo_entao_volta_o_que_ainda_existe_antes_do_pedido_agora() {
+        let pasta = pasta("sessao");
+        for nome in ["um.md", "dois.md", "agora.md"] {
+            fs::write(pasta.join(nome), "").unwrap();
+        }
+        let sessao = pasta.join("sessao.json");
+        let antes = Arquivos::default();
+        antes.retomar(sessao.clone());
+        antes.informar("outra", vec![pasta.join("dois.md")]);
+        antes.janela_fechou("outra");
+        antes.informar(crate::PRIMEIRA_JANELA, vec![pasta.join("um.md"), pasta.join("sumiu.md")]);
+
+        let depois = Arquivos::default();
+        depois.pedir(["leaf.exe", "agora.md"].map(String::from), &pasta);
+        depois.retomar(sessao);
+        assert_eq!(depois.janelas.lock().unwrap().pedidos[crate::PRIMEIRA_JANELA], [pasta.join("um.md"), pasta.join("agora.md")]);
+        assert!(depois.conferir(&pasta.join("dois.md")).is_ok());
     }
 }

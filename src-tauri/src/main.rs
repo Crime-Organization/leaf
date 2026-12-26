@@ -3,9 +3,11 @@
 
 mod arquivos;
 mod atualizacao;
+mod copias;
 
 use arquivos::Arquivos;
 use atualizacao::Atualizacao;
+use copias::Copias;
 use std::{
     path::Path,
     sync::atomic::{AtomicUsize, Ordering},
@@ -97,6 +99,14 @@ fn main() {
             arquivos::escolher_para_salvar,
             nova_janela,
             atualizacao::versao_nova,
+            copias::copias_situacao,
+            copias::copia_ler,
+            copias::copia_gravar,
+            copias::copia_apagar,
+            copias::copias_mudar_pasta,
+            copias::chave_salvar,
+            copias::chave_usar,
+            copias::copias_baixar,
             arquivos::arquivos_pedidos,
             arquivos::informar_abertos,
             arquivos::mostrar_em_outra_janela,
@@ -113,6 +123,8 @@ fn main() {
             }
         })
         .setup(|app| {
+            app.manage(Copias::abrir(app.handle()));
+            app.state::<Arquivos>().retomar(app.path().app_config_dir()?.join("sessao.json"));
             criar_janela(app.handle(), PRIMEIRA_JANELA, "")?.center()?;
             Ok(())
         })

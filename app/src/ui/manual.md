@@ -54,10 +54,23 @@ Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são
 - **Salvar:** Ctrl+S. Na primeira vez de um documento novo, o Leaf pergunta onde guardar.
 - **Salvar como:** F12, ou pelo menu. Você escolhe a pasta e o nome, e passa a trabalhar no arquivo novo. O de antes fica como estava.
 - **Abrir e salvar sem mudar nada** devolve o arquivo igual.
-- Ao fechar com mudanças por salvar, o Leaf pergunta antes. Se outro programa mexeu no mesmo arquivo, ele também pergunta antes de gravar por cima.
+- Ao fechar uma aba com mudanças por salvar, o Leaf pergunta antes. Ao fechar o Leaf instalado, não: ele guarda tudo sozinho (veja abaixo). Se outro programa mexeu no mesmo arquivo, ele também pergunta antes de gravar por cima.
 
 > [!IMPORTANT] Instalado ou no navegador
 > No Leaf instalado no Windows, tudo se grava no próprio arquivo. No navegador, varia: no Chrome e no Edge do computador, o Leaf também grava no próprio arquivo e deixa escolher a pasta. No Firefox, no Safari e na maioria dos celulares isso não é permitido: salvar baixa uma cópia para a pasta de downloads.
+
+## Salvamento automático
+
+Só no Leaf instalado no Windows. Enquanto você escreve, o Leaf guarda sozinho uma cópia do que ainda não foi salvo. Pode fechar o Leaf sem salvar: na próxima vez, tudo abre de novo. O seu arquivo só muda com o Ctrl+S.
+
+- **Onde ficam:** no menu, em **Salvamento automático**, você vê a pasta e pode escolher outra, como uma do Google Drive. Se a pasta sumir, o Leaf avisa e guarda neste computador até ela voltar.
+- **A chave:** as cópias são criptografadas, e só a chave as abre. Clique em **Salvar a chave** e guarde o arquivo fora da pasta das cópias.
+- **Em outro computador:** instale o Leaf, escolha a mesma pasta e clique em **Usar uma chave salva**.
+- **Recuperar:** o que você fechou sem salvar, e o que já foi salvo, fica na lista por 30 dias.
+- **Baixar tudo em .md:** grava os textos das cópias numa pasta, sem criptografia, para ler em qualquer programa.
+- **Dois computadores:** se o mesmo texto mudar nos dois, o Leaf pergunta qual deve ficar. O outro vai para a lista de recuperar.
+
+> Sem a chave e sem o computador em que ela está, ninguém recupera as cópias, nem quem fez o Leaf.
 
 ## As abas
 
@@ -168,7 +181,7 @@ A barra de formatação fica no alto, com todas as opções. Um toque numa linha
 
 ## O que o Leaf não faz
 
-- Não salva sozinho: use Ctrl+S.
+- Não grava sozinho no seu arquivo: use Ctrl+S. O salvamento automático do Leaf instalado guarda uma cópia à parte. No navegador, ele não existe.
 - Não reabre as abas depois que você fecha a janela ou recarrega a página.
 - Não abre uma pasta inteira: os arquivos se abrem um por um. No navegador, também não mostra a pasta do arquivo.
 - Não mostra imagens.

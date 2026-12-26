@@ -357,6 +357,17 @@ Pedido do dono (25/12/2026): a formatação de um pedaço da palavra não aparec
 
 Pedido do dono (25/12/2026). A última versão usada fica guardada no aparelho; quando é a mesma, o Leaf abre num documento em branco.
 
+### D29. Salvamento automático: cópias criptografadas, à parte do arquivo
+
+Pedido do dono (25/12/2026). Só no Leaf instalado. Cada aba com mudanças tem uma cópia; o arquivo da pessoa só muda com o Ctrl+S.
+
+- **Formato:** um arquivo `<id>.age` por documento, com nome sem significado, para o nome de um cliente não aparecer na pasta. Dentro, um JSON (`Copia`, em `regras/copias.ts`). O `age` é aberto e tem outros programas que o leem; escrever a nossa criptografia seria pior.
+- **Chave:** criada no primeiro uso, fica no cofre de senhas do Windows. A pessoa a salva num arquivo, que o Leaf se recusa a pôr na pasta das cópias. Ao trazer a chave de outro computador, as cópias daqui passam para ela, e as chaves antigas continuam abrindo.
+- **Pasta:** a escolhida nunca é criada de novo. Se sumiu, as cópias vão para uma reserva neste computador e voltam quando ela voltar.
+- **Conflito:** cada cópia diz qual substituiu (`base`). Se uma veio da outra, vale a última; se as duas saíram da mesma, a pessoa escolhe. A que perde fica 30 dias para recuperar, como a de um documento salvo ou fechado sem salvar.
+- **Sessão:** a casca anota os arquivos abertos (`sessao.json`) para reabri-los. O texto deles não vai para lá.
+- **Limite:** ao fechar uma janela com outra ainda aberta, o que não foi salvo nela volta quando o Leaf abrir de novo, e não na hora.
+
 ---
 
 ## 4. Limites que a interface precisa mostrar

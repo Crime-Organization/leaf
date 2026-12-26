@@ -713,6 +713,54 @@ textarea {
   margin: 8px 0 0;
   color: var(--erro);
 }
+.janela-larga {
+  width: min(560px, calc(100% - 32px));
+}
+.janela h3 {
+  margin: 20px 0 4px;
+  color: var(--ink);
+  font-size: var(--texto-nota);
+  font-weight: 700;
+}
+.janela-larga p {
+  margin: 4px 0 0;
+}
+.janela .caminho {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.janela-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.janela .janela-recado {
+  margin-top: 16px;
+  color: var(--accent-ink);
+}
+.recuperar {
+  max-height: 180px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.recuperar li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line2);
+}
+.recuperar span {
+  overflow-wrap: anywhere;
+}
+.recuperar small {
+  display: block;
+  font-size: var(--texto-miudo);
+}
 .sobre {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1147,6 +1195,17 @@ textarea {
   white-space: nowrap;
 }
 
+.aviso-das-copias {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .versao-nova {
   margin-left: auto;
   color: var(--accent);

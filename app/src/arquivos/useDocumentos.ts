@@ -1,9 +1,11 @@
 // Os documentos abertos, um por aba: o que está escrito, em que arquivo fica e se já foi salvo. Quem fala com o disco é arquivos.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, type Documento } from '../regras/arquivoMarkdown';
+import { DIAS_PARA_RECUPERAR, type AbaGuardada, type Copia } from '../regras/copias';
 import type { Pergunta } from '../ui/JanelaDePergunta';
 import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, NaoEhTexto, salvarComo as gravarEmOutro, type Arquivo, type ArquivoAberto } from './arquivos';
 import { aoFecharJanela, aoPedirArquivos, arquivoNativo, informarAbertos, instalado, janelaNova, mostrarEmOutraJanela, novaJanela } from './nativos';
+import { useCopias } from './useCopias';
 
 export interface Aberto {
   documento: Documento;
@@ -18,6 +20,8 @@ export interface Aberto {
   salvo: string;
   /** O que o Leaf viu no arquivo por último: se estiver diferente, outro programa mexeu nele. */
   noDisco: string;
+  /** O nome da cópia automática desta aba. */
+  copia: string;
 }
 
 /** Uma aba a caminho de outra janela, com o que ainda não foi salvo. O arquivo vai pelo endereço. */
@@ -68,13 +72,13 @@ const SEM_ARQUIVO: Onde = { nome: null, arquivo: null, doLeaf: false };
 const DO_LEAF: Onde = { ...SEM_ARQUIVO, doLeaf: true };
 
 const abaCom = (numero: number, documento: Documento, onde: Onde, noDisco = ''): Aberto => ({
-  documento, numero, ...onde, salvo: escreverDocumento(documento), noDisco
+  documento, numero, ...onde, salvo: escreverDocumento(documento), noDisco, copia: crypto.randomUUID()
 });
 
 /** Se a aba tem mudanças que ainda não foram para o arquivo. */
 export const naoSalvo = (a: Aberto) => escreverDocumento(a.documento) !== a.salvo;
 /** O nome da aba: o do arquivo ou, enquanto não há um, o título. */
-export const nomeDaAba = (a: Aberto) => a.nome ?? (a.documento.titulo.trim() || 'Documento sem título');
+export const nomeDaAba = (a: Pick<Aberto, 'nome' | 'documento'>) => a.nome ?? (a.documento.titulo.trim() || 'Documento sem título');
 /** Onde o documento está, da pasta de fora para a de dentro. O navegador só conta ao Leaf o nome do arquivo, nunca a pasta. */
 export function enderecoDe(a: Aberto): { pastas: string[]; nome: string; explicacao?: string } {
   const caminho = a.arquivo?.caminho;
@@ -83,7 +87,7 @@ export function enderecoDe(a: Aberto): { pastas: string[]; nome: string; explica
   return { pastas: [a.doLeaf ? 'Leaf' : 'Ainda sem arquivo'], nome: nomeDaAba(a) };
 }
 /** Uma aba nova em que nada se escreveu: abrir um arquivo a aproveita, em vez de deixá-la sobrando. */
-const emBranco = (a: Aberto) => !a.nome && escreverDocumento(a.documento) === '';
+export const emBranco = (a: Aberto) => !a.nome && escreverDocumento(a.documento) === '';
 
 /** A aba com que a janela começa: a que veio de outra, uma em branco (nova janela) ou a que o Leaf mostra ao abrir. */
 function primeiraAba(aoAbrir: Documento | null): Aberto {
@@ -150,8 +154,8 @@ export function useDocumentos(inicial: Documento | null) {
     if (vizinha) mover(ativa, vizinha.numero);
   }
 
-  const acrescentar = (nova: Aberto) =>
-    setEstado(e => ({ abas: [...e.abas.filter(a => !(nova.nome && emBranco(a))), nova], ativa: nova.numero }));
+  const acrescentar = (nova: Aberto, noLugarDaEmBranco = nova.nome !== null) =>
+    setEstado(e => ({ abas: [...e.abas.filter(a => !(noLugarDaEmBranco && emBranco(a))), nova], ativa: nova.numero }));
 
   const porAba = (documento: Documento, onde: Onde, noDisco?: string) =>
     acrescentar(abaCom(++ultimoNumero.current, documento, onde, noDisco));
@@ -178,6 +182,31 @@ export function useDocumentos(inicial: Documento | null) {
         }
       });
     });
+
+  /** Abre o que as cópias automáticas guardaram. Um arquivo que não está neste computador vira um documento ainda sem arquivo. */
+  async function retomar(guardadas: { copia: string; aba: AbaGuardada }[]) {
+    for (const { copia, aba: { caminho, ...resto } } of guardadas) {
+      const arquivo = caminho ? arquivoNativo(caminho) : null;
+      const existe = !!arquivo && (await conteudoNoDisco(arquivo).then(() => true, () => false));
+      acrescentar({ ...resto, ...(!existe && { nome: null }), arquivo: existe ? arquivo : null, copia, numero: ++ultimoNumero.current }, true);
+    }
+  }
+
+  const copias = useCopias({
+    abas: estado.abas,
+    abasDeAgora: () => atual.current.abas,
+    perguntar: async p => {
+      let resposta: { resposta: string | null } | null = null;
+      await umaDeCadaVez(async () => { resposta = { resposta: await perguntar(p) }; });
+      return resposta;
+    },
+    trocarTexto: (numero, { documento }) => mudarAba(numero, a => ({ ...a, documento })),
+    retomar
+  });
+
+  /** Abre o texto de uma cópia descartada como um documento novo: o arquivo, se havia, pode estar mais adiante. */
+  const recuperar = ({ aba: { documento } }: Copia) =>
+    acrescentar({ ...abaCom(++ultimoNumero.current, documento, SEM_ARQUIVO), salvo: '' }, true);
 
   /** Grava o documento da aba, no arquivo dela ou em outro. Diz se ficou salvo. */
   async function gravarDocumento(numero: number, outro = false): Promise<boolean> {
@@ -245,7 +274,8 @@ export function useDocumentos(inicial: Documento | null) {
   async function podePerder(fechando: Aberto): Promise<boolean> {
     if (!naoSalvo(fechando)) return true;
     mostrar(fechando.numero);   // para a pessoa ver de que documento se fala
-    const resposta = await perguntar({ ...HA_MUDANCAS, texto: `"${nomeDaAba(fechando)}" tem mudanças que ainda não foram salvas. ${HA_MUDANCAS.texto}` });
+    const semSalvar = copias.situacao && !copias.falhou ? `Sem salvar, dá para recuperar por ${DIAS_PARA_RECUPERAR} dias, em Salvamento automático, no menu.` : HA_MUDANCAS.texto;
+    const resposta = await perguntar({ ...HA_MUDANCAS, texto: `"${nomeDaAba(fechando)}" tem mudanças que ainda não foram salvas. ${semSalvar}` });
     return resposta === NAO_SALVAR || (resposta === SALVAR && (await gravarDocumento(fechando.numero)));
   }
 
@@ -262,14 +292,17 @@ export function useDocumentos(inicial: Documento | null) {
       for (const { numero } of fechando) {
         const comoFicou = aba(numero)!;
         if (!emBranco(comoFicou)) fechadas.current.push(comoFicou);
+        copias.descartar(comoFicou);
         tirarAba(numero);
       }
     });
   const fechar = (numero: number) => fecharAs(a => a.numero === numero);
   const fecharOutras = (numero: number) => fecharAs(a => a.numero !== numero);
 
+  /** Com tudo guardado nas cópias, o Leaf fecha sem perguntar e abre tudo de novo na próxima vez. */
   async function podeFecharTudo(): Promise<boolean> {
-    let pode = false;
+    let pode = !ocupado.current && (await copias.guardarTudo());
+    if (pode) return true;
     await umaDeCadaVez(async () => {
       pode = await podePerderTodas(atual.current.abas);
     });
@@ -280,6 +313,7 @@ export function useDocumentos(inicial: Documento | null) {
   const levarParaNovaJanela = (numero: number) =>
     umaDeCadaVez(async () => {
       if (atual.current.abas.length < 2) return;
+      await copias.guardarTudo();
       const { arquivo, numero: _, ...resto } = aba(numero)!;
       await novaJanela({ ...resto, caminho: arquivo?.caminho ?? null });
       tirarAba(numero);
@@ -329,7 +363,7 @@ export function useDocumentos(inicial: Documento | null) {
     const fechada = fechadas.current.pop();
     if (!fechada) return;
     if (fechada.arquivo && !naoSalvo(fechada)) await abrirEste(fechada.arquivo);
-    else if (!(await irAte(fechada.arquivo))) acrescentar({ ...fechada, numero: ++ultimoNumero.current });
+    else if (!(await irAte(fechada.arquivo))) acrescentar({ ...fechada, numero: ++ultimoNumero.current, copia: crypto.randomUUID() });
   }
 
   // Fechar a página com mudanças: o navegador pergunta antes.
@@ -342,23 +376,23 @@ export function useDocumentos(inicial: Documento | null) {
 
   const daJanela = useRef({ abrirPedidos, podeFecharTudo });
   daJanela.current = { abrirPedidos, podeFecharTudo };
+  // Só depois das cópias: um arquivo com mudanças guardadas volta com elas, e não uma segunda vez.
+  const { retomadas } = copias;
+  useEffect(() => (instalado() && retomadas ? aoPedirArquivos(arquivos => void daJanela.current.abrirPedidos(arquivos)) : undefined), [retomadas]);
   useEffect(() => {
     if (!instalado()) return;
-    const pararPedidos = aoPedirArquivos(arquivos => void daJanela.current.abrirPedidos(arquivos));
     const pararFechar = aoFecharJanela(() => daJanela.current.podeFecharTudo());
-    return () => {
-      pararPedidos();
-      pararFechar();
-    };
+    return pararFechar;
   }, []);
 
+  // Antes de tudo voltar, o que está na tela ainda não é a sessão: anotá-lo apagaria a da última vez.
   const abertos = estado.abas.flatMap(a => a.arquivo?.caminho ?? []).join('\n');
   useEffect(() => {
-    if (instalado()) void informarAbertos(abertos ? abertos.split('\n') : []);
-  }, [abertos]);
+    if (instalado() && retomadas) void informarAbertos(abertos ? abertos.split('\n') : []);
+  }, [abertos, retomadas]);
 
   return {
     ...estado, pergunta, mudar, mostrar, andar, mostrarPosicao, mover, moverDeLado, novo, abrir, abrirDoLeaf, salvar, salvarComo,
-    fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaNovaJanela
+    fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaNovaJanela, copias, recuperar
   };
 }

@@ -13,6 +13,7 @@ import { Endereco } from './ui/Endereco';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
 import MANUAL from './ui/manual.md?raw';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
+import { SalvamentoAutomatico } from './ui/SalvamentoAutomatico';
 import { SobreOLeaf } from './ui/SobreOLeaf';
 import { useAtalhos } from './ui/useAtalhos';
 
@@ -48,6 +49,7 @@ export default function App() {
   const [versaoNova, setVersaoNova] = useState<string | null>(null);
   useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
   const [sobre, setSobre] = useState(false);
+  const [salvamento, setSalvamento] = useState(false);
   // O que se escolhe numa janela vale também nas outras.
   useEffect(() => {
     const aoMudarEmOutra = () => {
@@ -70,6 +72,7 @@ export default function App() {
     { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() },
     ...(instalado()
       ? ([
+          { nome: 'Salvamento automático', icone: 'recuperar', aoApertar: () => setSalvamento(true) },
           { nome: 'Nova janela', atalho: 'Ctrl+N', icone: 'janela', aoApertar: () => novaJanela() },
           { nome: 'Tela cheia', atalho: 'F11', icone: 'telaCheia', aoApertar: telaCheia }
         ] satisfies ItemDoMenu[])
@@ -77,6 +80,15 @@ export default function App() {
     { nome: 'Manual de uso', icone: 'manual', aoApertar: () => abrirDoLeaf(lerDocumento(MANUAL, 'Manual do Leaf')) },
     { nome: 'Sobre o Leaf', icone: 'sobre', aoApertar: () => setSobre(true) }
   ];
+
+  /** O que as cópias automáticas pedem à pessoa: o primeiro que valer. */
+  const { copias } = documentos;
+  const avisoDasCopias = [
+    { vale: copias.falhou, aviso: 'O salvamento automático parou' },
+    { vale: copias.situacao?.foraDoAr, aviso: 'A pasta das cópias sumiu' },
+    { vale: copias.situacao?.ilegiveis, aviso: 'Há cópias de outra chave' },
+    { vale: copias.situacao?.chaveSalva === false, aviso: 'Salve a chave das cópias automáticas' }
+  ].find(a => a.vale)?.aviso;
 
   /** O atalho das abas só existe no Leaf instalado: no navegador, essas teclas são dele. */
   const seInstalado = (atalho: string) => (instalado() ? atalho : undefined);
@@ -147,9 +159,15 @@ export default function App() {
         </span>
         <span>{texto.length} caracteres</span>
         <span>{minutos} min de leitura</span>
+        {avisoDasCopias && (
+          <button type="button" className="aviso-das-copias" onClick={() => setSalvamento(true)}>
+            {avisoDasCopias}
+          </button>
+        )}
         {versaoNova && <span className="versao-nova" role="status">Leaf {versaoNova} pronto: instala sozinho quando você fechar o programa</span>}
       </footer>
       {sobre && <SobreOLeaf aoFechar={() => setSobre(false)} />}
+      {salvamento && <SalvamentoAutomatico copias={copias} aoRecuperar={documentos.recuperar} aoFechar={() => setSalvamento(false)} />}
       {pergunta && <JanelaDePergunta key={pergunta.numero} pergunta={pergunta} aoResponder={pergunta.responder} />}
     </div>
   );
