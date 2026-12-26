@@ -16,7 +16,7 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 | Localizar e substituir | Ctrl+F |
 | Ir para o próximo achado, ou o anterior | F3 ou Shift+F3 |
 | Desfazer | Ctrl+Z |
-| Refazer | Ctrl+Y |
+| Refazer | Ctrl+Y ou Ctrl+Shift+Z |
 | Negrito | Ctrl+B |
 | Itálico | Ctrl+I |
 | Riscado | Ctrl+Shift+X |

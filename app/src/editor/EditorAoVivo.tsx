@@ -10,7 +10,7 @@
 import { EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
 import { openSearchPanel } from '@codemirror/search';
 import { Decoration, EditorView, keymap, showTooltip, WidgetType, type DecorationSet, type Tooltip } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, redo } from '@codemirror/commands';
 import { useEffect, useRef } from 'react';
 import {
   diferenca,
@@ -622,7 +622,9 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
           }
         })),
         ...defaultKeymap,
-        ...historyKeymap
+        ...historyKeymap,
+        // O CodeMirror só liga este no Mac e no Linux.
+        { key: 'Mod-Shift-z', run: redo }
       ]),
       EditorView.lineWrapping,
       aoVivo,

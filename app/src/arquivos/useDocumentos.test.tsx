@@ -272,6 +272,18 @@ describe('as abas', () => {
     expect(situacao()).toBe('um.md');
   });
 
+  it.each([
+    ['Ctrl+Y', { key: 'y' }],
+    ['Ctrl+Shift+Z', { key: 'Z', shiftKey: true }]
+  ])('dado algo desfeito, quando aperto %s, então ele volta', async (_nome, tecla) => {
+    await abrirNoLeaf(arquivoFalso('um.md', 'primeiro').arquivo);
+    digitar('x');
+    fireEvent.keyDown(editorNaTela().contentDOM, { key: 'z', ctrlKey: true });
+    expect(textoDoEditor()).toBe('primeiro');
+    fireEvent.keyDown(editorNaTela().contentDOM, { ...tecla, keyCode: tecla.key.toUpperCase().charCodeAt(0), ctrlKey: true });
+    expect(textoDoEditor()).toBe('xprimeiro');
+  });
+
   it('dado um arquivo já aberto, quando o abro de novo, então vou para a aba dele', async () => {
     await abrirNoLeaf(arquivoFalso('nota.md', 'texto').arquivo);
     botao('Bem-vindo ao Leaf');
