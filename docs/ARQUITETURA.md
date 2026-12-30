@@ -36,7 +36,7 @@ public.anotacoes
   escritorio_id  uuid  → multi-escritório, com RLS
   codigo         text  → curto e aleatório, gerado por gatilho; estável
   titulo         text  → até 300 caracteres
-  texto          text  → Markdown puro, até 20.000 caracteres
+  texto          text  → Markdown puro, até 200.000 caracteres (desde a migração 20261119020000)
   responsavel_id uuid
   participantes  uuid[] (até 20)
   ligada_a       text[] → módulos dos itens ligados
@@ -449,7 +449,7 @@ Levantado em 28/11, do que sobrou de `regras/aoVivo.ts`, `regras/formatacao.ts`,
 | Peça | Para quê no Leaf |
 |---|---|
 | `soEscondido` nas setas | a seta não fazer uma parada que não se vê ao lado de um sinal escondido |
-| `acompanharValor`, `caberNoLimite` | quando o arquivo muda por fora (outro programa, sincronização), aplicar só a diferença e respeitar o teto de 20.000 caracteres |
+| `acompanharValor`, `caberNoLimite` | quando o arquivo muda por fora (outro programa, sincronização), aplicar só a diferença e respeitar o teto de 200.000 caracteres |
 | `TextoFormatado` | o modo leitura, sem edição |
 | `regras/pastas.ts` — `arvoreDePastas`, `caminhoDaPasta`, `pastasDescendentes`, `erroDoNomeDaPasta`, `erroAoMoverPasta` | a árvore de pastas do disco, já com as mensagens prontas |
 | `regras/anotacaoEmMarkdown.ts` | o frontmatter, na ida e na volta |
