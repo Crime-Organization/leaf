@@ -107,6 +107,8 @@ O Supabase *já é* a API: PostgREST com as tabelas e as regras de RLS por `escr
 
 ### D5. Conflito: uma coluna `versao` na anotação
 
+> **Revista na D36** (30/12/2026): o SEMPER já confere o `atualizado_em` ao gravar o texto, e a primeira versão usa isso, sem mudança no banco.
+
 Hoje o banco carimba `atualizado_em` e `atualizado_por`, o que serve para exibir, mas não para detectar edição concorrente com segurança (dois relógios diferentes, duas gravações no mesmo segundo).
 
 Proposta: uma migração **que só acrescenta** em `anotacoes`:
@@ -120,6 +122,8 @@ O gatilho `carimbo` passa a incrementar `versao`. O Leaf manda sempre `update �
 Isso é uma mudança no SEMPER e **não sai do Leaf direto para lá**. O caminho é: preparar num **branch** do repositório do SEMPER, apresentar o que mudou para o dono revisar, e só depois juntar ao `main`. Na hora de juntar, valem as regras do SEMPER: tarefa no quadro antes, migração só acrescentando, versão anterior do site continuando a funcionar. Ver [AGENTS.md](../AGENTS.md).
 
 ### D6. Espelho local cifrado, e só do que foi aberto
+
+> **Substituída pela D36** (30/12/2026): baixa tudo o que a pessoa vê no SEMPER, numa pasta escolhida por ela, com PIN para abrir sem internet.
 
 `anotacoes.texto` guarda dados de clientes. Um espelho completo no disco colocaria dados pessoais fora do Supabase, o que pesa sob a LGPD.
 
@@ -403,6 +407,41 @@ Botões de alinhar a coluna, alças na borda para arrastar e Alt com as setas. O
 - **Recentes:** 15, em `sessao.json`, só no instalado. Dá para limpar a lista.
 - **Renomear e mover** nunca passam por cima de outro arquivo. Entre discos, copia e só então tira o de antes.
 - **Textos antigos:** UTF-16 com marca e, no que não é UTF-8, o ANSI do Windows (windows-1252). Salvar grava em UTF-8, e o pé da tela avisa antes. Um arquivo com byte zero não é texto, e é recusado.
+
+### D36. A ligação com o SEMPER e a pasta criptografada
+
+**Só registrado: nada foi feito ainda.** Combinado com o dono em 30/12/2026. Substitui a D6.
+
+**O que o dono decidiu**
+
+- Ao ligar a conta, a pessoa **escolhe a pasta** da sincronia, de preferência fora das pastas do sistema e fácil de achar (ex.: `C:\SEMPER`).
+- Baixam-se **todas as anotações que a pessoa vê** no SEMPER.
+- Os arquivos ficam **criptografados** e só abrem no Leaf, com a conta ligada. Copiados para outro computador, não abrem. Os documentos comuns continuam abrindo sem conta.
+- O **nome do arquivo é o código da anotação** no SEMPER (ex.: `A7K2QX`). No Leaf, a pessoa vê o título.
+- **Sem internet**, a pessoa abre com um **PIN de quatro dígitos**. O Windows Hello pode ser oferecido, mas o programa também vai existir em outros sistemas: o desbloqueio tem de ficar pronto, ou fácil de fazer, para eles.
+- **Prazo sem conexão: 15 dias.** Depois disso, só abre depois de conectar uma vez.
+
+**O que foi proposto e o dono não contestou**
+
+- O Leaf entra **direto, com a conta da pessoa** (senha e duas etapas), sem API nova. O banco mostra só o que ela já vê no site (D4).
+- A chave **não vai por e-mail**. Ela é criada em cada computador no primeiro login e fica no cofre do sistema. Trocou de computador, a pessoa entra com a conta e baixa de novo, com outra chave.
+- Apagar um arquivo da pasta não apaga no SEMPER: o Leaf baixa de novo.
+- O que se escreve sem internet entra numa fila e sobe quando a conexão volta. Se outra pessoa mudou o mesmo texto, o Leaf pergunta qual fica.
+- Quem perde o acesso ao escritório tem os arquivos apagados na próxima conexão. Sair da conta também apaga.
+- As cópias automáticas (D29) não valem para as anotações do SEMPER.
+
+**Como fazer valer em qualquer sistema**
+
+- O PIN é a base, igual em todos. Windows Hello, Touch ID e os outros são um atalho a mais, atrás de uma mesma peça ("desbloquear"), com uma versão por sistema.
+- O mesmo vale para o cofre da chave: Windows, macOS (Keychain) e Linux (Secret Service), atrás de uma peça só.
+- O PIN tem só 10 mil combinações. Por isso ele **nunca é a chave** nem serve para gerá-la: só libera a que está no cofre.
+
+**A confirmar com o dono, antes de fazer**
+
+- Limite de erros do PIN: sugestão de 5, e aí só abre com a conta e internet.
+- Se o Leaf muda só o texto, o título e a pasta (sugestão), e se as arquivadas aparecem (sugestão: não).
+
+**Ordem sugerida:** primeiro entrar, ver as pastas, abrir e salvar com internet; depois a pasta criptografada, o PIN e a fila de envio.
 
 ---
 

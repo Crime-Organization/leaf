@@ -121,7 +121,7 @@ As etapas do programa:
 
 1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER, abrindo e salvando arquivos `.md` em abas. Abrir uma pasta inteira saiu do plano (ver D22).
 2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos. Android e iPhone ficam **adiados** (decisão do dono, 24/12/2026; ver D17).
-3. **Login e espelho** — entrar com a conta do SEMPER e navegar pelas pastas de lá; manter as anotações no disco, cifradas, só as que a pessoa abriu.
+3. **Login e espelho** — entrar com a conta do SEMPER e navegar pelas pastas de lá; baixar as anotações que a pessoa vê para uma pasta escolhida por ela, criptografadas, com PIN para abrir sem internet (ver D36).
 4. **Sincronização** — fila de envio, detecção de edição concorrente e resolução por escolha da pessoa.
 
 Detalhes de cada etapa, e o porquê de cada decisão, em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
