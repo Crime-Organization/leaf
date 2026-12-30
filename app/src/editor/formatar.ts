@@ -3,11 +3,11 @@
 //
 // A regra é quem manda: cada botão só chama uma função pura de `regras/`, que recebe o texto e o
 // trecho escolhido e devolve o texto novo com o trecho escolhido novo. Nada de manipular o texto à mão aqui.
-import { alternarCodigoNoLeaf, alternarInicioNoLeaf, alternarMarcaNoLeaf, porNotaDeRodape, type MarcaDoLeaf } from '../regras/escritaNoLeaf';
+import { alternarCodigoNoLeaf, alternarInicioNoLeaf, alternarMarcaNoLeaf, limparFormatacao, porNotaDeRodape, type MarcaDoLeaf } from '../regras/escritaNoLeaf';
 import { linkPermitido, porLink, tirarLink, type Escolha } from '../regras/formatacao';
 
 /** Os desenhos dos botões que não são letra. */
-export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'tachado' | 'realce' | 'rodape' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar' | 'menu' | 'mais' | 'salvarComo' | 'manual' | 'sobre' | 'recuperar' | 'janela' | 'telaCheia' | 'minimizar' | 'maximizar' | 'restaurar' | 'setinha';
+export type NomeDoIcone = 'texto' | 'lista' | 'numerada' | 'caixinha' | 'citacao' | 'codigo' | 'vinculo' | 'tachado' | 'realce' | 'rodape' | 'sublinhado' | 'sobrescrito' | 'subscrito' | 'limpar' | 'lupa' | 'novo' | 'abrir' | 'salvar' | 'fechar' | 'menu' | 'mais' | 'salvarComo' | 'manual' | 'sobre' | 'recuperar' | 'janela' | 'telaCheia' | 'minimizar' | 'maximizar' | 'restaurar' | 'setinha';
 
 /** Um botão da barra. Sem `regra`, ele precisa de algo antes de agir (o Link pede o endereço). */
 export interface ItemDaBarra {
@@ -24,11 +24,13 @@ export interface ItemDaBarra {
   regra?: (escolha: Escolha) => Escolha;
   /** A marca que, sem nada escolhido, vale para o que se digitar, em vez de a regra pôr os sinais vazios no texto. */
   marca?: MarcaDoLeaf;
+  /** Se, sem ser uma marca, vale também dentro de uma célula de tabela. */
+  naCelula?: true;
 }
 
 /**
  * Os nove botões do SEMPER, na ordem dele (negrito, itálico, cabeçalho, lista, lista numerada, lista de tarefas, citação,
- * código e link), e os três do Leaf.
+ * código e link), e depois os do Leaf.
  */
 export const ITENS_DA_BARRA: ItemDaBarra[] = [
   { nome: 'Negrito', atalho: 'Ctrl+B', direto: true, letra: 'B', marca: 'negrito', regra: escolha => alternarMarcaNoLeaf(escolha, 'negrito') },
@@ -42,7 +44,11 @@ export const ITENS_DA_BARRA: ItemDaBarra[] = [
   { nome: 'Link', atalho: 'Ctrl+K', icone: 'vinculo' },
   { nome: 'Riscado', atalho: 'Ctrl+Shift+X', direto: true, icone: 'tachado', marca: 'tachado', regra: escolha => alternarMarcaNoLeaf(escolha, 'tachado') },
   { nome: 'Marca-texto', atalho: 'Ctrl+Shift+H', icone: 'realce', marca: 'realce', regra: escolha => alternarMarcaNoLeaf(escolha, 'realce') },
-  { nome: 'Nota de rodapé', atalho: 'Ctrl+Shift+F', icone: 'rodape', regra: porNotaDeRodape }
+  { nome: 'Nota de rodapé', atalho: 'Ctrl+Shift+F', icone: 'rodape', regra: porNotaDeRodape },
+  { nome: 'Sublinhado', atalho: 'Ctrl+U', icone: 'sublinhado', marca: 'sublinhado', regra: escolha => alternarMarcaNoLeaf(escolha, 'sublinhado') },
+  { nome: 'Sobrescrito', atalho: 'Ctrl+Shift+6', icone: 'sobrescrito', marca: 'sobrescrito', regra: escolha => alternarMarcaNoLeaf(escolha, 'sobrescrito') },
+  { nome: 'Subscrito', atalho: 'Ctrl+Shift+5', icone: 'subscrito', marca: 'subscrito', regra: escolha => alternarMarcaNoLeaf(escolha, 'subscrito') },
+  { nome: 'Limpar formatação', atalho: 'Ctrl+\\', icone: 'limpar', naCelula: true, regra: limparFormatacao }
 ];
 
 /** O nome que o leitor de tela lê e a dica que aparece. */

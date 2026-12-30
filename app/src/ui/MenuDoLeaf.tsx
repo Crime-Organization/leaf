@@ -1,8 +1,9 @@
-// O menu dos três tracinhos: o que se faz com o documento, a largura do texto e o tema.
+// O menu dos três tracinhos: o que se faz com o documento, a letra, a largura do texto e o tema.
 // O painel é o "popover" do navegador: o Esc e o clique fora já o fecham.
-import { LARGURA, TEMA, type Largura, type Tema } from '../arquivos/preferencias';
+import { CORRETOR, ESPACO, FONTE, LARGURA, TAMANHO, TEMA } from '../arquivos/preferencias';
 import type { NomeDoIcone } from '../editor/formatar';
 import { Icone } from '../editor/Icone';
+import type { Preferencias, usePreferencias } from './usePreferencias';
 
 const PAINEL = 'menu-do-leaf';
 
@@ -37,10 +38,8 @@ export function BotoesDoPainel({ itens, painel }: { itens: ItemDoMenu[]; painel:
 
 interface Props {
   itens: ItemDoMenu[];
-  largura: Largura;
-  aoEscolherLargura: (largura: Largura) => void;
-  tema: Tema;
-  aoEscolherTema: (tema: Tema) => void;
+  preferencias: Preferencias;
+  aoEscolher: ReturnType<typeof usePreferencias>['escolher'];
 }
 
 interface PropsDaEscolha<T extends string> {
@@ -65,7 +64,19 @@ function Escolha<T extends string>({ titulo, className, opcoes, escolhida, aoEsc
   );
 }
 
-export function MenuDoLeaf({ itens, largura, aoEscolherLargura, tema, aoEscolherTema }: Props) {
+/** Uma escolha que cabe numa linha só. */
+function EscolhaNaLinha<T extends string>({ titulo, opcoes, escolhida, aoEscolher }: Omit<PropsDaEscolha<T>, 'className'>) {
+  return (
+    <label className="painel-item">
+      {titulo}
+      <select value={escolhida} onChange={e => aoEscolher(e.target.value as T)}>
+        {opcoes.map(({ valor, nome }) => <option key={valor} value={valor}>{nome}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function MenuDoLeaf({ itens, preferencias: p, aoEscolher }: Props) {
   return (
     <>
       <button type="button" className="topo-botao botao-do-menu" aria-label="Menu" title="Menu" popoverTarget={PAINEL}>
@@ -73,8 +84,14 @@ export function MenuDoLeaf({ itens, largura, aoEscolherLargura, tema, aoEscolher
       </button>
       <div id={PAINEL} className="painel" popover="auto">
         <BotoesDoPainel itens={itens} painel={PAINEL} />
-        <Escolha titulo="Largura do texto" className="escolha-da-largura" opcoes={LARGURA.opcoes} escolhida={largura} aoEscolher={aoEscolherLargura} />
-        <Escolha titulo="Tema" className="escolha-do-tema" opcoes={TEMA.opcoes} escolhida={tema} aoEscolher={aoEscolherTema} />
+        <div className="escolha-do-menu">
+          <EscolhaNaLinha titulo="Letra" opcoes={FONTE.opcoes} escolhida={p.fonte} aoEscolher={v => aoEscolher('fonte', v)} />
+          <EscolhaNaLinha titulo="Tamanho da letra" opcoes={TAMANHO.opcoes} escolhida={p.tamanho} aoEscolher={v => aoEscolher('tamanho', v)} />
+          <EscolhaNaLinha titulo="Espaço entre linhas" opcoes={ESPACO.opcoes} escolhida={p.espaco} aoEscolher={v => aoEscolher('espaco', v)} />
+          <EscolhaNaLinha titulo="Corretor ortográfico" opcoes={CORRETOR.opcoes} escolhida={p.corretor} aoEscolher={v => aoEscolher('corretor', v)} />
+        </div>
+        <Escolha titulo="Largura do texto" className="escolha-da-largura" opcoes={LARGURA.opcoes} escolhida={p.largura} aoEscolher={v => aoEscolher('largura', v)} />
+        <Escolha titulo="Tema" className="escolha-do-tema" opcoes={TEMA.opcoes} escolhida={p.tema} aoEscolher={v => aoEscolher('tema', v)} />
       </div>
     </>
   );

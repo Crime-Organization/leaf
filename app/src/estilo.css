@@ -54,6 +54,7 @@
   --faixa: #e9e9e3;
 
   --font: 'Lato', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-do-texto: var(--font);
   --font-codigo: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Os títulos da nota, medidos a partir da letra da nota, como no Obsidian */
@@ -251,6 +252,21 @@ textarea {
   background: var(--marca-texto);
   color: var(--ink);
 }
+.ao-vivo-sublinhado {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.ao-vivo-sobrescrito,
+.ao-vivo-subscrito {
+  font-size: 0.75em;
+  line-height: 0;
+}
+.ao-vivo-sobrescrito {
+  vertical-align: super;
+}
+.ao-vivo-subscrito {
+  vertical-align: sub;
+}
 .ao-vivo-link {
   color: var(--accent-ink);
   font-weight: 700;
@@ -429,7 +445,7 @@ textarea {
   align-items: center;
   gap: 10px;
   margin: 0 0 14px;
-  padding: 6px 0 8px;
+  padding: 6px var(--margem) 8px;
   background: var(--bg);
   overflow-x: auto;
   scrollbar-width: none;
@@ -541,7 +557,7 @@ textarea {
 }
 .editor-ao-vivo .cm-editor .cm-panels-top {
   top: 8px;
-  margin-bottom: 14px;
+  margin: 0 var(--margem) 14px;
 }
 .editor-ao-vivo .cm-editor .cm-panel.cm-search {
   display: flex;
@@ -828,6 +844,12 @@ textarea {
   height: 100dvh;
 }
 
+/* O que não é o documento não se escolhe com ele. */
+.topo,
+.endereco,
+.pe {
+  user-select: none;
+}
 .topo {
   display: flex;
   align-items: center;
@@ -1050,12 +1072,17 @@ textarea {
   display: none;
 }
 
-/* A coluna: o título, a barra e o texto alinhados no mesmo eixo. */
+/* A coluna: o título, a barra e o texto alinhados no mesmo eixo. Cada um vai de uma borda à outra, com a margem por dentro: o
+   clique ao lado ou embaixo do texto ainda é dele, e leva o cursor à linha dessa altura. */
 .coluna {
   --respiro: 32px;
-  max-width: calc(var(--largura-do-texto) + 2 * var(--respiro));
-  margin: 0 auto;
-  padding: 26px var(--respiro) 45vh;
+  --margem: max(var(--respiro), (100% - var(--largura-do-texto)) / 2);
+  --sobra-no-fim: 45vh;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-top: 26px;
+  font-family: var(--fonte-do-texto);
 }
 /* As larguras que a pessoa escolhe (arquivos/preferencias.ts); a normal é a de :root. */
 .app[data-largura='estreita'] {
@@ -1066,6 +1093,34 @@ textarea {
 }
 .app[data-largura='inteira'] {
   --largura-do-texto: 100%;
+}
+/* A letra que a pessoa escolhe; a normal é a de :root. */
+.app[data-fonte='sistema'] {
+  --fonte-do-texto: system-ui, 'Segoe UI', sans-serif;
+}
+.app[data-fonte='serifa'] {
+  --fonte-do-texto: Georgia, Cambria, 'Times New Roman', serif;
+}
+.app[data-fonte='maquina'] {
+  --fonte-do-texto: var(--font-codigo);
+}
+.app[data-tamanho='pequeno'] {
+  --texto-nota: 14px;
+  --texto-tabela: 12.5px;
+}
+.app[data-tamanho='grande'] {
+  --texto-nota: 19px;
+  --texto-tabela: 16.5px;
+}
+.app[data-tamanho='maior'] {
+  --texto-nota: 23px;
+  --texto-tabela: 20px;
+}
+.app[data-espaco='justo'] {
+  --passo-da-nota: 1.4;
+}
+.app[data-espaco='folgado'] {
+  --passo-da-nota: 2;
 }
 
 /* O painel que abre embaixo do botão do menu. */
@@ -1108,6 +1163,16 @@ textarea {
   height: 15px;
   margin: 0;
   accent-color: var(--accent);
+}
+.painel-item select {
+  max-width: 130px;
+  margin-left: auto;
+  padding: 3px 4px;
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
 }
 .painel-item kbd {
   margin-left: auto;
@@ -1158,12 +1223,12 @@ textarea {
   display: block;
   width: 100%;
   margin: 0 0 6px;
-  padding: 0;
+  padding: 0 var(--margem);
   border: 0;
   background: none;
   color: var(--ink);
   font-family: inherit;
-  font-size: 2.3rem;
+  font-size: calc(var(--texto-nota) * 2.3);
   font-weight: 900;
   letter-spacing: -0.025em;
   line-height: 1.15;
@@ -1171,6 +1236,11 @@ textarea {
 /* Sem a barra entre os dois, o texto precisa de mais ar. */
 .titulo:has(+ .editor-ao-vivo) {
   margin-bottom: 20px;
+}
+/* Escolhido junto com o texto, pelo Ctrl+Shift+A. */
+.titulo:has(~ .editor-ao-vivo .com-titulo) {
+  background: Highlight content-box;
+  color: HighlightText;
 }
 .titulo::placeholder {
   color: var(--faint);
@@ -1193,8 +1263,8 @@ textarea {
   white-space: nowrap;
 }
 
+.botao-do-pe,
 .aviso-das-copias {
-  margin-left: auto;
   padding: 0;
   border: 0;
   background: none;
@@ -1204,26 +1274,37 @@ textarea {
   text-decoration: underline;
   cursor: pointer;
 }
-.versao-nova {
+/* O primeiro aviso vai para a direita, com os outros atrás. */
+.pe > span + :is(button, .versao-nova) {
   margin-left: auto;
+}
+.versao-nova {
   color: var(--accent);
   font-weight: 700;
 }
 
 /* Como no SEMPER: quem rola é a área, não o editor — assim o título e a barra acompanham o texto. */
 .editor-ao-vivo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
+}
+.editor-ao-vivo .cm-editor {
+  flex: 1;
 }
 
 .editor-ao-vivo .cm-editor .cm-scroller {
+  flex: 1;
   overflow: visible;
   padding: 0;
 }
 
 .editor-ao-vivo .cm-editor .cm-content {
+  align-self: stretch;
   max-width: none;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--margem) var(--sobra-no-fim);
 }
 
 .editor-ao-vivo .cm-selectionBackground {
@@ -1244,11 +1325,11 @@ textarea {
   }
   .coluna {
     --respiro: 18px;
+    --sobra-no-fim: 40vh;
     padding-top: 18px;
-    padding-bottom: 40vh;
   }
   .titulo {
-    font-size: 1.6rem;
+    font-size: calc(var(--texto-nota) * 1.6);
   }
   .marca-nome,
   .pe span:nth-child(2) {

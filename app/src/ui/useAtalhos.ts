@@ -2,17 +2,20 @@
 import { useEffect, useRef } from 'react';
 import { fecharEstaJanela, instalado, novaJanela, telaCheia } from '../arquivos/nativos';
 import type { useDocumentos } from '../arquivos/useDocumentos';
+import type { useZoom } from './useZoom';
 
 type Documentos = Pick<
   ReturnType<typeof useDocumentos>,
   'ativa' | 'salvar' | 'salvarComo' | 'abrir' | 'novo' | 'fechar' | 'reabrir' | 'andar' | 'mostrarPosicao' | 'moverDeLado'
->;
+> & { escolherTudo: (comTitulo: boolean) => void; zoom: Pick<ReturnType<typeof useZoom>, 'aumentar' | 'diminuir' | 'normal'> };
 type Atalhos = Record<string, (d: Documentos) => unknown>;
 
 const EM_TODO_LUGAR: Atalhos = {
   'Ctrl+s': d => d.salvar(),
   'Ctrl+o': d => d.abrir(),
-  F12: d => d.salvarComo()
+  F12: d => d.salvarComo(),
+  'Ctrl+a': d => d.escolherTudo(false),
+  'Ctrl+Shift+a': d => d.escolherTudo(true)
 };
 
 const nada = () => {};
@@ -35,6 +38,12 @@ const SO_INSTALADO: Atalhos = {
   'Ctrl+9': d => d.mostrarPosicao(-1),
   'Ctrl+n': () => novaJanela(),
   'Ctrl+Shift+w': () => fecharEstaJanela(),
+  // O "+" fica na tecla do "=", com o Shift ou sem ele.
+  'Ctrl+=': d => d.zoom.aumentar(),
+  'Ctrl++': d => d.zoom.aumentar(),
+  'Ctrl+Shift++': d => d.zoom.aumentar(),
+  'Ctrl+-': d => d.zoom.diminuir(),
+  'Ctrl+0': d => d.zoom.normal(),
   F11: () => telaCheia(),
   // Recarregar a tela fecharia as abas.
   F5: nada,
@@ -48,6 +57,10 @@ const nomeDaTecla = (e: KeyboardEvent) =>
 
 const ONDE_SE_ESCREVE = 'input, textarea, [contenteditable]';
 
+/** Onde se escreve, estes são do próprio campo: numa célula ou no título, o Ctrl+A escolhe só o que está ali. */
+const DO_CAMPO = new Set(['Ctrl+a']);
+const ondeSeEscreve = ({ target }: Event) => target instanceof Element && target.closest(ONDE_SE_ESCREVE) !== null;
+
 export function useAtalhos(documentos: Documentos) {
   const atuais = useRef(documentos);
   atuais.current = documentos;
@@ -55,8 +68,9 @@ export function useAtalhos(documentos: Documentos) {
   useEffect(() => {
     const atalhos = instalado() ? { ...EM_TODO_LUGAR, ...SO_INSTALADO } : EM_TODO_LUGAR;
     const aoApertar = (evento: KeyboardEvent) => {
-      const acao = atalhos[nomeDaTecla(evento)];
-      if (!acao || evento.altKey) return;
+      const tecla = nomeDaTecla(evento);
+      const acao = atalhos[tecla];
+      if (!acao || evento.altKey || (DO_CAMPO.has(tecla) && ondeSeEscreve(evento))) return;
       evento.preventDefault();   // senão o navegador abriria ou salvaria a página, ou abriria as ferramentas dele (F12)
       evento.stopPropagation();   // nem a tabela, em que o Tab anda pelas células
       if (!evento.repeat && !document.querySelector('dialog[open]')) void acao(atuais.current);
@@ -69,7 +83,7 @@ export function useAtalhos(documentos: Documentos) {
   useEffect(() => {
     if (!instalado()) return;
     const semMenu = (evento: MouseEvent) => {
-      if (!(evento.target instanceof Element && evento.target.closest(ONDE_SE_ESCREVE))) evento.preventDefault();
+      if (!ondeSeEscreve(evento)) evento.preventDefault();
     };
     window.addEventListener('contextmenu', semMenu);
     return () => window.removeEventListener('contextmenu', semMenu);

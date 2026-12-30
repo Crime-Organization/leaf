@@ -13,11 +13,13 @@ let windows: {
   disco: Record<string, string>; escolha: string | null; pedidos: string[]; fechou: boolean;
   /** As janelas que o Leaf abriu, com a aba levada, e os arquivos que estão em outra. */
   janelas: unknown[]; versaoNova: () => string | null; emOutra: string[]; informados: string[];
+  /** As outras janelas do Leaf (o nome e o título), as abas que elas mandaram e as que foram para elas. */
+  zoom: number; outras: [string, string][]; chegadas: unknown[]; levadas: { destino: string; aba: unknown }[];
 };
 
 beforeAll(simularJanelas);
 beforeEach(() => {
-  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], versaoNova: () => null, emOutra: [], informados: [] };
+  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], versaoNova: () => null, emOutra: [], informados: [], outras: [], chegadas: [], levadas: [], zoom: 1 };
   const comandos: Record<string, (dados: Record<string, string>) => unknown> = {
     escolher_para_abrir: () => windows.escolha,
     escolher_para_salvar: () => windows.escolha,
@@ -29,8 +31,12 @@ beforeEach(() => {
     gravar_arquivo: ({ caminho, conteudo }) => { windows.disco[caminho] = conteudo; },
     versao_nova: () => windows.versaoNova(),
     nova_janela: ({ aba }) => { windows.janelas.push(aba); },
+    outras_janelas: () => windows.outras,
+    abas_chegadas: () => windows.chegadas.splice(0),
+    levar_aba: ({ destino, aba }) => { windows.levadas.push({ destino, aba }); },
     mostrar_em_outra_janela: ({ caminho }) => windows.emOutra.includes(caminho),
     informar_abertos: ({ caminhos }) => { windows.informados = caminhos as unknown as string[]; },
+    'plugin:webview|set_webview_zoom': ({ value }) => { windows.zoom = Number(value); },
     'plugin:window|is_maximized': () => false,
     'plugin:window|destroy': () => { windows.fechou = true; }
   };
@@ -270,6 +276,44 @@ describe('as janelas', () => {
     await waitFor(() => expect(windows.disco[NOTA]).toBe('xtexto'));
   });
 
+  it('dada outra janela já aberta, quando levo uma aba para ela pelo menu, então vai com o que não foi salvo e sai desta', async () => {
+    windows.outras = [['janela-0', 'Ata - Leaf']];
+    await abrirComANota();
+    digitar('x');
+    noMenuDaAba('nota.md, não salvo', 'Levar para a janela "Ata"');
+    await waitFor(() => expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf']));
+    expect(windows.levadas).toMatchObject([{ destino: 'janela-0', aba: { nome: 'nota.md', caminho: NOTA, documento: { texto: 'xtexto' } } }]);
+    expect(windows.fechou).toBe(false);
+  });
+
+  it('dada a única aba da janela, quando a levo para outra já aberta, então esta janela se fecha', async () => {
+    windows.outras = [['janela-0', 'Ata - Leaf']];
+    render(<App />);
+    await act(async () => {});
+    noMenuDaAba('Bem-vindo ao Leaf', 'Levar para a janela "Ata"');
+    await waitFor(() => expect(windows.fechou).toBe(true));
+    expect(windows.levadas).toHaveLength(1);
+  });
+
+  it('dada uma aba solta aqui por outra janela, então ela aparece à vista, com o que não foi salvo', async () => {
+    await abrirComANota();
+    digitar('x');
+    noMenuDaAba('nota.md, não salvo', 'Levar para uma nova janela');
+    await waitFor(() => expect(windows.janelas).toHaveLength(1));
+    windows.chegadas = JSON.parse(JSON.stringify(windows.janelas));
+    await act(() => emit('ha-arquivos-pedidos'));
+    await esperarArquivo('C: / Notas / Notas / nota.md');
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'nota.md, não salvo']);
+    expect(textoDoEditor()).toBe('xtexto');
+  });
+
+  it('dado o pedido de outra janela, quando ela quer uma aba daqui, então a aba vai', async () => {
+    await abrirComANota();
+    await act(() => emit('pedir-aba', { numero: 1, destino: 'janela-0' }));
+    await waitFor(() => expect(windows.levadas).toHaveLength(1));
+    expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf']);
+  });
+
   it('dado um arquivo aberto em outra janela, quando o abro, então ele não abre de novo aqui', async () => {
     windows.emOutra = [NOTA];
     windows.escolha = NOTA;
@@ -293,6 +337,24 @@ describe('as janelas', () => {
     act(() => { window.dispatchEvent(new Event('storage')); });
     expect(document.documentElement.dataset.tema).toBe('escuro');
     localStorage.clear();
+  });
+});
+
+describe('o zoom', () => {
+  it('dadas as teclas e a roda com Ctrl, então a tela inteira cresce e diminui, e fica assim na próxima vez', async () => {
+    render(<App />);
+    tecla('=');
+    tecla('+', SHIFT);
+    await waitFor(() => expect(windows.zoom).toBe(1.25));
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: 100 });
+    await waitFor(() => expect(windows.zoom).toBe(1.1));
+    cleanup();
+    windows.zoom = 1;
+    render(<App />);
+    await waitFor(() => expect(windows.zoom).toBe(1.1));
+    botao('Zoom de 110%');
+    await waitFor(() => expect(windows.zoom).toBe(1));
+    expect(screen.queryByRole('button', { name: /^Zoom/ })).toBeNull();
   });
 });
 

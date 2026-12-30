@@ -10,11 +10,13 @@ interface Props {
   texto: string;
   /** Se é a aba ativa. As outras ficam montadas, mas escondidas. */
   aVista: boolean;
+  /** Se o corretor do aparelho sublinha os erros. */
+  corretor: boolean;
   aoMudar: (mudanca: { titulo?: string; texto?: string }) => void;
   aoPronto: (api: ApiDoEditor) => void;
 }
 
-export function DocumentoNaTela({ titulo, texto, aVista, aoMudar, aoPronto }: Props) {
+export function DocumentoNaTela({ titulo, texto, aVista, corretor, aoMudar, aoPronto }: Props) {
   /** O editor, para a barra de formatação. */
   const [api, setApi] = useState<ApiDoEditor | null>(null);
 
@@ -33,10 +35,14 @@ export function DocumentoNaTela({ titulo, texto, aVista, aoMudar, aoPronto }: Pr
           placeholder="Documento sem título"
           aria-label="Título do documento"
           maxLength={300}
+          spellCheck={corretor}
         />
         {porToque() && <BarraDeFormatacao editor={api} />}
         <EditorAoVivo
           texto={texto}
+          titulo={titulo}
+          corretor={corretor}
+          aoMudarTitulo={novo => aoMudar({ titulo: novo })}
           aoMudar={novo => aoMudar({ texto: novo })}
           aoPronto={pronta => {
             setApi(pronta);

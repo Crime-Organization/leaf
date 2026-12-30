@@ -7,7 +7,7 @@
 //
 // NO CELULAR (pedido do dono, 23/12/2026) basta tocar na linha. As teclas continuam seguindo as regras, então apagar e escrever ali
 // não estraga a formatação.
-import { EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
+import { Compartment, EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
 import { openSearchPanel } from '@codemirror/search';
 import { Decoration, EditorView, keymap, showTooltip, WidgetType, type DecorationSet, type Tooltip } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, redo } from '@codemirror/commands';
@@ -48,7 +48,8 @@ import { buscaNoTexto } from './busca';
 import { ITENS_DA_BARRA, teclaDe, type ItemDaBarra } from './formatar';
 import { abrirLinkDoClique, atributosDoLink, CLASSE, classesDoDestaque } from './destaques';
 import { menuDoTexto } from './menuDoTexto';
-import { celulaEmFoco, entrarNaTabela, ESCRITA_NA_TABELA, marcarNaCelula, TabelaAoVivo } from './tabelaAoVivo';
+import { escolherTudo, tituloJunto } from './tituloJunto';
+import { aplicarNaCelula, celulaEmFoco, entrarNaTabela, ESCRITA_NA_TABELA, marcarNaCelula, TabelaAoVivo } from './tabelaAoVivo';
 
 /** O prefixo das classes de cada tipo de linha. */
 const CLASSE_DA_LINHA = 'ao-vivo-linha-';
@@ -175,9 +176,15 @@ class ComecoDaCaixa extends WidgetType {
 type TipoDaMarcacao = MarcacaoDoLeaf['tipo'];
 type MarcacaoDo<T extends TipoDaMarcacao> = Extract<MarcacaoDoLeaf, { tipo: T }>;
 
+/** As linhas em que o corretor só acharia erros que não são. */
+const SEM_CORRETOR = new Set(['cerca', 'codigo']);
+
 /** A decoração de cada tipo de marcação da regra. */
 const DECORACAO: { [T in TipoDaMarcacao]: (m: MarcacaoDo<T>) => Range<Decoration> } = {
-  linha: m => Decoration.line({ class: m.classe.split(' ').map(c => CLASSE_DA_LINHA + c).join(' ') }).range(m.inicio),
+  linha: m => Decoration.line({
+    class: m.classe.split(' ').map(c => CLASSE_DA_LINHA + c).join(' '),
+    attributes: SEM_CORRETOR.has(m.classe) ? { spellcheck: 'false' } : undefined
+  }).range(m.inicio),
   esconder: m => Decoration.replace(m.leitura ? { widget: new Leitura(m.leitura) } : {}).range(m.inicio, m.fim),
   destaque: m => Decoration.mark({
     class: classesDoDestaque(m.marcas, m.link),
@@ -187,6 +194,7 @@ const DECORACAO: { [T in TipoDaMarcacao]: (m: MarcacaoDo<T>) => Range<Decoration
   caixinha: m => Decoration.replace({ widget: new Caixinha(m.marcada, m.troca, m.nome) }).range(m.inicio, m.fim),
   divisoria: m => Decoration.replace({ widget: new Divisoria() }).range(m.inicio, m.fim),
   realce: m => Decoration.mark({ class: CLASSE + 'realce' }).range(m.inicio, m.fim),
+  etiqueta: m => Decoration.mark({ class: CLASSE + m.marca }).range(m.inicio, m.fim),
   chamada: m => Decoration.replace({ widget: new NumeroDaNota(m.nome, false, m.dica) }).range(m.inicio, m.fim),
   comecoDaNota: m => Decoration.replace({ widget: new NumeroDaNota(m.nome, true) }).range(m.inicio, m.fim),
   comecoDaCaixa: m => Decoration.replace({ widget: new ComecoDaCaixa(m.estilo, m.rotulo, m.semTitulo) }).range(m.inicio, m.fim)
@@ -196,7 +204,7 @@ const decoracao = (m: MarcacaoDoLeaf) => (DECORACAO[m.tipo] as (m: MarcacaoDoLea
 
 /** As marcações só do Leaf, e se tomam o lugar do texto (então o cursor as pula inteiras). */
 const TOMA_O_LUGAR_NO_LEAF: Record<Exclude<TipoDaMarcacao, Marcacao['tipo']>, boolean> = {
-  realce: false, chamada: true, comecoDaNota: true, comecoDaCaixa: true
+  realce: false, etiqueta: false, chamada: true, comecoDaNota: true, comecoDaCaixa: true
 };
 const toma = (m: MarcacaoDoLeaf) =>
   m.tipo in TOMA_O_LUGAR_NO_LEAF ? TOMA_O_LUGAR_NO_LEAF[m.tipo as keyof typeof TOMA_O_LUGAR_NO_LEAF] : tomaOLugar(m as Marcacao);
@@ -319,6 +327,8 @@ export interface ApiDoEditor {
   quandoAtalho: (atender: (item: ItemDaBarra) => void) => void;
   /** Se a pessoa está escrevendo numa célula de tabela, onde só cabem as marcas. */
   naCelula: () => boolean;
+  /** Escolhe o texto inteiro, com o título ou sem ele. */
+  escolherTudo: (comTitulo: boolean) => void;
   /** Abre o painel de localizar e substituir. */
   localizar: () => void;
   /** Onde desenhar a barra que aparece junto do trecho escolhido. */
@@ -358,6 +368,10 @@ const encostaEmTabela = (state: EditorState) => {
 
 /** Aplica a regra no editor: a regra devolve o texto novo, e o editor troca o texto e a escolha de uma vez. */
 function aplicarNoEditor(view: EditorView, regra: (escolha: Escolha) => Escolha) {
+  if (celulaEmFoco(view)) {
+    aplicarNaCelula(view, regra);
+    return;
+  }
   if (encostaEmTabela(view.state)) return;
   const escolha = escolhaDe(view);
   const resultado = regra(escolha);
@@ -574,25 +588,50 @@ const escreverNoLugar = EditorState.transactionFilter.of(tr => {
   return { changes: { from: onde, insert: texto }, selection: { anchor: onde + texto.length }, scrollIntoView: true, userEvent: evento };
 });
 
+/** O botão principal do mouse. */
+const BOTAO_PRINCIPAL = 0;
+
+/** O clique abaixo da última linha escrita cria uma linha nova ali. Se a última já está vazia, o cursor vai para ela, como sempre. */
+function linhaNovaNoFim(evento: MouseEvent, view: EditorView): boolean {
+  const { doc } = view.state;
+  const embaixo = evento.clientY > view.documentTop + view.lineBlockAt(doc.length).bottom;
+  if (!embaixo || evento.button !== BOTAO_PRINCIPAL || evento.shiftKey || !doc.lineAt(doc.length).text.trim()) return false;
+  evento.preventDefault();
+  view.dispatch({ changes: { from: doc.length, insert: '\n' }, selection: { anchor: doc.length + 1 }, scrollIntoView: true, userEvent: 'input' });
+  view.focus();
+  return true;
+}
+
+/** O corretor do navegador, que o CodeMirror desliga por padrão. */
+const corretor = new Compartment();
+const comCorretor = (ligado: boolean) => EditorView.contentAttributes.of({ spellcheck: String(ligado) });
+
 /** Onde o "/" é só uma barra. */
 const SEM_MENU = new Set<LinhaAoVivo['tipo']>(['cerca', 'codigo', 'tabela']);
 
 interface Props {
   /** O texto do documento. Mudar por fora troca o conteúdo do editor. */
   texto: string;
+  /** O título, que o Ctrl+Shift+A escolhe junto. */
+  titulo?: string;
+  aoMudarTitulo?: (titulo: string) => void;
   /** Chamado a cada tecla, com o texto inteiro já alterado. */
   aoMudar: (texto: string) => void;
   /** Recebe o que a barra de formatação precisa, assim que o editor existe. */
   aoPronto?: (api: ApiDoEditor) => void;
+  /** Se o corretor do aparelho sublinha os erros. */
+  corretor?: boolean;
   /** Falso enquanto o documento não está pronto para ser editado. */
   habilitado?: boolean;
 }
 
-export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Props) {
+export function EditorAoVivo({ texto, titulo = '', aoMudarTitulo, aoMudar, aoPronto, corretor: corrigir = true, habilitado = true }: Props) {
   const alvo = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const mudar = useRef(aoMudar);
   mudar.current = aoMudar;
+  const doTitulo = useRef({ titulo, aoMudarTitulo });
+  doTitulo.current = { titulo, aoMudarTitulo };
   const pronto = useRef(aoPronto);
   pronto.current = aoPronto;
 
@@ -645,7 +684,9 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
           entrarNaTabela(visor, resultado.inicio, true);
         }
       }),
-      EditorView.domEventHandlers({ mousedown: abrirLinkDoClique }),
+      tituloJunto(() => doTitulo.current.titulo, novo => doTitulo.current.aoMudarTitulo?.(novo)),
+      EditorView.domEventHandlers({ mousedown: (evento, view) => abrirLinkDoClique(evento) || linhaNovaNoFim(evento, view) }),
+      corretor.of(comCorretor(corrigir)),
       EditorState.readOnly.of(false),
       EditorView.updateListener.of(update => {
         if (update.docChanged) mudar.current(update.state.doc.toString());
@@ -682,6 +723,9 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
         atenderAtalho = atender;
       },
       naCelula: () => !!editor.current && celulaEmFoco(editor.current) !== null,
+      escolherTudo: comTitulo => {
+        if (editor.current) escolherTudo(editor.current, comTitulo);
+      },
       localizar: () => {
         if (editor.current) openSearchPanel(editor.current);
       },
@@ -702,6 +746,12 @@ export function EditorAoVivo({ texto, aoMudar, aoPronto, habilitado = true }: Pr
     // O editor é criado uma vez; o texto de fora chega pelo efeito abaixo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const view = editor.current;
+    // Logo depois de criado, o editor ainda vai avisar que ganhou o foco, e outra mudança no meio faria esse aviso se perder.
+    if (view && view.contentDOM.getAttribute('spellcheck') !== String(corrigir)) view.dispatch({ effects: corretor.reconfigure(comCorretor(corrigir)) });
+  }, [corrigir]);
 
   // Outro documento (ou o mesmo texto recarregado do disco): troca o conteúdo sem passar por "aoMudar".
   useEffect(() => {

@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { version } from '../package.json';
-import { guardado, guardar, LARGURA, preferida, TEMA, VERSAO_VISTA } from './arquivos/preferencias';
-import { aoBaixarVersaoNova, instalado, mostrarNaPasta, novaJanela, telaCheia } from './arquivos/nativos';
-import { useDocumentos, type Aberto } from './arquivos/useDocumentos';
+import { guardado, guardar, VERSAO_VISTA } from './arquivos/preferencias';
+import {
+  aoBaixarVersaoNova, darNomeAJanela, estaJanela, instalado, mostrarNaPasta, novaJanela, outrasJanelas, pedirAba, telaCheia, type AbaArrastada
+} from './arquivos/nativos';
+import { nomeDaAba, useDocumentos, type Aberto } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
 import { documentoNovo, lerDocumento } from './regras/arquivoMarkdown';
-import { Abas } from './ui/Abas';
+import { Abas, TIPO_DA_ABA } from './ui/Abas';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 import { BotoesDaJanela } from './ui/BotoesDaJanela';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
@@ -17,6 +19,8 @@ import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
 import { SalvamentoAutomatico } from './ui/SalvamentoAutomatico';
 import { SobreOLeaf } from './ui/SobreOLeaf';
 import { useAtalhos } from './ui/useAtalhos';
+import { usePreferencias } from './ui/usePreferencias';
+import { CEM, useZoom } from './ui/useZoom';
 
 const BOAS_VINDAS = documentoNovo(TITULO_DE_BOAS_VINDAS, TEXTO_DE_BOAS_VINDAS);
 
@@ -37,32 +41,43 @@ export default function App() {
   useEffect(() => guardar(VERSAO_VISTA, version), []);
   const documentos = useDocumentos(versaoVista === version ? null : BOAS_VINDAS);
   const { abas, ativa, pergunta, mudar, mostrar, mover, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar } = documentos;
-  useAtalhos(documentos);
   /** O editor de cada aba. */
   const editores = useRef(new Map<number, ApiDoEditor>());
+  const escolherTudo = (comTitulo: boolean) => editores.current.get(ativa)?.escolherTudo(comTitulo);
+  const { preferencias, escolher } = usePreferencias();
+  const { largura, fonte, tamanho, espaco } = preferencias;
+  const zoom = useZoom();
+  useAtalhos({ ...documentos, escolherTudo, zoom });
 
-  const [largura, setLargura] = useState(() => preferida(LARGURA));
-  const [tema, setTema] = useState(() => preferida(TEMA));
-  // Antes de a tela aparecer, para ela não piscar na outra cor.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.tema = tema;
-  }, [tema]);
   const [versaoNova, setVersaoNova] = useState<string | null>(null);
   useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
   const [sobre, setSobre] = useState(false);
   const [salvamento, setSalvamento] = useState(false);
-  // O que se escolhe numa janela vale também nas outras.
-  useEffect(() => {
-    const aoMudarEmOutra = () => {
-      setLargura(preferida(LARGURA));
-      setTema(preferida(TEMA));
-    };
-    window.addEventListener('storage', aoMudarEmOutra);
-    return () => window.removeEventListener('storage', aoMudarEmOutra);
-  }, []);
-
   const aVista = abas.find(a => a.numero === ativa)!;
   const { texto } = aVista.documento;
+  const nomeDaJanela = nomeDaAba(aVista);
+  useEffect(() => {
+    if (instalado()) void darNomeAJanela(`${nomeDaJanela} - Leaf`);
+  }, [nomeDaJanela]);
+  /** Para onde dá para levar uma aba. Conferido quando se volta a esta janela, que é depois de as outras mudarem. */
+  const [outras, setOutras] = useState<{ janela: string; nome: string }[]>([]);
+  useEffect(() => {
+    if (!instalado()) return;
+    const conferir = () => void outrasJanelas().then(setOutras);
+    conferir();
+    window.addEventListener('focus', conferir);
+    return () => window.removeEventListener('focus', conferir);
+  }, []);
+  /** Uma aba arrastada de outra janela pode ser solta em qualquer ponto desta. */
+  const comAba = (acao: (evento: DragEvent) => void) => (evento: DragEvent) => {
+    if (!instalado() || !evento.dataTransfer?.types.includes(TIPO_DA_ABA)) return;
+    evento.preventDefault();
+    acao(evento);
+  };
+  const soltarAba = comAba(evento => {
+    const solta: AbaArrastada = JSON.parse(evento.dataTransfer.getData(TIPO_DA_ABA));
+    if (solta.janela !== estaJanela()) void pedirAba(solta);
+  });
   const palavras = useMemo(() => contarPalavras(texto), [texto]);
   const minutos = useMemo(() => minutosDeLeitura(palavras), [palavras]);
 
@@ -95,12 +110,13 @@ export default function App() {
   const seInstalado = (atalho: string) => (instalado() ? atalho : undefined);
   function itensDaAba({ numero, arquivo }: Aberto): ItemDoMenu[] {
     const caminho = arquivo?.caminho;
-    const outras = abas.length > 1;
+    const haOutras = abas.length > 1;
     return [
       { nome: 'Fechar', atalho: seInstalado('Ctrl+W'), aoApertar: () => fechar(numero) },
-      ...(outras ? [{ nome: 'Fechar as outras', aoApertar: () => documentos.fecharOutras(numero) }] : []),
+      ...(haOutras ? [{ nome: 'Fechar as outras', aoApertar: () => documentos.fecharOutras(numero) }] : []),
       ...(documentos.podeReabrir() ? [{ nome: 'Reabrir a última fechada', atalho: seInstalado('Ctrl+Shift+T'), aoApertar: documentos.reabrir }] : []),
-      ...(outras && instalado() ? [{ nome: 'Levar para uma nova janela', aoApertar: () => documentos.levarParaNovaJanela(numero) }] : []),
+      ...(haOutras && instalado() ? [{ nome: 'Levar para uma nova janela', aoApertar: () => documentos.levarParaJanela(numero, null) }] : []),
+      ...outras.map(({ janela, nome }) => ({ nome: `Levar para a janela "${nome.replace(/ - Leaf$/, '')}"`, aoApertar: () => documentos.levarParaJanela(numero, janela) })),
       ...(caminho
         ? [
             { nome: 'Copiar o endereço', aoApertar: () => navigator.clipboard.writeText(caminho) },
@@ -111,7 +127,7 @@ export default function App() {
   }
 
   return (
-    <div className="app" data-largura={largura}>
+    <div className="app" data-largura={largura} data-fonte={fonte} data-tamanho={tamanho} data-espaco={espaco} onDragOver={comAba(() => {})} onDropCapture={soltarAba}>
       {/* No Leaf instalado, a faixa é também o alto da janela: arrastar o vão move a janela, e dois cliques a maximizam. */}
       <header className="topo" data-tauri-drag-region>
         {/* O instalado já mostra o ícone e o nome na barra de tarefas. */}
@@ -119,16 +135,8 @@ export default function App() {
         <Abas abas={abas} ativa={ativa} aoMostrar={mostrar} aoFechar={fechar} aoCriar={novo} aoMover={mover} itensDaAba={itensDaAba} />
         <MenuDoLeaf
           itens={itensDoMenu}
-          largura={largura}
-          aoEscolherLargura={nova => {
-            setLargura(nova);
-            guardar(LARGURA, nova);
-          }}
-          tema={tema}
-          aoEscolherTema={novo => {
-            setTema(novo);
-            guardar(TEMA, novo);
-          }}
+          preferencias={preferencias}
+          aoEscolher={escolher}
         />
         {instalado() && <BotoesDaJanela />}
       </header>
@@ -142,6 +150,7 @@ export default function App() {
           titulo={documento.titulo}
           texto={documento.texto}
           aVista={numero === ativa}
+          corretor={preferencias.corretor === 'ligado'}
           aoMudar={mudanca => mudar(numero, mudanca)}
           aoPronto={api => editores.current.set(numero, api)}
         />
@@ -153,6 +162,11 @@ export default function App() {
         </span>
         <span>{texto.length} caracteres</span>
         <span>{minutos} min de leitura</span>
+        {zoom.zoom !== CEM && instalado() && (
+          <button type="button" className="botao-do-pe" title="Voltar ao tamanho normal (Ctrl+0)" onClick={zoom.normal}>
+            Zoom de {zoom.zoom}%
+          </button>
+        )}
         {avisoDasCopias && (
           <button type="button" className="aviso-das-copias" onClick={() => setSalvamento(true)}>
             {avisoDasCopias}

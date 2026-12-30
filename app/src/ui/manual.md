@@ -21,6 +21,10 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 | Itálico | Ctrl+I |
 | Riscado | Ctrl+Shift+X |
 | Marca-texto | Ctrl+Shift+H |
+| Sublinhado | Ctrl+U |
+| Sobrescrito | Ctrl+Shift+6 |
+| Subscrito | Ctrl+Shift+5 |
+| Limpar formatação | Ctrl+\ |
 | Código | Ctrl+E |
 | Link | Ctrl+K |
 | Cabeçalho | Ctrl+Shift+2 |
@@ -30,6 +34,9 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 | Citação | Ctrl+Shift+. |
 | Nota de rodapé | Ctrl+Shift+F |
 | Abrir o menu do que inserir | / |
+| Procurar um emoji | : e o nome |
+| Escolher o texto inteiro | Ctrl+A |
+| Escolher o texto e o título | Ctrl+Shift+A |
 | Esconder os sinais do Markdown | Esc |
 
 Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são dele:
@@ -45,6 +52,8 @@ Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são
 | Mudar a aba de lugar | Ctrl+Shift+PageUp ou Ctrl+Shift+PageDown |
 | Nova janela | Ctrl+N |
 | Fechar a janela | Ctrl+Shift+W |
+| Aumentar ou diminuir a tela (zoom) | Ctrl++ ou Ctrl+- |
+| Voltar ao tamanho normal | Ctrl+0 |
 | Tela cheia, ou sair dela | F11 |
 
 ## Abrir, salvar e fechar
@@ -84,7 +93,11 @@ Quando há muitas abas, use a roda do mouse em cima delas para ver as outras, ou
 
 ## Duas janelas lado a lado
 
-No Leaf instalado, aperte Ctrl+N para abrir outra janela, ou leve uma aba para ela pelo botão direito. Para pôr as duas lado a lado, use a tecla Windows com a seta para a esquerda numa e para a direita na outra.
+No Leaf instalado, aperte Ctrl+N para abrir outra janela, ou leve uma aba para uma janela nova pelo botão direito.
+
+Para levar uma aba para uma janela que já está aberta, **arraste a aba e solte em cima da outra janela**, ou use o botão direito e "Levar para a janela". Vai tudo junto, também o que não foi salvo.
+
+Para pôr as duas lado a lado, use a tecla Windows com a seta para a esquerda numa e para a direita na outra.
 
 O mesmo arquivo não abre em duas janelas: o Leaf vai até a que já o tem. A largura do texto e o tema valem para todas.
 
@@ -92,11 +105,22 @@ O mesmo arquivo não abre em duas janelas: o Leaf vai até a que já o tem. A la
 
 Logo abaixo das abas aparece onde o documento está, com o nome realçado. No Leaf instalado, é o caminho completo. No navegador, por segurança, ele só conta ao Leaf o **nome** do arquivo, e não a pasta. Por isso aparece "Pasta não informada". "Ainda sem arquivo" quer dizer que o documento nunca foi salvo.
 
+## Onde clicar
+
+- Clique ao lado do texto, fora da área em que se escreve: o cursor vai para a linha dessa altura.
+- Clique abaixo da última linha escrita: o Leaf cria uma linha nova ali.
+
 ## Formatar o texto
 
 Escolha um trecho com o mouse. Aparece uma barra com **negrito**, *itálico*, ~~riscado~~ e **três pontinhos**, que abrem as outras opções, cada uma com o atalho ao lado.
 
 Sem nada escolhido, use o atalho: aperte Ctrl+B, por exemplo, e o que você escrever em seguida já sai em negrito. Aperte de novo a mesma opção para tirar a formatação.
+
+**Limpar formatação** tira o negrito, a cor e os outros destaques do trecho escolhido ou, sem trecho, da linha inteira. Os títulos, as listas e os links ficam.
+
+O sublinhado, o sobrescrito (m<sup>2</sup>) e o subscrito (H<sub>2</sub>O) não têm sinal próprio no Markdown. O Leaf os escreve no arquivo como o HTML faz, e o GitHub e o Obsidian também os mostram.
+
+**Emojis:** escreva dois-pontos e o começo do nome, como `:foguete`, e escolha na lista.
 
 Para o link, escolha o trecho, aperte Ctrl+K e escreva o endereço. Para abrir um link, segure o Ctrl e clique nele.
 
@@ -123,6 +147,7 @@ Escreva **/** no começo de uma linha ou depois de um espaço. Abre a lista do q
 | Tabela | traços e barras |
 | Bloco de código | três crases |
 | Linha divisória | --- |
+| Emoji | : e o nome |
 
 Quem já conhece os sinais pode escrevê-los direto.
 
@@ -144,7 +169,7 @@ Clique numa célula e escreva.
 - **As setas** para cima e para baixo mudam de linha, e **Esc** sai da tabela.
 - Embaixo dela aparecem os botões + Linha, + Coluna, Tirar linha, Tirar coluna e Tirar tabela.
 
-Dentro da célula valem negrito, itálico, riscado, marca-texto e código. As outras opções não valem ali.
+Dentro da célula valem negrito, itálico, riscado, marca-texto, sublinhado, sobrescrito, subscrito, código e limpar formatação. As outras opções não valem ali.
 
 ## Caixas de destaque e notas de rodapé
 
@@ -160,6 +185,16 @@ Ctrl+F abre a busca no alto do texto. Ela procura só no que se vê: os sinais e
 ## A largura do texto
 
 No menu dos três tracinhos: Estreita, Normal, Larga ou Janela inteira. A escolha vale para todos os documentos e fica guardada neste aparelho.
+
+## A letra e o zoom
+
+No mesmo menu você escolhe a **letra** (Lato, a do aparelho, com serifa ou de máquina), o **tamanho** e o **espaço entre as linhas**. Isso muda só como o texto aparece para você, e não o arquivo.
+
+O **zoom** aumenta a tela inteira, com os menus: Ctrl++ e Ctrl+-, ou segure o Ctrl e gire a roda do mouse. Quando ele não está no normal, o pé da tela mostra quanto é; clique ali para voltar.
+
+## O corretor ortográfico
+
+As palavras com erro aparecem sublinhadas. Clique nelas com o botão direito para ver as sugestões. O corretor é o do Windows ou do navegador, nos idiomas que estiverem instalados nele. Para desligar, use **Corretor ortográfico** no menu. Ele não olha os blocos de código.
 
 ## O tema claro ou escuro
 

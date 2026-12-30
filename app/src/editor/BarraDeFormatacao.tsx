@@ -59,6 +59,7 @@ export function BarraDeFormatacao({ editor, noTrecho = false }: Props) {
     if (!editor) return;
     if (editor.naCelula()) {
       if (item.marca) editor.marcar(item.marca);
+      else if (item.naCelula && item.regra) editor.aplicar(item.regra);
       return;
     }
     if (!item.regra) {

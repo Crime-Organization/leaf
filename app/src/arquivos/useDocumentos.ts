@@ -4,7 +4,10 @@ import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, type Doc
 import { DIAS_PARA_RECUPERAR, type AbaGuardada, type Copia } from '../regras/copias';
 import type { Pergunta } from '../ui/JanelaDePergunta';
 import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, NaoEhTexto, salvarComo as gravarEmOutro, type Arquivo, type ArquivoAberto } from './arquivos';
-import { aoFecharJanela, aoPedirArquivos, arquivoNativo, informarAbertos, instalado, janelaNova, mostrarEmOutraJanela, novaJanela } from './nativos';
+import {
+  aoChegarAbas, aoFecharJanela, aoPediremAba, aoPedirArquivos, arquivoNativo, informarAbertos, instalado, janelaNova, levarAba, mostrarEmOutraJanela, novaJanela,
+  sumirComEstaJanela
+} from './nativos';
 import { useCopias } from './useCopias';
 
 export interface Aberto {
@@ -89,13 +92,14 @@ export function enderecoDe(a: Aberto): { pastas: string[]; nome: string; explica
 /** Uma aba nova em que nada se escreveu: abrir um arquivo a aproveita, em vez de deixá-la sobrando. */
 export const emBranco = (a: Aberto) => !a.nome && escreverDocumento(a.documento) === '';
 
+const abaVinda = ({ caminho, ...resto }: AbaLevada, numero: number): Aberto => ({ ...resto, numero, arquivo: caminho ? arquivoNativo(caminho) : null });
+
 /** A aba com que a janela começa: a que veio de outra, uma em branco (nova janela) ou a que o Leaf mostra ao abrir. */
 function primeiraAba(aoAbrir: Documento | null): Aberto {
   const nova = janelaNova();
   if (!nova && aoAbrir) return abaCom(0, aoAbrir, DO_LEAF);
   if (!nova?.aba) return abaCom(0, documentoNovo(), SEM_ARQUIVO);
-  const { caminho, ...resto } = nova.aba;
-  return { ...resto, numero: 0, arquivo: caminho ? arquivoNativo(caminho) : null };
+  return abaVinda(nova.aba, 0);
 }
 
 /** As abas e a que está à vista. Há sempre pelo menos uma. */
@@ -309,15 +313,30 @@ export function useDocumentos(inicial: Documento | null) {
     return pode;
   }
 
-  /** Muda a aba de janela, com o que ainda não foi salvo. A única da janela fica: não há o que separar. */
-  const levarParaNovaJanela = (numero: number) =>
+  /** Muda a aba de janela, com o que ainda não foi salvo. Sem destino, para uma nova. A janela que fica sem abas se fecha. */
+  const levarParaJanela = (numero: number, destino: string | null) =>
     umaDeCadaVez(async () => {
-      if (atual.current.abas.length < 2) return;
+      const sozinha = atual.current.abas.length < 2;
+      if (!aba(numero) || (sozinha && !destino)) return;
       await copias.guardarTudo();
       const { arquivo, numero: _, ...resto } = aba(numero)!;
-      await novaJanela({ ...resto, caminho: arquivo?.caminho ?? null });
-      tirarAba(numero);
+      const levada = { ...resto, caminho: arquivo?.caminho ?? null };
+      try {
+        await (destino ? levarAba(destino, levada) : novaJanela(levada));
+      } catch {
+        return;   // a janela se fechou no meio: a aba fica onde está
+      }
+      if (sozinha) await sumirComEstaJanela();
+      else tirarAba(numero);
     });
+
+  /** As abas que vieram de outra janela, por arrasto ou pelo menu. */
+  async function receberAbas(vindas: AbaLevada[]) {
+    for (const vinda of vindas) {
+      await copias.conhecer(vinda.copia);
+      acrescentar(abaVinda(vinda, ++ultimoNumero.current), true);
+    }
+  }
 
   /** A aba que já tem esse arquivo. */
   async function abaDoArquivo(arquivo: Arquivo | null) {
@@ -374,15 +393,19 @@ export function useDocumentos(inicial: Documento | null) {
     return () => window.removeEventListener('beforeunload', segurar);
   }, [algumaMudanca]);
 
-  const daJanela = useRef({ abrirPedidos, podeFecharTudo });
-  daJanela.current = { abrirPedidos, podeFecharTudo };
+  const daJanela = useRef({ abrirPedidos, podeFecharTudo, levarParaJanela, receberAbas });
+  daJanela.current = { abrirPedidos, podeFecharTudo, levarParaJanela, receberAbas };
   // Só depois das cópias: um arquivo com mudanças guardadas volta com elas, e não uma segunda vez.
   const { retomadas } = copias;
   useEffect(() => (instalado() && retomadas ? aoPedirArquivos(arquivos => void daJanela.current.abrirPedidos(arquivos)) : undefined), [retomadas]);
   useEffect(() => {
     if (!instalado()) return;
-    const pararFechar = aoFecharJanela(() => daJanela.current.podeFecharTudo());
-    return pararFechar;
+    const paradas = [
+      aoFecharJanela(() => daJanela.current.podeFecharTudo()),
+      aoPediremAba((numero, destino) => void daJanela.current.levarParaJanela(numero, destino)),
+      aoChegarAbas(vindas => daJanela.current.receberAbas(vindas))
+    ];
+    return () => paradas.forEach(parar => parar());
   }, []);
 
   // Antes de tudo voltar, o que está na tela ainda não é a sessão: anotá-lo apagaria a da última vez.
@@ -393,6 +416,6 @@ export function useDocumentos(inicial: Documento | null) {
 
   return {
     ...estado, pergunta, mudar, mostrar, andar, mostrarPosicao, mover, moverDeLado, novo, abrir, abrirDoLeaf, salvar, salvarComo,
-    fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaNovaJanela, copias, recuperar
+    fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaJanela, copias, recuperar
   };
 }

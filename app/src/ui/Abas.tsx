@@ -1,7 +1,8 @@
 // A setinha, que lista os documentos abertos, e a fileira de abas: uma por documento aberto, com um ponto nas que têm mudanças por salvar, e o "+" que abre outra.
-// Arrastar muda a ordem; o botão direito abre o menu da aba.
+// Arrastar muda a ordem ou, solta em outra janela do Leaf, leva a aba para lá; o botão direito abre o menu da aba.
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { Icone } from '../editor/Icone';
+import { estaJanela, type AbaArrastada } from '../arquivos/nativos';
 import { naoSalvo, nomeDaAba, type Aberto } from '../arquivos/useDocumentos';
 import { BotoesDoPainel, type ItemDoMenu } from './MenuDoLeaf';
 
@@ -10,7 +11,7 @@ const BOTAO_DO_SCROLL = 1;
 const MENU = 'menu-da-aba';
 const LISTA = 'lista-das-abas';
 /** O que vai no arrasto. O tipo é só do Leaf: largar a aba em outro lugar não escreve nada nele. */
-const TIPO_DA_ABA = 'application/x-leaf-aba';
+export const TIPO_DA_ABA = 'application/x-leaf-aba';
 
 interface Props {
   abas: Aberto[];
@@ -104,7 +105,7 @@ export function Abas({ abas, ativa, aoMostrar, aoFechar, aoCriar, aoMover, itens
               draggable
               onDragStart={e => {
                 arrastada.current = numero;
-                e.dataTransfer.setData(TIPO_DA_ABA, '');
+                e.dataTransfer.setData(TIPO_DA_ABA, JSON.stringify({ janela: estaJanela(), numero } satisfies AbaArrastada));
                 e.dataTransfer.effectAllowed = 'move';
               }}
               onDragOver={e => arrastarSobre(e, numero)}

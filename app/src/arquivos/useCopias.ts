@@ -209,6 +209,12 @@ export function useCopias({ abas, abasDeAgora, perguntar, trocarTexto, retomar }
     await retomar(abertas.map(({ id, aba }) => ({ copia: id, aba })));
   };
 
+  /** A aba que veio de outra janela já tem a cópia dela. */
+  async function conhecer(id: string) {
+    const copia = await copiaNaPasta(id);
+    if (copia) lembrar(copia);
+  }
+
   const acoes = useRef({ guardarTudo, atualizar, trazerDeVolta });
   acoes.current = { guardarTudo, atualizar, trazerDeVolta };
 
@@ -220,10 +226,7 @@ export function useCopias({ abas, abasDeAgora, perguntar, trocarTexto, retomar }
         if (!janelaNova()) await acoes.current.trazerDeVolta();
         else {
           setSituacao((await lerCopias()).situacao);
-          for (const a of abasDeAgora()) {
-            const copia = await copiaNaPasta(a.copia);
-            if (copia) lembrar(copia);
-          }
+          for (const a of abasDeAgora()) await conhecer(a.copia);
         }
         pronto.current = true;
       } catch {
@@ -261,7 +264,7 @@ export function useCopias({ abas, abasDeAgora, perguntar, trocarTexto, retomar }
   /** Depois de trocar a pasta ou a chave, lê de novo o que há nela. */
   const relerTudo = () => naFila(() => acoes.current.trazerDeVolta());
 
-  return { situacao, falhou, retomadas, guardarTudo, descartar, listar, baixar, relerTudo };
+  return { situacao, falhou, retomadas, conhecer: (id: string) => naFila(() => conhecer(id)), guardarTudo, descartar, listar, baixar, relerTudo };
 }
 
 export type Copias = ReturnType<typeof useCopias>;

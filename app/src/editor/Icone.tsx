@@ -94,6 +94,13 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   realce: <path d="M5.5 8.5l5-6 3 2.5-5 6H6zM5.5 8.5L4.5 11H6M2.5 13.5h11" />,
   // Nota de rodapé: a folha do texto com a linha e o número embaixo.
   rodape: <path d="M3 3h10M3 6h7M3 9.5h4M9.800 10.5l1.700-1.200v4.700" />,
+  // Sublinhado: o "U" com o traço embaixo.
+  sublinhado: <path d="M4.5 2.5v4.500a3.500 3.500 0 007 0V2.500M3.500 13.500h9" />,
+  // Sobrescrito e subscrito: o "x" com o "2" no alto ou embaixo.
+  sobrescrito: <path d="M2.500 6l5.500 7M8 6l-5.500 7M10.500 3.600c.3-.8 2.800-1 2.800.500 0 1-2.800 2-2.800 3h2.900" />,
+  subscrito: <path d="M2.500 3l5.500 7M8 3l-5.500 7M10.500 9.600c.3-.8 2.800-1 2.800.500 0 1-2.800 2-2.800 3h2.900" />,
+  // Limpar formatação: o "T" riscado.
+  limpar: <path d="M4 3.500h8.500M8.200 3.500L6.800 12.500M2.500 2.500l11 11" />,
   // Link.
   vinculo: (
     <>

@@ -2,6 +2,7 @@
 // ("> [!NOTE]") e notas de rodapé ("[^1]" e "[^1]: "). As regras copiadas do SEMPER (aoVivo.ts e formatacao.ts)
 // leem o texto primeiro, e aqui cada linha ganha o que falta.
 import { escondidosDaLinha, linhasAoVivo, marcacoesAoVivo, type LinhaAoVivo, type Marcacao, type TipoDaLinha } from './aoVivo';
+import { lerEtiquetas, type Etiqueta, type TrechoComEtiqueta } from './etiquetas';
 import { comecoDaLinha, marcasNaLinha, pedacosDaLinha, type Intervalo, type Marca, type NivelTitulo } from './formatacao';
 
 /** As cores de caixa que existem em estilo.css. */
@@ -53,6 +54,7 @@ export interface CaixaNaLinha {
 /** Uma linha como o SEMPER a lê, com o que só o Leaf conhece. */
 export interface LinhaDoLeaf extends LinhaAoVivo {
   realces: Intervalo[];
+  etiquetas: TrechoComEtiqueta[];
   chamadas: Chamada[];
   /** O nome da nota de rodapé que a linha escreve. */
   nota?: string;
@@ -119,7 +121,7 @@ export function lerTexto(texto: string): LinhaDoLeaf[] {
   const doSemper = linhasAoVivo(texto);
   return doSemper.map((l, i) => {
     const linha = texto.slice(l.inicio, l.fim);
-    const lida: LinhaDoLeaf = { ...l, realces: [], chamadas: [], prefixoDoSemper: l.prefixo, ...comecoDoLeaf(linha, l) };
+    const lida: LinhaDoLeaf = { ...l, realces: [], etiquetas: [], chamadas: [], prefixoDoSemper: l.prefixo, ...comecoDoLeaf(linha, l) };
 
     const comeca = l.tipo === 'citacao' && doSemper[i - 1]?.tipo !== 'citacao';
     const abre = comeca ? COMECO_DA_CAIXA.exec(linha) : null;
@@ -131,7 +133,11 @@ export function lerTexto(texto: string): LinhaDoLeaf[] {
     const desde = l.inicio + lida.prefixo;
     const { simbolos, realces } = lerRealces(texto.slice(desde, l.fim));
     const noTexto = (t: Intervalo): Intervalo => ({ inicio: t.inicio + desde, fim: t.fim + desde });
-    if (simbolos.length) lida.simbolos = [...l.simbolos, ...simbolos.map(noTexto)].sort((a, b) => a.inicio - b.inicio);
+    const codigos = l.trechos.filter(t => t.marcas.includes('codigo')).map(({ inicio, fim }) => ({ inicio: inicio - desde, fim: fim - desde }));
+    const etiquetas = lerEtiquetas(texto.slice(desde, l.fim), codigos);
+    lida.etiquetas = etiquetas.map(e => ({ ...e, ...noTexto(e), abre: noTexto(e.abre), fecha: noTexto(e.fecha) }));
+    const doLeaf = [...simbolos.map(noTexto), ...lida.etiquetas.flatMap(e => [e.abre, e.fecha])];
+    if (doLeaf.length) lida.simbolos = [...l.simbolos, ...doLeaf].sort((a, b) => a.inicio - b.inicio);
     lida.realces = realces.map(noTexto);
     lida.chamadas = lerChamadas(linha, lida.prefixo, l);
     return lida;
@@ -149,6 +155,7 @@ export const escondidosNoLeaf = (l: LinhaDoLeaf): Intervalo[] => [
 export type MarcacaoDoLeaf =
   | Marcacao
   | { tipo: 'realce'; inicio: number; fim: number }
+  | { tipo: 'etiqueta'; inicio: number; fim: number; marca: Etiqueta }
   | { tipo: 'chamada'; inicio: number; fim: number; nome: string; dica: string }
   | { tipo: 'comecoDaNota'; inicio: number; fim: number; nome: string }
   | { tipo: 'comecoDaCaixa'; inicio: number; fim: number; estilo: EstiloDaCaixa; rotulo: string; semTitulo: boolean };
@@ -174,26 +181,30 @@ export function marcacoesDoLeaf(linhas: LinhaDoLeaf[], texto: string): MarcacaoD
     }
     if (l.nota) marcacoes.push({ tipo: 'linha', inicio: l.inicio, classe: 'nota' }, { tipo: 'comecoDaNota', ...comeco, nome: l.nota });
     marcacoes.push(...l.realces.map((r): MarcacaoDoLeaf => ({ tipo: 'realce', ...r })));
+    marcacoes.push(...l.etiquetas.map(({ inicio, fim, marca }): MarcacaoDoLeaf => ({ tipo: 'etiqueta', inicio, fim, marca })));
     marcacoes.push(...l.chamadas.map((c): MarcacaoDoLeaf => ({ tipo: 'chamada', ...c, dica: dicas.get(c.nome) ?? '' })));
     return marcacoes;
   });
 }
 
 /** Um pedaço de linha com os destaques dele, contando o marca-texto. */
-export interface PedacoDoLeaf { texto: string; marcas: (Marca | 'realce')[]; link?: string }
+export interface PedacoDoLeaf { texto: string; marcas: (Marca | 'realce' | Etiqueta)[]; link?: string }
 
-/** Os pedaços de uma linha solta (a célula da tabela, a dica da nota), com o marca-texto. */
+/** Os pedaços de uma linha solta (a célula da tabela, a dica da nota), com o marca-texto e as etiquetas. */
 export function pedacosNoLeaf(linha: string): PedacoDoLeaf[] {
   const { simbolos, realces } = lerRealces(linha);
-  if (!simbolos.length) return pedacosDaLinha(linha);
   const doSemper = marcasNaLinha(linha);
-  const sinais = [...doSemper.simbolos, ...simbolos];
+  const etiquetas = lerEtiquetas(linha, doSemper.trechos.filter(t => t.marcas.includes('codigo')));
+  if (!simbolos.length && !etiquetas.length) return pedacosDaLinha(linha);
+  const sinais = [...doSemper.simbolos, ...simbolos, ...etiquetas.flatMap(e => [e.abre, e.fecha])];
   const cortes = [...new Set([0, linha.length, ...[...sinais, ...doSemper.trechos, ...realces].flatMap(t => [t.inicio, t.fim])])].sort((a, b) => a - b);
   const dentro = (de: number) => (t: Intervalo) => t.inicio <= de && de < t.fim;
   return cortes.slice(0, -1).flatMap((de, i) => {
     if (sinais.some(dentro(de))) return [];
     const trecho = doSemper.trechos.find(dentro(de));
-    const marcas: PedacoDoLeaf['marcas'] = [...(trecho?.marcas ?? []), ...(realces.some(dentro(de)) ? ['realce' as const] : [])];
+    const marcas: PedacoDoLeaf['marcas'] = [
+      ...(trecho?.marcas ?? []), ...(realces.some(dentro(de)) ? ['realce' as const] : []), ...etiquetas.filter(dentro(de)).map(e => e.marca)
+    ];
     return [{ texto: linha.slice(de, cortes[i + 1]), marcas, ...(trecho?.link && { link: trecho.link }) }];
   });
 }

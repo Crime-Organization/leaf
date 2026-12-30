@@ -1,11 +1,15 @@
 // O que o Leaf instalado tem a mais que o navegador: os arquivos do Windows e a janela própria. Quem age é a casca (src-tauri).
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { emitTo } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Arquivo } from './arquivos';
 import type { AbaLevada } from './useDocumentos';
 
 /** O aviso da casca de que há arquivos à espera, pedidos pelo Windows. */
 const HA_PEDIDOS = 'ha-arquivos-pedidos';
+/** O pedido de uma janela à outra: a aba que foi solta nela. */
+const PEDIR_ABA = 'pedir-aba';
 
 export const instalado = isTauri;
 
@@ -45,11 +49,38 @@ export const seletoresNativos = {
 
 /** Entrega os arquivos que a pessoa abriu pelo Windows (dois cliques), agora e enquanto o Leaf estiver aberto. */
 export function aoPedirArquivos(abrir: (arquivos: Arquivo[]) => void): () => void {
-  const buscar = async () => abrir((await invoke<string[]>('arquivos_pedidos')).map(arquivoNativo));
+  return aoHaverPedidos(async () => abrir((await invoke<string[]>('arquivos_pedidos')).map(arquivoNativo)));
+}
+
+function aoHaverPedidos(buscar: () => Promise<void>): () => void {
   const ouvindo = getCurrentWindow().listen(HA_PEDIDOS, buscar);
   void ouvindo.then(buscar);   // só depois de ouvir, para nenhum pedido passar no intervalo
   return () => void ouvindo.then(parar => parar());
 }
+
+/** Uma aba desta janela ou de outra, durante o arrasto. */
+export interface AbaArrastada { janela: string; numero: number }
+
+export const estaJanela = () => (instalado() ? getCurrentWindow().label : '');
+/** As outras janelas do Leaf, com o nome do documento que cada uma mostra. */
+export const outrasJanelas = async () => (await invoke<[string, string][]>('outras_janelas')).map(([janela, nome]) => ({ janela, nome }));
+export const darNomeAJanela = (nome: string) => getCurrentWindow().setTitle(nome);
+
+/** Entrega a aba a outra janela, que a mostra. */
+export const levarAba = (destino: string, aba: AbaLevada) => invoke<void>('levar_aba', { destino, aba });
+/** Recebe as abas que vêm de outras janelas. */
+export const aoChegarAbas = (receber: (abas: AbaLevada[]) => Promise<void>) =>
+  aoHaverPedidos(async () => receber(await invoke<AbaLevada[]>('abas_chegadas')));
+
+/** Pede à janela de origem a aba que foi solta nesta. */
+export const pedirAba = ({ janela, numero }: AbaArrastada) => emitTo(janela, PEDIR_ABA, { numero, destino: estaJanela() });
+export function aoPediremAba(levar: (numero: number, destino: string) => void): () => void {
+  const ouvindo = getCurrentWindow().listen<{ numero: number; destino: string }>(PEDIR_ABA, ({ payload }) => levar(payload.numero, payload.destino));
+  return () => void ouvindo.then(parar => parar());
+}
+
+/** Fecha esta janela sem perguntar: o que havia nela foi para outra. */
+export const sumirComEstaJanela = () => getCurrentWindow().destroy();
 
 /** Como esta janela nasceu, posto pela casca antes de a tela carregar. Só as abertas pelo próprio Leaf têm. */
 export const janelaNova = () => (window as { janelaNova?: { aba: AbaLevada | null } }).janelaNova;
@@ -67,6 +98,9 @@ export const mostrarNaPasta = (caminho: string) => invoke<void>('mostrar_na_past
 
 /** O mesmo que o X da janela: pergunta antes, se houver mudanças. */
 export const fecharEstaJanela = () => getCurrentWindow().close();
+
+/** O tamanho da tela inteira: 1 é o normal. */
+export const darZoom = (vezes: number) => getCurrentWebview().setZoom(vezes);
 
 export const minimizar = () => getCurrentWindow().minimize();
 export const maximizarOuRestaurar = () => getCurrentWindow().toggleMaximize();

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../App';
 import { ITENS_DA_BARRA } from '../editor/formatar';
 import ESTILO from '../estilo.css?raw';
 import { version } from '../../package.json';
 import MANUAL from './manual.md?raw';
+import { editorNaTela } from '../testes/editorNaTela';
 import { simularJanelas } from '../testes/janelas';
 import { guardar, LARGURA, preferida } from '../arquivos/preferencias';
 
@@ -124,5 +125,32 @@ describe('o tema', () => {
 
     fireEvent.click(opcao('Automático'));
     expect(temaDaTela()).toBe('automatico');
+  });
+});
+
+describe('a letra e o corretor', () => {
+  const escolher = (nome: string, opcao: string) =>
+    fireEvent.change(screen.getByRole('combobox', { name: nome, hidden: true }), { target: { value: within(screen.getByRole('combobox', { name: nome, hidden: true })).getByRole<HTMLOptionElement>('option', { name: opcao, hidden: true }).value } });
+
+  it('dada outra letra, outro tamanho e outro espaço, quando abro o Leaf de novo, então eles continuam', () => {
+    render(<App />);
+    escolher('Letra', 'Com serifa');
+    escolher('Tamanho da letra', 'Grande');
+    escolher('Espaço entre linhas', 'Folgado');
+    cleanup();
+    const { container } = render(<App />);
+    expect(container.querySelector('[data-fonte="serifa"][data-tamanho="grande"][data-espaco="folgado"]')).not.toBeNull();
+  });
+
+  it('dado o corretor, então ele vale no título e no texto, menos no código, e dá para desligar', () => {
+    render(<App />);
+    const titulo = screen.getByRole('textbox', { name: 'Título do documento' });
+    expect(titulo.getAttribute('spellcheck')).toBe('true');
+    expect(editorNaTela().contentDOM.getAttribute('spellcheck')).toBe('true');
+    act(() => editorNaTela().dispatch({ changes: { from: 0, insert: '```\ncodigo\n```\n' } }));
+    expect(screen.getByText('codigo').closest('[spellcheck]')!.getAttribute('spellcheck')).toBe('false');
+    escolher('Corretor ortográfico', 'Desligado');
+    expect(titulo.getAttribute('spellcheck')).toBe('false');
+    expect(editorNaTela().contentDOM.getAttribute('spellcheck')).toBe('false');
   });
 });

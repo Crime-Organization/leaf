@@ -5,7 +5,7 @@ import { redo, undo } from '@codemirror/commands';
 import { openSearchPanel } from '@codemirror/search';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { diferenca } from '../regras/aoVivo';
-import { alternarMarcaNoLeaf, type MarcaDoLeaf } from '../regras/escritaNoLeaf';
+import { alternarMarcaNoLeaf, limparFormatacao, type MarcaDoLeaf } from '../regras/escritaNoLeaf';
 import type { Escolha } from '../regras/formatacao';
 import { pedacosNoLeaf } from '../regras/leituraDoLeaf';
 import {
@@ -162,6 +162,8 @@ const TECLAS: Record<string, Tecla> = {
   'Mod-e': view => marcarNaCelula(view, 'codigo'),
   'Mod-Shift-x': view => marcarNaCelula(view, 'tachado'),
   'Mod-Shift-h': view => marcarNaCelula(view, 'realce'),
+  'Mod-u': view => marcarNaCelula(view, 'sublinhado'),
+  'Mod-\\': view => aplicarNaCelula(view, limparFormatacao),
   // O do navegador sairia da célula e escolheria o documento inteiro.
   'Mod-a': view => { const celula = celulaEmFoco(view); if (celula) document.getSelection()?.selectAllChildren(celula); },
   'Mod-z': view => undo(view),
@@ -269,7 +271,9 @@ export function celulaEmFoco(view: EditorView): HTMLElement | null {
 }
 
 /** Põe ou tira o negrito, o itálico ou o código do trecho escolhido na célula. */
-export function marcarNaCelula(view: EditorView, marca: MarcaDoLeaf) {
+export const marcarNaCelula = (view: EditorView, marca: MarcaDoLeaf) => aplicarNaCelula(view, escolha => alternarMarcaNoLeaf(escolha, marca));
+
+export function aplicarNaCelula(view: EditorView, regra: (escolha: Escolha) => Escolha) {
   const celula = celulaEmFoco(view);
   const escolhido = document.getSelection();
   if (!celula || !escolhido?.rangeCount || !celula.contains(escolhido.anchorNode)) return;
@@ -279,7 +283,7 @@ export function marcarNaCelula(view: EditorView, marca: MarcaDoLeaf) {
   ate.setEnd(trecho.startContainer, trecho.startOffset);
   const inicio = ate.toString().length;
   const escolha: Escolha = { texto: celula.textContent ?? '', inicio, fim: inicio + trecho.toString().length };
-  const resultado = alternarMarcaNoLeaf(escolha, marca);
+  const resultado = regra(escolha);
   celula.textContent = resultado.texto;
   escolherNaCelula(celula, resultado.inicio, resultado.fim);
   celula.dispatchEvent(new Event('input', { bubbles: true }));

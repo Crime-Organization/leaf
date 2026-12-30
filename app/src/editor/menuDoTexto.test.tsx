@@ -36,3 +36,24 @@ describe('o menu "/"', () => {
     expect(nomes()).toEqual([]);
   });
 });
+
+describe('os emojis', () => {
+  it('dado ":" e o começo do nome, então a lista os mostra, e o escolhido entra no lugar do que escrevi', async () => {
+    const view = montarNaTela('');
+    digitar('oi :foguete');
+    await waitFor(() => expect(nomes()[0]).toBe('🚀 foguete'), { timeout: 5000 });
+    await waitFor(() => {
+      let aceitou = false;
+      act(() => { aceitou = acceptCompletion(view); });
+      expect(aceitou).toBe(true);
+    });
+    expect(textoDoEditor()).toBe('oi 🚀');
+  });
+
+  it('dado ":" com uma letra só, então nada abre', async () => {
+    montarNaTela('');
+    digitar('nota :a');
+    await new Promise(pronto => setTimeout(pronto, 150));
+    expect(nomes()).toEqual([]);
+  });
+});

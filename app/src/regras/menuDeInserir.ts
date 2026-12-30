@@ -1,4 +1,5 @@
 // O menu "/": o que ele oferece e o que cada escolha faz com o texto. Só do Leaf.
+import { semAcento } from './emojis';
 import { porNotaDeRodape } from './escritaNoLeaf';
 import type { Escolha } from './formatacao';
 import { CAIXAS, COMECO_DA_CAIXA, comecoNoLeaf } from './leituraDoLeaf';
@@ -12,6 +13,8 @@ export interface ItemDoMenu {
   palavras: string;
   /** Recebe o texto já sem o "/busca", com o cursor onde ele estava. */
   aplicar: (escolha: Escolha) => Escolha;
+  /** Se o que ele põe abre outra lista. */
+  abreLista?: true;
 }
 
 /** A linha do cursor: onde começa, onde termina e o sinal que ela já tem no começo. */
@@ -67,6 +70,12 @@ const porNota = ({ texto, inicio }: Escolha): Escolha => {
   return porNotaDeRodape({ texto: texto.slice(0, onde) + texto.slice(inicio), inicio: onde, fim: onde });
 };
 
+/** Põe o sinal no cursor. */
+const porSinal = (sinal: string) => ({ texto, inicio }: Escolha): Escolha => {
+  const cursor = inicio + sinal.length;
+  return { texto: texto.slice(0, inicio) + sinal + texto.slice(inicio), inicio: cursor, fim: cursor };
+};
+
 const TABELA_NOVA = escreverTabela({ colunas: [null, null], linhas: [['', ''], ['', '']] });
 const DIVISORIA = '---';
 const CERCA = '```';
@@ -87,10 +96,9 @@ export const ITENS_DO_MENU: ItemDoMenu[] = [
   { nome: 'Nota de rodapé', sinal: '[^1]', palavras: 'referência', aplicar: porNota },
   { nome: 'Tabela', sinal: '| |', palavras: 'linhas colunas', aplicar: porBloco(TABELA_NOVA, 0) },
   { nome: 'Bloco de código', sinal: CERCA, palavras: '', aplicar: porBloco(`${CERCA}\n\n${CERCA}`, CERCA.length + 1) },
-  { nome: 'Linha divisória', sinal: DIVISORIA, palavras: 'separador', aplicar: porBloco(DIVISORIA, DIVISORIA.length + 1) }
+  { nome: 'Linha divisória', sinal: DIVISORIA, palavras: 'separador', aplicar: porBloco(DIVISORIA, DIVISORIA.length + 1) },
+  { nome: 'Emoji', sinal: ':', palavras: 'carinha figura símbolo', aplicar: porSinal(':'), abreLista: true }
 ];
-
-const semAcento = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Os itens em que alguma palavra começa pelo que se escreveu depois do "/", sem ligar para acento nem maiúscula. */
 export function itensDoMenu(busca: string): ItemDoMenu[] {

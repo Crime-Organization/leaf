@@ -16,7 +16,7 @@ describe('ITENS_DA_BARRA', () => {
       'Link (Ctrl+K)',
       'Riscado (Ctrl+Shift+X)',
       'Marca-texto (Ctrl+Shift+H)',
-      'Nota de rodapé (Ctrl+Shift+F)'
+      'Nota de rodapé (Ctrl+Shift+F)', 'Sublinhado (Ctrl+U)', 'Sobrescrito (Ctrl+Shift+6)', 'Subscrito (Ctrl+Shift+5)', 'Limpar formatação (Ctrl+\\)'
     ]);
   });
 

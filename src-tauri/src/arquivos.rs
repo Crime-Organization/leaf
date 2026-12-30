@@ -7,7 +7,7 @@ use std::{
     sync::Mutex,
 };
 use serde::{Deserialize, Serialize};
-use tauri::{ipc::Response, AppHandle, State, WebviewWindow};
+use tauri::{ipc::Response, AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
 const EXTENSOES: [&str; 3] = ["md", "markdown", "txt"];
@@ -27,6 +27,8 @@ struct Janelas {
     /** Os arquivos à espera de a tela da janela buscar. */
     pedidos: HashMap<String, Vec<PathBuf>>,
     abertos: HashMap<String, Vec<PathBuf>>,
+    /** As abas que vieram de outra janela, à espera de a tela buscar. */
+    chegadas: HashMap<String, Vec<serde_json::Value>>,
     /** Os das janelas já fechadas: não reabrem, mas uma cópia automática pode apontar para eles. */
     ja_fechados: Vec<PathBuf>,
     /** A última em que a pessoa esteve: é nela que um arquivo novo abre. */
@@ -73,6 +75,7 @@ impl Arquivos {
     pub fn janela_fechou(&self, janela: &str) {
         let mut janelas = self.janelas.lock().unwrap();
         janelas.pedidos.remove(janela);
+        janelas.chegadas.remove(janela);
         let fechados = janelas.abertos.remove(janela).unwrap_or_default();
         janelas.ja_fechados.extend(fechados);
         if janelas.da_vez.as_deref() == Some(janela) {
@@ -177,6 +180,31 @@ pub fn arquivos_pedidos(janela: WebviewWindow, arquivos: State<Arquivos>) -> Vec
 #[tauri::command]
 pub fn informar_abertos(janela: WebviewWindow, arquivos: State<Arquivos>, caminhos: Vec<PathBuf>) {
     arquivos.informar(janela.label(), caminhos);
+}
+
+/** As outras janelas do Leaf: o nome de cada uma e o que ela tem no título. */
+#[tauri::command]
+pub fn outras_janelas(app: AppHandle, janela: WebviewWindow) -> Vec<(String, String)> {
+    let outras = app.webview_windows().into_iter().filter(|(nome, _)| nome != janela.label());
+    let mut outras: Vec<_> = outras.map(|(nome, outra)| (nome, outra.title().unwrap_or_default())).collect();
+    outras.sort();
+    outras
+}
+
+/** Entrega uma aba a outra janela, que vem para a frente. */
+#[tauri::command]
+pub fn levar_aba(app: AppHandle, arquivos: State<Arquivos>, destino: String, aba: serde_json::Value) -> Result<(), String> {
+    if app.get_webview_window(&destino).is_none() {
+        return Err("A janela já foi fechada.".into());
+    }
+    arquivos.janelas.lock().unwrap().chegadas.entry(destino.clone()).or_default().push(aba);
+    crate::chamar(&app, &destino);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn abas_chegadas(janela: WebviewWindow, arquivos: State<Arquivos>) -> Vec<serde_json::Value> {
+    arquivos.janelas.lock().unwrap().chegadas.remove(janela.label()).unwrap_or_default()
 }
 
 /** Se outra janela já tem o arquivo, ela vem para a frente e o mostra. */

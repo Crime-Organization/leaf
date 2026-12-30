@@ -48,6 +48,8 @@ beforeEach(() => {
     gravar_arquivo: ({ caminho, conteudo }) => { disco[caminho] = conteudo; },
     versao_nova: () => null,
     mostrar_em_outra_janela: () => false,
+    outras_janelas: () => [],
+    abas_chegadas: () => [],
     'plugin:window|is_maximized': () => false,
     'plugin:window|destroy': () => { estado.fechou = true; }
   };

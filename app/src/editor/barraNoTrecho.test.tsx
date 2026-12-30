@@ -33,7 +33,7 @@ describe('a barra junto do trecho escolhido', () => {
     expect(botoes.map(b => b.getAttribute('aria-label'))).toEqual(['Negrito (Ctrl+B)', 'Itálico (Ctrl+I)', 'Riscado (Ctrl+Shift+X)', 'Mais opções']);
 
     const opcoes = document.getElementById(botoes[3].getAttribute('popovertarget')!)!;
-    expect(opcoes.querySelectorAll('button')).toHaveLength(9);
+    expect(opcoes.querySelectorAll('button')).toHaveLength(13);
     expect(opcoes.textContent).toContain('Marca-textoCtrl+Shift+H');
     fireEvent.click(opcoes.querySelector('[aria-label^="Marca-texto"]')!);
     expect(textoDoEditor()).toBe('um ==texto==');

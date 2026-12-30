@@ -6,7 +6,7 @@ interface Preferencia<T extends string> {
   opcoes: readonly { valor: T; nome: string }[];
   padrao: T;
 }
-type ValorDe<P> = P extends Preferencia<infer T> ? T : never;
+export type ValorDe<P> = P extends Preferencia<infer T> ? T : never;
 
 const preferencia = <T extends string>(chave: string, padrao: NoInfer<T>, opcoes: readonly { valor: T; nome: string }[]): Preferencia<T> => ({ chave, opcoes, padrao });
 
@@ -25,8 +25,34 @@ export const TEMA = preferencia('leaf-tema', 'automatico', [
   { valor: 'escuro', nome: 'Escuro' }
 ]);
 
-export type Largura = ValorDe<typeof LARGURA>;
-export type Tema = ValorDe<typeof TEMA>;
+/** A letra do texto. As de cada uma ficam em estilo.css (`data-fonte`, `data-tamanho` e `data-espaco`). */
+export const FONTE = preferencia('leaf-fonte', 'lato', [
+  { valor: 'lato', nome: 'Lato' },
+  { valor: 'sistema', nome: 'Do aparelho' },
+  { valor: 'serifa', nome: 'Com serifa' },
+  { valor: 'maquina', nome: 'De máquina' }
+]);
+export const TAMANHO = preferencia('leaf-tamanho', 'normal', [
+  { valor: 'pequeno', nome: 'Pequeno' },
+  { valor: 'normal', nome: 'Normal' },
+  { valor: 'grande', nome: 'Grande' },
+  { valor: 'maior', nome: 'Muito grande' }
+]);
+export const ESPACO = preferencia('leaf-espaco', 'normal', [
+  { valor: 'justo', nome: 'Justo' },
+  { valor: 'normal', nome: 'Normal' },
+  { valor: 'folgado', nome: 'Folgado' }
+]);
+
+const LIGA = [
+  { valor: 'ligado', nome: 'Ligado' },
+  { valor: 'desligado', nome: 'Desligado' }
+] as const;
+export const CORRETOR = preferencia('leaf-corretor', 'ligado', LIGA);
+export const SUMARIO = preferencia('leaf-sumario', 'desligado', LIGA);
+
+/** O zoom da tela, em porcentagem. */
+export const ZOOM = { chave: 'leaf-zoom' };
 
 /** A versão do Leaf que a pessoa já usou aqui. As boas-vindas só aparecem quando ela muda. */
 export const VERSAO_VISTA = { chave: 'leaf-versao-vista' };
