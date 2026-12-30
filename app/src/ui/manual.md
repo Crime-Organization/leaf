@@ -103,15 +103,15 @@ Só no Leaf instalado, e com internet. No menu, escolha **Entrar no SEMPER** e u
 As pastas do SEMPER aparecem à esquerda, com tudo o que você vê no site, menos as anotações arquivadas.
 
 - **Abrir:** clique na anotação. Ela abre numa aba.
-- **Salvar:** Ctrl+S grava direto no SEMPER.
-- **Criar:** o **+** ao lado de uma pasta faz uma anotação nela. Ela só passa a existir no SEMPER quando você salva.
+- **Salvar:** o Leaf salva sozinho no SEMPER pouco depois que você para de escrever. Ctrl+S salva na hora. No pé da janela aparece se já está salvo e, se não, por quê.
+- **Criar:** o **+** ao lado de uma pasta faz uma anotação nela. Ela passa a existir no SEMPER quando você escreve algo. Sem título, fica lá como "Sem título".
 - **Mudar de pasta:** botão direito na aba, "Mover para outra pasta".
 - **Guardar uma cópia no computador:** F12. A aba continua sendo a do SEMPER.
 - **Esconder as pastas:** no menu.
 
 Se alguém mudar a mesma anotação enquanto você escreve, o Leaf pergunta qual fica antes de gravar.
 
-O texto do SEMPER não vai para o salvamento automático. Por isso, o Leaf avisa se você for fechar sem salvar, e essas abas não voltam sozinhas na próxima vez.
+Se a internet cair, o Leaf avisa no pé da janela e tenta de novo sozinho. **Não feche antes de a conexão voltar:** o texto do SEMPER não fica guardado neste computador, e o que ainda não subiu se perde. Se você for fechar assim, o Leaf pergunta antes. Essas abas não voltam sozinhas na próxima vez.
 
 Responsável, etiquetas e itens ligados se mudam no site. **Sair do SEMPER**, no menu, tira os documentos dele da tela e vale só para este computador.
 

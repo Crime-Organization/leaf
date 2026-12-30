@@ -15,6 +15,7 @@ import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 import { BotoesDaJanela } from './ui/BotoesDaJanela';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
 import { Endereco } from './ui/Endereco';
+import { EstadoNoSemper } from './ui/EstadoNoSemper';
 import { EntrarNoSemper } from './ui/EntrarNoSemper';
 import { JanelaDaPasta } from './ui/JanelaDaPasta';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
@@ -212,6 +213,7 @@ export default function App() {
         </span>
         <span>{texto.length} caracteres</span>
         <span>{minutos} min de leitura</span>
+        <EstadoNoSemper aberto={aVista} estado={documentos.noSemper[ativa]} />
         {aVista.antigo && <span title="O arquivo usa um formato antigo de texto. O que está escrito não muda.">Formato antigo: ao salvar, passa para UTF-8</span>}
         {zoom.zoom !== CEM && instalado() && (
           <button type="button" className="botao-do-pe" title="Voltar ao tamanho normal (Ctrl+0)" onClick={zoom.normal}>

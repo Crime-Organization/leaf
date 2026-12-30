@@ -16,7 +16,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 | Abrir e salvar `.md`, em abas | **funcionando** |
 | Abrir uma pasta inteira do aparelho | recusado pelo dono (24/12/2026; ver D22) |
 | Leaf instalado no Windows (Tauri) | **primeira versão**, para o dono testar |
-| Ligação com o SEMPER, com internet | **primeira versão**: entrar, ver as pastas, abrir e salvar (D37) |
+| Ligação com o SEMPER, com internet | **primeira versão**: entrar, ver as pastas, abrir e salvar, também sozinho (D37 e D38) |
 | Documentos do SEMPER sem internet | próxima etapa (D36) |
 
 ### O que já funciona

@@ -692,7 +692,16 @@ export function EditorAoVivo({ texto, titulo = '', aoMudarTitulo, aoMudar, aoPro
       }),
       tituloJunto(() => doTitulo.current.titulo, novo => doTitulo.current.aoMudarTitulo?.(novo)),
       colarFormatado(state => state.field(aoVivo).linhas, () => doTitulo.current.titulo),
-      EditorView.domEventHandlers({ mousedown: (evento, view) => abrirLinkDoClique(evento) || linhaNovaNoFim(evento, view) }),
+      EditorView.domEventHandlers({
+        mousedown: (evento, view) => abrirLinkDoClique(evento) || linhaNovaNoFim(evento, view),
+        // Ao fechar uma janela, o navegador devolve o foco com o cursor no começo do texto: põe de volta onde estava.
+        focus: (evento, view) => {
+          if (!(evento.relatedTarget as Element | null)?.closest('dialog')) return;
+          const { anchor, head } = view.state.selection.main;
+          const [de, ate] = [view.domAtPos(anchor), view.domAtPos(head)];
+          document.getSelection()?.setBaseAndExtent(de.node, de.offset, ate.node, ate.offset);
+        }
+      }),
       corretor.of(comCorretor(corrigir)),
       EditorState.readOnly.of(false),
       EditorView.updateListener.of(update => {

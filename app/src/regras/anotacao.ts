@@ -4,6 +4,8 @@ import { documentoNovo, escreverDocumento, type Documento } from './arquivoMarkd
 
 export const TAMANHO_DO_TITULO = 300;
 export const TAMANHO_DO_TEXTO = 200_000;
+/** O título de lá enquanto a pessoa não escreve um: na tela, o campo fica vazio, como no site (regras/anotacao.ts do SEMPER). */
+const TITULO_PROVISORIO = 'Sem título';
 
 export interface Anotacao {
   id: string;
@@ -14,7 +16,10 @@ export interface Anotacao {
   atualizado_em: string;
 }
 
-export const documentoDaAnotacao = ({ titulo, texto }: Pick<Anotacao, 'titulo' | 'texto'>): Documento => documentoNovo(titulo, texto.replace(/\r\n?/g, '\n'));
+export const documentoDaAnotacao = ({ titulo, texto }: Pick<Anotacao, 'titulo' | 'texto'>): Documento => documentoNovo(titulo === TITULO_PROVISORIO ? '' : titulo, texto.replace(/\r\n?/g, '\n'));
+
+/** O documento como o SEMPER o guarda. */
+export const paraOSemper = ({ titulo, texto }: Documento) => ({ titulo: titulo.trim() || TITULO_PROVISORIO, texto });
 
 /** O que está escrito nela, para saber se mudou. O resto (etiquetas, participantes) não conta. */
 export const conteudoDaAnotacao = (a: Pick<Anotacao, 'titulo' | 'texto'>) => escreverDocumento(documentoDaAnotacao(a));
@@ -24,7 +29,6 @@ const letras = (texto: string) => Array.from(texto).length;
 
 /** Por que o SEMPER não aceitaria o documento, ou null se aceita. */
 export function problemaNaAnotacao({ titulo, texto }: Pick<Documento, 'titulo' | 'texto'>): string | null {
-  if (!titulo.trim()) return 'No SEMPER, toda anotação tem um título. Escreva um e salve de novo.';
   if (letras(titulo.trim()) > TAMANHO_DO_TITULO) return `O título pode ter até ${TAMANHO_DO_TITULO} letras.`;
   const tamanho = letras(texto);
   if (tamanho <= TAMANHO_DO_TEXTO) return null;

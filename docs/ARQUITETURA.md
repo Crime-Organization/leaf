@@ -448,9 +448,20 @@ Feita em 30/12/2026, só no Leaf instalado. Nada mudou no SEMPER.
 - **Uma camada só** fala com o SEMPER: `app/src/semper/banco.ts`, com as mesmas partes do Supabase que o site usa (`auth-js` e `postgrest-js`). O endereço e a chave ali são públicos, os mesmos que o site entrega a todo navegador.
 - **A sessão** fica num arquivo criptografado, com a chave no cofre do sistema (`conta.rs`). A senha não é guardada. Sair vale só para este computador.
 - **Conflito:** ao salvar, o Leaf relê a anotação e compara o título e o texto com o que viu por último. Mudou, pergunta qual fica. A gravação só vale se o `atualizado_em` ainda for o dessa leitura. Etiqueta ou participante que mudou lá não gera pergunta.
-- **Anotação nova** só existe no SEMPER depois de salva. O Leaf escolhe o `id`: repetir o envio não cria duas.
+- **Anotação nova** só existe no SEMPER depois que a pessoa escreve algo (ver D38). O Leaf escolhe o `id`: repetir o envio não cria duas.
 - **O texto do SEMPER não vai para as cópias automáticas** nem fica no disco. Por isso, o Leaf pergunta por ele ao fechar, e as abas do SEMPER não voltam na próxima vez. Isso muda na segunda etapa.
 - **A conta saiu** (aqui, em outra janela ou no SEMPER): o que estava salvo sai da tela, e o que faltava salvar fica.
+
+### D38. Os documentos do SEMPER se salvam sozinhos, com internet
+
+Pedido do dono em 30/12/2026, antes da segunda etapa. Muda a D37, em que só o Ctrl+S gravava. Nada mudou no SEMPER.
+
+- **Ritmo:** 1,5 segundo depois da última tecla, o mesmo do site, ou ao sair da janela. O Ctrl+S grava na hora.
+- **Uma gravação de cada vez por aba.** O Leaf também lembra o que mandou por último: se a resposta se perde no caminho, a mudança de lá é reconhecida como da própria pessoa e não vira conflito.
+- **Conflito:** pergunta uma vez. Cancelada a pergunta, aquela aba para de se salvar sozinha até o Ctrl+S. **Só leitura:** avisa uma vez e para.
+- **Falha de conexão:** o motivo aparece no pé da janela, sem abrir pergunta. Tenta de novo a cada 15 segundos e quando a internet volta.
+- **Anotação nova:** nasce no SEMPER quando a pessoa escreve algo. Sem título, vai como "Sem título", e o campo aparece vazio no Leaf, como no site.
+- **Fechar:** o Leaf manda antes o que falta e só pergunta se não conseguir. Até a segunda etapa, fechar sem conexão ainda perde o que não subiu.
 
 ---
 

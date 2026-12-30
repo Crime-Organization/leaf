@@ -1610,6 +1610,14 @@ body > .folha {
   text-decoration: underline;
   cursor: pointer;
 }
+/* O motivo pode ser comprido: numa janela estreita, encurta em vez de empurrar os avisos. */
+.problema-no-semper {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--erro);
+  font-weight: 700;
+}
 /* O primeiro aviso vai para a direita, com os outros atrás. */
 .pe > span + :is(button, .versao-nova) {
   margin-left: auto;
