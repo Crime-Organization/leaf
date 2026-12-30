@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="116" fill="#377d22"/>
-  <g fill="none" stroke="#fff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M96 356V156l84 108 84-108v200"/>
-    <path d="M372 188v164m-60-58 60 60 60-60"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>Leaf</title><path d="M52 0H203.9L56.1 256H52A52 52 0 0 1 0 204V52A52 52 0 0 1 52 0Z" fill="#377D22"/><path d="M201.9 0H204A52 52 0 0 1 256 52V204A52 52 0 0 1 204 256H54.1Z" fill="#265A18"/><path d="M133.53 118.43L172.63 160.7L187.31 95.27L209.31 57.17L148.69 22.17L126.69 60.27L77.37 105.7Z" fill="#DCEBD5"/><path d="M133.53 118.43L105.45 112.06L143.06 69.72L165.06 31.62L179 39.67Z" fill="#fff"/><path d="M133.53 118.43L153.08 139.56L170.94 85.82L192.94 47.72L179 39.67Z" fill="#DCEBD5"/><path d="M105.45 112.06L77.37 105.7L126.69 60.27L148.69 22.17L165.06 31.62L143.06 69.72Z" fill="#EDF6E9"/><path d="M153.08 139.56L172.63 160.7L187.31 95.27L209.31 57.17L192.94 47.72L170.94 85.82Z" fill="#B9DAAC"/><path d="M71 226.73L172.63 160.7L133.53 118.43L77.37 105.7Z" fill="#8CC678"/><path d="M131.53 117.28L135.52 119.58L75.43 220.05L74.57 219.55Z" fill="#265A18"/><circle cx="133.53" cy="118.43" r="12" fill="#265A18"/></svg>

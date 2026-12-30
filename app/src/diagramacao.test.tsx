@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from './App';
 
 afterEach(() => {
@@ -54,7 +54,7 @@ describe('a diagramação da tela', () => {
     const { container } = render(<App />);
 
     const topo = container.querySelector('.topo');
-    expect(topo?.querySelector('.marca-nome')?.textContent).toBe('Leaf');
+    expect(within(topo as HTMLElement).getByRole('img', { name: 'Leaf' })).toBeTruthy();
     expect(topo?.querySelector('.titulo')).toBeNull();
   });
 });

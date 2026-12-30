@@ -12,6 +12,7 @@ import { DocumentoNaTela } from './ui/DocumentoNaTela';
 import { Endereco } from './ui/Endereco';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
 import MANUAL from './ui/manual.md?raw';
+import { Marca } from './ui/Marca';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
 import { SalvamentoAutomatico } from './ui/SalvamentoAutomatico';
 import { SobreOLeaf } from './ui/SobreOLeaf';
@@ -114,14 +115,7 @@ export default function App() {
       {/* No Leaf instalado, a faixa é também o alto da janela: arrastar o vão move a janela, e dois cliques a maximizam. */}
       <header className="topo" data-tauri-drag-region>
         {/* O instalado já mostra o ícone e o nome na barra de tarefas. */}
-        {!instalado() && (
-          <div className="marca">
-            <span className="marca-desenho" aria-hidden="true">
-              M<i>↓</i>
-            </span>
-            <span className="marca-nome">Leaf</span>
-          </div>
-        )}
+        {!instalado() && <Marca />}
         <Abas abas={abas} ativa={ativa} aoMostrar={mostrar} aoFechar={fechar} aoCriar={novo} aoMover={mover} itensDaAba={itensDaAba} />
         <MenuDoLeaf
           itens={itensDoMenu}

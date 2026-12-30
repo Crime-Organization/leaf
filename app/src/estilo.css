@@ -761,6 +761,18 @@ textarea {
   display: block;
   font-size: var(--texto-miudo);
 }
+.janela .marca {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.janela .marca-desenho {
+  width: 48px;
+  height: 48px;
+}
+.janela .marca-nome {
+  display: block;
+  height: 30px;
+}
 .sobre {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -834,31 +846,17 @@ textarea {
 }
 
 .marca-desenho {
-  position: relative;
-  display: grid;
-  place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 5px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.marca-desenho i {
-  position: absolute;
-  right: 2px;
-  bottom: 0;
-  font-style: normal;
-  font-size: 8px;
-  opacity: 0.85;
 }
 
 .marca-nome {
-  color: var(--text2);
-  font-weight: 700;
-  font-size: 13px;
+  height: 14px;
+  fill: var(--ink);
+}
+
+.marca-ponto {
+  fill: var(--accent-bright);
 }
 
 .topo-botao {

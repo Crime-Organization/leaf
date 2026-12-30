@@ -322,7 +322,7 @@ describe('as abas', () => {
     it('dado um clique do scroll fora das abas, ou do botão direito numa aba, então nada fecha', async () => {
       render(<App />);
       botao('Novo documento');
-      for (const fora of [aba('Novo documento'), screen.getByText('Leaf'), editorNaTela().contentDOM]) await act(async () => { clicarComScroll(fora); });
+      for (const fora of [aba('Novo documento'), screen.getByRole('img', { name: 'Leaf' }), editorNaTela().contentDOM]) await act(async () => { clicarComScroll(fora); });
       await act(async () => { fireEvent(aba('Bem-vindo ao Leaf'), new MouseEvent('auxclick', { button: 2, bubbles: true })); });
       expect(nomesDasAbas()).toEqual(['Bem-vindo ao Leaf', 'Documento sem título']);
     });

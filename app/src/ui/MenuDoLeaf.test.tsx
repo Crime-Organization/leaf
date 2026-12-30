@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../App';
 import { ITENS_DA_BARRA } from '../editor/formatar';
 import ESTILO from '../estilo.css?raw';
@@ -38,11 +38,12 @@ describe('o menu e o "+"', () => {
 });
 
 describe('o sobre', () => {
-  it('dado o menu, quando peço "Sobre o Leaf", então vejo a versão, o autor e a licença, e consigo fechar', () => {
+  it('dado o menu, quando peço "Sobre o Leaf", então vejo a marca, a versão, o autor e a licença, e consigo fechar', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Sobre o Leaf', hidden: true }));
     const janela = screen.getByRole('dialog', { name: 'Sobre o Leaf' });
     for (const dado of [version, 'Mateus Freitas Gonçalves', 'AGPL-3.0']) expect(janela.textContent).toContain(dado);
+    expect(within(janela).getByRole('img', { name: 'Leaf' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
