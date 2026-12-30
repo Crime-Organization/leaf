@@ -420,6 +420,9 @@ Botões de alinhar a coluna, alças na borda para arrastar e Alt com as setas. O
 - O **nome do arquivo é o código da anotação** no SEMPER (ex.: `A7K2QX`). No Leaf, a pessoa vê o título.
 - **Sem internet**, a pessoa abre com um **PIN de quatro dígitos**. O Windows Hello pode ser oferecido, mas o programa também vai existir em outros sistemas: o desbloqueio tem de ficar pronto, ou fácil de fazer, para eles.
 - **Prazo sem conexão: 15 dias.** Depois disso, só abre depois de conectar uma vez.
+- **Cinco erros no PIN** travam o acesso sem internet: aí só abre com a conta e internet.
+- O Leaf muda **só o texto, o título e a pasta** da anotação. Responsável, etiquetas e itens ligados ficam no SEMPER.
+- As anotações **arquivadas não aparecem** no Leaf.
 
 **O que foi proposto e o dono não contestou**
 
@@ -435,11 +438,6 @@ Botões de alinhar a coluna, alças na borda para arrastar e Alt com as setas. O
 - O PIN é a base, igual em todos. Windows Hello, Touch ID e os outros são um atalho a mais, atrás de uma mesma peça ("desbloquear"), com uma versão por sistema.
 - O mesmo vale para o cofre da chave: Windows, macOS (Keychain) e Linux (Secret Service), atrás de uma peça só.
 - O PIN tem só 10 mil combinações. Por isso ele **nunca é a chave** nem serve para gerá-la: só libera a que está no cofre.
-
-**A confirmar com o dono, antes de fazer**
-
-- Limite de erros do PIN: sugestão de 5, e aí só abre com a conta e internet.
-- Se o Leaf muda só o texto, o título e a pasta (sugestão), e se as arquivadas aparecem (sugestão: não).
 
 **Ordem sugerida:** primeiro entrar, ver as pastas, abrir e salvar com internet; depois a pasta criptografada, o PIN e a fila de envio.
 
@@ -473,7 +471,6 @@ O Leaf **não** copia `PaginaModulo`, Kanban, permissões nem o painel de cartã
 
 ## 6. O que ainda não está decidido
 
-- Se o Leaf edita metadados do SEMPER (responsável, etiquetas, itens ligados) ou só o texto.
 - O que acontece quando a pessoa abre a mesma anotação no navegador e no Leaf ao mesmo tempo (a proposta de D5 cobre o caso, mas falta a tela de escolha).
 - Importar do Obsidian: não será abrindo a pasta existente no Leaf (D22). Se haverá outro jeito, **a confirmar com o dono**.
 
