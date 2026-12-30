@@ -9,6 +9,8 @@ const TITULO_PROVISORIO = 'Sem título';
 
 export interface Anotacao {
   id: string;
+  /** O código curto que o SEMPER lhe dá. */
+  codigo: string;
   titulo: string;
   texto: string;
   pasta_id: string | null;

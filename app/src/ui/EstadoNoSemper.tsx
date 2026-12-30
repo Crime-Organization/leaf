@@ -9,6 +9,7 @@ const PROBLEMA: Partial<Record<Estado['tipo'], string>> = {
 export function EstadoNoSemper({ aberto, estado }: { aberto: Aberto; estado: Estado | undefined }) {
   if (!aberto.semper) return null;
   const falta = naoSalvo(aberto);
+  if (falta && estado?.tipo === 'falha' && estado.guardada) return <span title={estado.texto}>Guardado neste computador. Sobe para o SEMPER quando houver conexão</span>;
   const problema = falta && estado && (estado.tipo === 'falha' ? `Não salvo: ${estado.texto} O Leaf tenta de novo sozinho` : PROBLEMA[estado.tipo]);
   if (problema) return <span className="problema-no-semper" role="alert">{problema}</span>;
   if (falta) return <span>Salvando no SEMPER…</span>;

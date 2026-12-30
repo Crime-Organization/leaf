@@ -5,12 +5,14 @@ mod arquivos;
 mod atualizacao;
 mod conta;
 mod copias;
+mod guardadas;
 mod pdf;
 
 use arquivos::Arquivos;
 use atualizacao::Atualizacao;
 use conta::Conta;
 use copias::Copias;
+use guardadas::Guardadas;
 use std::{
     path::Path,
     sync::atomic::{AtomicUsize, Ordering},
@@ -113,6 +115,20 @@ fn main() {
             copias::copias_baixar,
             conta::conta_ler,
             conta::conta_gravar,
+            guardadas::guardadas_situacao,
+            guardadas::guardadas_pasta_sugerida,
+            guardadas::guardadas_escolher_pasta,
+            guardadas::guardadas_comecar,
+            guardadas::guardadas_desbloquear,
+            guardadas::guardadas_ligou,
+            guardadas::guardadas_trancar,
+            guardadas::guardadas_trocar_pin,
+            guardadas::guardadas_listar,
+            guardadas::guardadas_nas_abas,
+            guardadas::guardadas_esquecer,
+            guardadas::guardada_ler,
+            guardadas::guardada_gravar,
+            guardadas::guardada_tirar,
             arquivos::arquivos_pedidos,
             arquivos::arquivos_recentes,
             arquivos::esquecer_recentes,
@@ -131,13 +147,17 @@ fn main() {
             let arquivos = janela.state::<Arquivos>();
             match evento {
                 WindowEvent::Focused(true) => arquivos.entrou_na_janela(janela.label()),
-                WindowEvent::Destroyed => arquivos.janela_fechou(janela.label()),
+                WindowEvent::Destroyed => {
+                    arquivos.janela_fechou(janela.label());
+                    janela.state::<Guardadas>().janela_fechou(janela.label());
+                }
                 _ => {}
             }
         })
         .setup(|app| {
             app.manage(Copias::abrir(app.handle()));
             app.manage(Conta::abrir(app.handle())?);
+            app.manage(Guardadas::abrir(app.handle())?);
             app.state::<Arquivos>().retomar(app.path().app_config_dir()?.join("sessao.json"));
             criar_janela(app.handle(), PRIMEIRA_JANELA, "")?.center()?;
             Ok(())

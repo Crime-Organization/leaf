@@ -24,6 +24,7 @@ import MANUAL from './ui/manual.md?raw';
 import { Marca } from './ui/Marca';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
 import { PastasDoSemper } from './ui/PastasDoSemper';
+import { SemperSemInternet } from './ui/SemperSemInternet';
 import { SalvamentoAutomatico } from './ui/SalvamentoAutomatico';
 import { SobreOLeaf } from './ui/SobreOLeaf';
 import { Sumario } from './ui/Sumario';
@@ -49,7 +50,7 @@ export default function App() {
   const [versaoVista] = useState(() => guardado(VERSAO_VISTA));
   useEffect(() => guardar(VERSAO_VISTA, version), []);
   const semper = useSemper();
-  const documentos = useDocumentos(versaoVista === version ? null : BOAS_VINDAS, () => void semper.atualizar());
+  const documentos = useDocumentos(versaoVista === version ? null : BOAS_VINDAS, () => void semper.atualizar(), () => void semper.relerDaqui());
   const { abas, ativa, pergunta, mudar, mostrar, mover, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar } = documentos;
   /** O editor de cada aba. */
   const editores = useRef(new Map<number, ApiDoEditor>());
@@ -77,9 +78,20 @@ export default function App() {
   useEffect(() => {
     if (foraDoSemper) aoSairDoSemper.current();
   }, [foraDoSemper]);
-  const sairDoSemper = async () => {
-    if (await documentos.fecharDoSemper()) await semper.sair();
-  };
+  const [guardandoAqui, setGuardandoAqui] = useState(false);
+  const ligada = semper.entrada === 'dentro' && !!semper.guarda?.aberta;
+  const { enviarPendentes } = documentos;
+  const aoLigar = useRef(enviarPendentes);
+  aoLigar.current = enviarPendentes;
+  useEffect(() => {
+    if (ligada) void aoLigar.current();
+  }, [ligada]);
+  /** Fecha as abas do SEMPER, sobe o que falta e só então apaga o que está neste computador. */
+  async function semPerder(acao: () => Promise<void>) {
+    if (!(await documentos.fecharDoSemper())) return;
+    if (await documentos.podeApagarDaqui()) await acao();
+  }
+  const sairDoSemper = () => semPerder(semper.sair);
 
   const [versaoNova, setVersaoNova] = useState<string | null>(null);
   useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
@@ -136,6 +148,7 @@ export default function App() {
     ...(comConta
       ? ([
           { nome: comPastas ? 'Esconder as pastas do SEMPER' : 'Mostrar as pastas do SEMPER', icone: 'pastas', aoApertar: () => escolher('pastas', comPastas ? 'desligado' : 'ligado') },
+          { nome: 'SEMPER sem internet', icone: 'salvar', aoApertar: () => setGuardandoAqui(true) },
           { nome: semper.email ? `Sair do SEMPER (${semper.email})` : 'Sair do SEMPER', icone: 'conta', aoApertar: () => void sairDoSemper() }
         ] satisfies ItemDoMenu[])
       : []),
@@ -190,7 +203,7 @@ export default function App() {
         {instalado() && <BotoesDaJanela />}
       </header>
       <Endereco aberto={aVista} pastasDoSemper={caminhoDaPasta(semper.pastas, aVista.semper?.pasta ?? null).map(p => p.nome)} />
-      {comPastas && <PastasDoSemper semper={semper} aVista={aVista.semper} aoAbrir={id => void documentos.abrirAnotacao(id)} aoCriar={documentos.novaAnotacao} />}
+      {comPastas && <PastasDoSemper semper={semper} aVista={aVista.semper} aoAbrir={id => void documentos.abrirAnotacao(id)} aoCriar={documentos.novaAnotacao} aoGuardarAqui={() => setGuardandoAqui(true)} />}
       {comSumario && <Sumario texto={texto} aoIr={lugar => editores.current.get(ativa)?.irPara(lugar)} />}
 
       {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer.
@@ -235,7 +248,8 @@ export default function App() {
           aoFechar={() => setRenomeando(null)}
         />
       )}
-      {entrando && <EntrarNoSemper semper={semper} aoFechar={() => setEntrando(false)} />}
+      {entrando && <EntrarNoSemper semper={semper} aoFechar={() => setEntrando(false)} aoEntrar={() => setGuardandoAqui(true)} />}
+      {guardandoAqui && !entrando && comConta && <SemperSemInternet semper={semper} aoParar={() => semPerder(semper.pararDeGuardar)} aoFechar={() => setGuardandoAqui(false)} />}
       {mudandoAba?.semper && (
         <JanelaDaPasta
           pastas={semper.pastas}

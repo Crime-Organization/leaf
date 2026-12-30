@@ -2347,6 +2347,7 @@ version = "0.0.0"
 dependencies = [
  "age",
  "keyring",
+ "scrypt",
  "serde",
  "serde_json",
  "tauri",

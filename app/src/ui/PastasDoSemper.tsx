@@ -4,6 +4,7 @@ import { Icone } from '../editor/Icone';
 import { arvoreDePastas, caminhoDaPasta, porNome, type NoDaPasta } from '../regras/pastas';
 import type { AnotacaoDaLista } from '../semper/banco';
 import type { Semper } from '../semper/useSemper';
+import { PinDoSemper } from './PinDoSemper';
 
 interface Props {
   semper: Semper;
@@ -12,12 +13,14 @@ interface Props {
   aoAbrir: (id: string) => void;
   /** Uma anotação nova na pasta, ou fora de todas. */
   aoCriar: (pasta: string | null) => void;
+  /** Mostra a janela de guardar os documentos neste computador. */
+  aoGuardarAqui: () => void;
 }
 
 const nivelDe = (nivel: number) => ({ '--recuo': nivel }) as CSSProperties;
 
-export function PastasDoSemper({ semper, aVista, aoAbrir, aoCriar }: Props) {
-  const { pastas, anotacoes, entrada, erro, lendo } = semper;
+export function PastasDoSemper({ semper, aVista, aoAbrir, aoCriar, aoGuardarAqui }: Props) {
+  const { pastas, anotacoes, entrada, erro, lendo, guarda, faltam } = semper;
   const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set());
   const arvore = useMemo(() => arvoreDePastas(pastas), [pastas]);
   const porPasta = useMemo(() => {
@@ -66,7 +69,8 @@ export function PastasDoSemper({ semper, aVista, aoAbrir, aoCriar }: Props) {
     );
   };
 
-  const problema = erro ?? (entrada === 'semInternet' ? 'Sem conexão com o SEMPER. Confira a internet.' : null);
+  const semInternet = entrada === 'semInternet';
+  const problema = erro ?? (semInternet && !guarda ? 'Sem conexão com o SEMPER. Confira a internet.' : null);
   return (
     <nav className="pastas" aria-label="Pastas do SEMPER" aria-busy={lendo}>
       <div className="pastas-pasta">
@@ -79,7 +83,14 @@ export function PastasDoSemper({ semper, aVista, aoAbrir, aoCriar }: Props) {
         </button>
       </div>
       {problema && <p role="alert">{problema}</p>}
-      {!problema && !lendo && !pastas.length && !anotacoes.length && <p>Nenhuma anotação. O "+" aqui em cima cria uma.</p>}
+      {semInternet && guarda && (guarda.aberta ? <p role="status">Sem internet: estes são os documentos deste computador.</p> : <PinDoSemper semper={semper} />)}
+      {faltam > 0 && <p role="status">Guardando neste computador: {faltam === 1 ? 'falta 1 documento' : `faltam ${faltam} documentos`}.</p>}
+      {entrada === 'dentro' && (!guarda || guarda.deOutra) && (
+        <button type="button" className="pastas-linha pastas-convite" onClick={aoGuardarAqui}>
+          Usar também sem internet…
+        </button>
+      )}
+      {!problema && !lendo && !(semInternet && !guarda?.aberta) && !pastas.length && !anotacoes.length && <p>Nenhuma anotação. O "+" aqui em cima cria uma.</p>}
       <ul>
         {arvore.map(no => linhaDaPasta(no, 0))}
         {porPasta(null).map(a => linhaDaAnotacao(a, 0))}

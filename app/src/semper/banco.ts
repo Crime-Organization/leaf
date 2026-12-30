@@ -15,28 +15,37 @@ const ESPERA = 20_000;
 /** O máximo de linhas que o banco devolve por consulta. */
 const LINHAS_POR_CONSULTA = 1000;
 
-const CAMPOS = 'id, titulo, texto, pasta_id, atualizado_em';
+const CAMPOS = 'id, codigo, titulo, texto, pasta_id, atualizado_em';
 
-export type AnotacaoDaLista = Pick<Anotacao, 'id' | 'titulo' | 'pasta_id'>;
+export type AnotacaoDaLista = Pick<Anotacao, 'id' | 'titulo' | 'pasta_id' | 'atualizado_em'>;
 /** Fora: sem conta. Código: falta o das duas etapas. Sem internet: há conta, mas não deu para conferir. */
 export type Entrada = 'fora' | 'codigo' | 'dentro' | 'semInternet';
 
+/** A falha que pode não se repetir daqui a pouco: o que ficou guardado neste computador espera por ela. */
+export class FalhaQuePassa extends Error {
+  constructor(texto: string, readonly semConexao = false) {
+    super(texto);
+  }
+}
+
 /** O que dizer de cada erro do banco e da conta: vale o primeiro que casar. */
-const RECUSAS: { padrao: RegExp; texto: string }[] = [
+const RECUSAS: { padrao: RegExp; texto: string; passa?: true; semConexao?: true }[] = [
   { padrao: /Invalid login credentials/i, texto: 'E-mail ou senha incorretos.' },
   { padrao: /Email not confirmed/i, texto: 'Confirme o seu e-mail no SEMPER antes de entrar.' },
   { padrao: /TOTP|invalid.*code|code.*(invalid|expired)/i, texto: 'Código incorreto ou vencido. Digite o que o aplicativo mostra agora.' },
-  { padrao: /rate limit|too many/i, texto: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.' },
-  { padrao: /JWT|session/i, texto: 'A sua conta saiu do SEMPER. Entre de novo pelo menu.' },
+  { padrao: /rate limit|too many/i, texto: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.', passa: true },
+  { padrao: /JWT|session/i, texto: 'A sua conta saiu do SEMPER. Entre de novo pelo menu.', passa: true },
   { padrao: /permission denied|row-level security/i, texto: 'Você não tem permissão para fazer isso no SEMPER.' },
   { padrao: /anotacoes_pasta_fkey/, texto: 'Essa pasta não existe mais no SEMPER. Escolha outra.' },
-  { padrao: /fetch|network|abort|timed? ?out/i, texto: 'Sem conexão com o SEMPER. Confira a internet.' }
+  { padrao: /fetch|network|abort|timed? ?out/i, texto: 'Sem conexão com o SEMPER. Confira a internet.', passa: true, semConexao: true }
 ];
 const FALHA = 'O SEMPER não respondeu como devia. Tente de novo.';
 
 const recusa = (erro: unknown) => {
   const dito = String((erro as { message?: string })?.message || erro);
-  return new Error(RECUSAS.find(r => r.padrao.test(dito))?.texto ?? FALHA);
+  const conhecida = RECUSAS.find(r => r.padrao.test(dito));
+  if (conhecida && !conhecida.passa) return new Error(conhecida.texto);
+  return new FalhaQuePassa(conhecida?.texto ?? FALHA, conhecida?.semConexao);
 };
 
 /** O que a consulta trouxe, ou o erro em palavras da pessoa. */
@@ -78,14 +87,14 @@ let ligado: ReturnType<typeof ligar> | null = null;
 const semper = () => (ligado ??= ligar());
 
 // ---------- a conta ----------
-export async function conferirConta(): Promise<{ entrada: Entrada; email: string }> {
+export async function conferirConta(): Promise<{ entrada: Entrada; email: string; id: string }> {
   const { auth } = semper();
   const { data, error } = await auth.getSession();
-  if (error && isAuthRetryableFetchError(error)) return { entrada: 'semInternet', email: '' };
-  if (!data.session) return { entrada: 'fora', email: '' };
+  if (error && isAuthRetryableFetchError(error)) return { entrada: 'semInternet', email: '', id: '' };
+  if (!data.session) return { entrada: 'fora', email: '', id: '' };
   const { data: nivel } = await auth.mfa.getAuthenticatorAssuranceLevel();
   const faltaCodigo = nivel?.currentLevel === 'aal1' && nivel.nextLevel === 'aal2';
-  return { entrada: faltaCodigo ? 'codigo' : 'dentro', email: data.session.user.email ?? '' };
+  return { entrada: faltaCodigo ? 'codigo' : 'dentro', email: data.session.user.email ?? '', id: data.session.user.id };
 }
 
 /** Avisa quando a conta entra ou sai, também por outra janela do Leaf. */
@@ -115,7 +124,7 @@ export async function sair() {
 }
 
 // ---------- as anotações ----------
-/** Tudo o que a pessoa vê, fora as arquivadas. Os textos vêm só quando ela abre. */
+/** Tudo o que a pessoa vê, fora as arquivadas. Os textos vêm depois (`obter` e `obterVarias`). */
 export async function listar(): Promise<{ pastas: Pasta[]; anotacoes: AnotacaoDaLista[] }> {
   const { banco } = semper();
   const emPartes = async <T>(consulta: () => { range: (de: number, ate: number) => PromiseLike<{ data: unknown; error: unknown }> }) => {
@@ -128,7 +137,7 @@ export async function listar(): Promise<{ pastas: Pasta[]; anotacoes: AnotacaoDa
   };
   const [pastas, anotacoes] = await Promise.all([
     emPartes<Pasta>(() => banco.from('anotacao_pastas').select('id, nome, pasta_mae_id').order('id')),
-    emPartes<AnotacaoDaLista>(() => banco.from('anotacoes').select('id, titulo, pasta_id').is('arquivado_em', null).order('id'))
+    emPartes<AnotacaoDaLista>(() => banco.from('anotacoes').select('id, titulo, pasta_id, atualizado_em').is('arquivado_em', null).order('id'))
   ]);
   return { pastas, anotacoes };
 }
@@ -137,8 +146,11 @@ export async function listar(): Promise<{ pastas: Pasta[]; anotacoes: AnotacaoDa
 export const obter = (id: string): Promise<Anotacao | null> =>
   dados(semper().banco.from('anotacoes').select(CAMPOS).eq('id', id).maybeSingle()) as Promise<Anotacao | null>;
 
+/** Várias de uma vez. As que não existem mais, ou que a pessoa deixou de ver, não vêm. */
+export const obterVarias = (ids: string[]): Promise<Anotacao[]> => dados(semper().banco.from('anotacoes').select(CAMPOS).in('id', ids)) as Promise<Anotacao[]>;
+
 /** Cria a anotação, com quem está na conta como responsável. O id vem de quem chama: repetir o pedido não faz duas. */
-export async function criar(nova: Pick<Anotacao, 'id' | 'titulo' | 'texto' | 'pasta_id'>): Promise<Anotacao> {
+export async function criar(nova: Omit<Anotacao, 'codigo' | 'atualizado_em'>): Promise<Anotacao> {
   const { auth, banco } = semper();
   const { session } = await dados(auth.getSession());
   if (!session) throw recusa('session');

@@ -17,7 +17,7 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 | Abrir uma pasta inteira do aparelho | recusado pelo dono (24/12/2026; ver D22) |
 | Leaf instalado no Windows (Tauri) | **primeira versão**, para o dono testar |
 | Ligação com o SEMPER, com internet | **primeira versão**: entrar, ver as pastas, abrir e salvar, também sozinho (D37 e D38) |
-| Documentos do SEMPER sem internet | próxima etapa (D36) |
+| Documentos do SEMPER sem internet | **primeira versão**: pasta criptografada, PIN e envio quando a conexão volta (D39) |
 
 ### O que já funciona
 
@@ -96,7 +96,7 @@ Um aplicativo de janela própria, com ícone no menu Iniciar, que:
 
 - abre arquivos `.md` do computador, um por aba, e edita com formatação visível — o texto continua sendo Markdown puro no arquivo;
 - funciona **sem internet**, sem login e sem instalar servidor;
-- abre e salva as anotações do SEMPER, com a conta da pessoa (sem internet, ainda não: ver D36);
+- abre e salva as anotações do SEMPER, com a conta da pessoa, também sem internet (ver D39);
 - exporta para `.md`, `.html` e PDF.
 
 ## O que o Leaf não é
@@ -122,7 +122,7 @@ As etapas do programa:
 
 1. **Núcleo web** — app React + TypeScript + Vite rodando no navegador, com o editor ao vivo portado do SEMPER, abrindo e salvando arquivos `.md` em abas. Abrir uma pasta inteira saiu do plano (ver D22).
 2. **Casca Tauri** — o mesmo código embrulhado num `.exe` de ~10 MB, com janela própria e acesso nativo a arquivos. Android e iPhone ficam **adiados** (decisão do dono, 24/12/2026; ver D17).
-3. **Login e espelho** — entrar com a conta do SEMPER e navegar pelas pastas de lá; baixar as anotações que a pessoa vê para uma pasta escolhida por ela, criptografadas, com PIN para abrir sem internet (ver D36).
+3. **Login e espelho** — entrar com a conta do SEMPER e navegar pelas pastas de lá; baixar as anotações que a pessoa vê para uma pasta escolhida por ela, criptografadas, com PIN para abrir sem internet (ver D36 e D39).
 4. **Sincronização** — fila de envio, detecção de edição concorrente e resolução por escolha da pessoa.
 
 Detalhes de cada etapa, e o porquê de cada decisão, em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

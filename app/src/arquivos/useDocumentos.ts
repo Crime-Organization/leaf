@@ -1,10 +1,13 @@
 // Os documentos abertos, um por aba: o que está escrito, em que arquivo fica e se já foi salvo. Quem fala com o disco é arquivos.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, partesDoNome, problemaNoNome, type Documento } from '../regras/arquivoMarkdown';
-import { conteudoDaAnotacao, documentoDaAnotacao, paraOSemper, problemaNaAnotacao, type Anotacao } from '../regras/anotacao';
+import { conteudoDaAnotacao, documentoDaAnotacao, paraOSemper, type Anotacao } from '../regras/anotacao';
 import { DIAS_PARA_RECUPERAR, type AbaGuardada, type Copia } from '../regras/copias';
+import { pastaDaFicha, pendente, type Ficha } from '../regras/guardada';
 import { NaoEhTexto } from '../regras/letras';
-import { criar, gravar as gravarAnotacao, obter, porNaPasta } from '../semper/banco';
+import { FalhaQuePassa, obter, porNaPasta } from '../semper/banco';
+import { enviarFicha, enviarPasta, NAO_ACHEI, subir, type Subida } from '../semper/envio';
+import { daqui, esquecerEscrito, guardarDeLa, guardarEscrito, informarNasAbas, lerFicha, mudarFicha, podeHaverPendentes, situacao, umaJanelaSo } from '../semper/guardadas';
 import type { Pergunta } from '../ui/JanelaDePergunta';
 import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, lerArquivo, salvarComo as gravarEmOutro, type Arquivo, type ArquivoAberto } from './arquivos';
 import {
@@ -43,6 +46,8 @@ const SALVAR = 'Salvar';
 const POR_CIMA = 'Gravar por cima';
 const OUTRO_ARQUIVO = 'Salvar em outro arquivo';
 
+const APAGAR = 'Apagar mesmo assim';
+
 const FALHA_AO_ABRIR: Pergunta = {
   titulo: 'Não foi possível abrir',
   texto: 'O arquivo não pôde ser lido. Confira se ele ainda existe e se você tem acesso a ele.',
@@ -73,7 +78,6 @@ const MUDOU_NO_SEMPER: Pergunta = {
   opcoes: [OUTRO_ARQUIVO, A_DO_SEMPER, A_MINHA],
   cancelar: 'Cancelar'
 };
-const NAO_ACHEI = 'Ela pode ter sido excluída no SEMPER, ou você deixou de ter acesso a ela.';
 const SO_LEITURA = 'Você pode ler esta anotação, mas não alterar.';
 /** Quanto esperar depois da última tecla para salvar no SEMPER: 1,5 segundo, como no site. */
 const ESPERA_PARA_SALVAR = 1500;
@@ -81,8 +85,10 @@ const ESPERA_PARA_SALVAR = 1500;
 const ESPERA_PARA_TENTAR = 15_000;
 
 /** Como está a gravação de uma anotação no SEMPER. "Mudou" e "só leitura" esperam a pessoa. */
-export type EstadoNoSemper = { tipo: 'salva' | 'mudou' | 'soLeitura' } | { tipo: 'falha'; texto: string };
-type Tentativa = { tipo: 'salva' } | { tipo: 'soLeitura' } | { tipo: 'mudou'; la: Anotacao } | { tipo: 'falha'; texto: string };
+export type EstadoNoSemper = { tipo: 'salva' | 'mudou' | 'soLeitura' } | Falha;
+/** "Guardada": não subiu, mas está neste computador e sobe depois, mesmo com a aba fechada. */
+interface Falha { tipo: 'falha'; texto: string; guardada: boolean }
+type Tentativa = { tipo: 'salva' } | Exclude<Subida, { tipo: 'salva' }> | Falha;
 
 /** A recusa do SEMPER, que já vem em palavras da pessoa. */
 const recusaDoSemper = (titulo: string, erro: unknown): Pergunta => ({ titulo, texto: (erro as Error).message, opcoes: [], cancelar: 'Entendi' });
@@ -150,8 +156,11 @@ interface Abas {
   ativa: number;
 }
 
-/** `inicial` é o que o Leaf mostra ao abrir; sem ele, abre um documento em branco. `aoMudarNoSemper`: algo da lista de lá mudou. */
-export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => void = () => {}) {
+/**
+ * `inicial` é o que o Leaf mostra ao abrir; sem ele, abre um documento em branco. `aoMudarNoSemper`: algo da lista de lá mudou.
+ * `aoMudarAqui`: algo ficou à espera na pasta deste computador.
+ */
+export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => void = () => {}, aoMudarAqui: () => void = () => {}) {
   const [estado, setEstado] = useState<Abas>(() => ({ abas: [primeiraAba(inicial)], ativa: 0 }));
   const ultimoNumero = useRef(0);
   const [pergunta, setPergunta] = useState<(Pergunta & { numero: number; responder: (opcao: string | null) => void }) | null>(null);
@@ -203,8 +212,11 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
     if (vizinha) mover(ativa, vizinha.numero);
   }
 
-  const acrescentar = (nova: Aberto, noLugarDaEmBranco = nova.nome !== null) =>
-    setEstado(e => ({ abas: [...e.abas.filter(a => !(noLugarDaEmBranco && emBranco(a))), nova], ativa: nova.numero }));
+  function acrescentar(nova: Aberto, noLugarDaEmBranco = nova.nome !== null) {
+    const acrescida = (e: Abas): Abas => ({ abas: [...e.abas.filter(a => !(noLugarDaEmBranco && emBranco(a))), nova], ativa: nova.numero });
+    atual.current = acrescida(atual.current);
+    setEstado(acrescida);
+  }
 
   const porAba = (documento: Documento, onde: Onde, noDisco?: string, antigo = false) =>
     acrescentar({ ...abaCom(++ultimoNumero.current, documento, onde, noDisco), antigo });
@@ -306,8 +318,10 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
     setNoSemper(estadoNoSemper.current);
   }
 
-  /** O último conteúdo mandado de cada aba. Se a resposta se perdeu no caminho, é por ele que se sabe que a mudança de lá é da própria pessoa. */
-  const mandados = useRef(new Map<number, string>());
+  /** O que cada aba já tentou mandar. Se a resposta se perdeu no caminho, é por isto que se sabe que a mudança de lá é da própria pessoa. */
+  const mandados = useRef(new Map<number, Set<string>>());
+  /** As anotações com algo à espera na pasta deste computador. */
+  const aEspera = useRef(new Set(estado.abas.flatMap(a => a.semper?.id ?? [])));   // a que veio de outra janela pode ter
   /** A aba que está indo para outra janela: de lá é que ela se salva. */
   const levando = useRef<number | null>(null);
 
@@ -319,40 +333,46 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
     return vez;
   }
 
-  /** Grava a anotação no SEMPER, sem perguntar nada e sem passar por cima do que outra pessoa mudou lá. */
+  /** Guarda neste computador o que está na aba, se há pasta para isso. Se a pessoa desfez tudo, não há mais o que esperar. */
+  async function guardarAqui(a: Aberto): Promise<boolean> {
+    const semper = a.semper!;
+    if (!naoSalvo(a)) {
+      if (aEspera.current.delete(semper.id)) await esquecerEscrito(semper.id);
+      return true;
+    }
+    const guardou = await guardarEscrito(semper, paraOSemper(a.documento));
+    if (guardou) aEspera.current.add(semper.id);
+    return guardou;
+  }
+
+  /** Grava a anotação no SEMPER, sem perguntar nada e sem passar por cima do que outra pessoa mudou lá. Antes, guarda-a aqui. */
   const tentarNoSemper = (numero: number) =>
     naFila(numero, async (): Promise<Tentativa> => {
-      for (;;) {
-        const a = aba(numero);
-        if (!a?.semper || !naoSalvo(a)) return { tipo: 'salva' };
-        const { id, nova, pasta } = a.semper;
-        const conteudo = escreverDocumento(a.documento);
-        const escrito = paraOSemper(a.documento);
-        const marcarSalva = (la: Anotacao, mudouALista: boolean): Tentativa => {
-          mudarAba(numero, b => ({ ...b, semper: { id, pasta: la.pasta_id }, salvo: conteudo, noDisco: conteudoDaAnotacao(la) }));
-          anotarEstado(numero, { tipo: 'salva' });
-          if (mudouALista) aoMudarNoSemper();
-          return { tipo: 'salva' };
-        };
-        try {
-          const problema = problemaNaAnotacao(a.documento);
-          if (problema) throw new Error(problema);
-          const la = await obter(id);
-          if (!la && !nova) throw new Error(NAO_ACHEI);
-          const antes = mandados.current.get(numero);
-          const deLa = la && conteudoDaAnotacao(la);
-          if (deLa !== null && ![a.noDisco, antes, conteudoDaAnotacao(escrito)].includes(deLa)) return { tipo: 'mudou', la: la! };
-          mandados.current.set(numero, conteudoDaAnotacao(escrito));
-          if (!la) return marcarSalva(await criar({ id, pasta_id: pasta, ...escrito }), true);
-          const gravada = await gravarAnotacao(id, escrito, la.atualizado_em);
-          if (gravada) return marcarSalva(gravada, !!nova || gravada.titulo !== la.titulo);
-          if ((await obter(id))?.atualizado_em === la.atualizado_em) return { tipo: 'soLeitura' };
-          // Mudou no meio do caminho: confere de novo.
-        } catch (erro) {
-          const falha = { tipo: 'falha', texto: (erro as Error).message } as const;
-          anotarEstado(numero, falha);
-          return falha;
-        }
+      const a = aba(numero);
+      if (!a?.semper) return { tipo: 'salva' };
+      const guardada = await guardarAqui(a);
+      if (!naoSalvo(a)) return { tipo: 'salva' };
+      const { id, nova, pasta } = a.semper;
+      const conteudo = escreverDocumento(a.documento);
+      const escrito = paraOSemper(a.documento);
+      const enviados = mandados.current.get(numero) ?? new Set();
+      mandados.current.set(numero, enviados);
+      try {
+        const subida = await subir({ id, nova, pasta, escrito, conhecidos: [a.noDisco, ...enviados.add(conteudoDaAnotacao(escrito))] });
+        if (subida.tipo !== 'salva') return subida;
+        const { la, mudouALista } = subida;
+        enviados.clear();
+        aEspera.current.delete(id);
+        const ficha = await guardarDeLa(la);
+        mudarAba(numero, b => ({ ...b, semper: { id, pasta: pastaDaFicha(ficha ?? la) }, salvo: conteudo, noDisco: conteudoDaAnotacao(la) }));
+        anotarEstado(numero, { tipo: 'salva' });
+        if (mudouALista) aoMudarNoSemper();
+        return { tipo: 'salva' };
+      } catch (erro) {
+        const falha: Falha = { tipo: 'falha', texto: (erro as Error).message, guardada: guardada && erro instanceof FalhaQuePassa };
+        anotarEstado(numero, falha);
+        if (falha.guardada) aoMudarAqui();
+        return falha;
       }
     });
 
@@ -371,10 +391,13 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
     if (resposta === null) return false;
     if (resposta === OUTRO_ARQUIVO) return gravarDocumento(numero, true);
     if (resposta === A_DO_SEMPER) {
+      aEspera.current.delete(la.id);
+      await mudarFicha(la.id, antes => antes && la).catch(() => null);
       mudarAba(numero, a => comoNoSemper(a, la));
       anotarEstado(numero, { tipo: 'salva' });
       return true;
     }
+    await guardarDeLa(la);
     mudarAba(numero, a => ({ ...a, noDisco: conteudoDaAnotacao(la) }));   // a pessoa já viu essa: só outra mudança pergunta de novo
     return gravarNoSemper(numero);
   }
@@ -388,11 +411,11 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
   function salvarSozinho() {
     for (const a of atual.current.abas) {
       const { numero } = a;
-      if (!a.semper || !naoSalvo(a) || esperaAPessoa(numero) || levando.current === numero) continue;
+      if (!a.semper || !(naoSalvo(a) || aEspera.current.has(a.semper.id)) || esperaAPessoa(numero) || levando.current === numero) continue;
       void tentarNoSemper(numero).then(async tentativa => {
         if (tentativa.tipo === 'salva' || tentativa.tipo === 'falha' || esperaAPessoa(numero)) return;
         // Com outra pergunta na tela, fica para a próxima tentativa.
-        anotarEstado(numero, { tipo: 'falha', texto: tentativa.tipo === 'mudou' ? MUDOU_NO_SEMPER.titulo + '.' : SO_LEITURA });
+        anotarEstado(numero, { tipo: 'falha', texto: tentativa.tipo === 'mudou' ? MUDOU_NO_SEMPER.titulo + '.' : SO_LEITURA, guardada: false });
         await umaDeCadaVez(async () => {
           mostrar(numero);   // para a pessoa ver de que documento se fala
           await resolver(numero, tentativa);
@@ -403,16 +426,39 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
 
   /** As anotações a caminho: dois cliques seguidos não abrem duas abas. */
   const aCaminho = useRef(new Set<string>());
-  /** Abre a anotação numa aba ou, se já está aberta, vai até ela e traz o que mudou lá. */
+  /** Uma aba com a anotação como está neste computador, com o que ainda não subiu. */
+  function abrirDaqui(ficha: Ficha): Aberto {
+    const deLa = comoNoSemper(abaCom(++ultimoNumero.current, documentoNovo(), SEM_ARQUIVO), ficha);
+    if (ficha.escrito) aEspera.current.add(ficha.id);
+    const nova: Aberto = {
+      ...deLa,
+      ...(ficha.escrito && { documento: documentoDaAnotacao(ficha.escrito) }),
+      semper: { id: ficha.id, pasta: pastaDaFicha(ficha), nova: ficha.nova }
+    };
+    acrescentar(nova, true);
+    return nova;
+  }
+
+  /** Abre a anotação numa aba ou, se já está aberta, vai até ela. O que há neste computador aparece na hora; depois vem o que mudou lá. */
   async function abrirAnotacao(id: string) {
-    const jaAberta = atual.current.abas.find(a => a.semper?.id === id);
+    let jaAberta = atual.current.abas.find(a => a.semper?.id === id);
     if (jaAberta) mostrar(jaAberta.numero);
-    if (jaAberta?.semper?.nova) return;   // ainda não há nada lá
     if (aCaminho.current.has(id)) return;
     aCaminho.current.add(id);
     try {
-      const la = await obter(id);
-      if (!la) throw new Error(NAO_ACHEI);
+      const ficha = await lerFicha(id).catch(() => null);
+      if (!jaAberta && ficha) jaAberta = abrirDaqui(ficha);
+      if (jaAberta?.semper?.nova) return;   // ainda não há nada lá
+      const la = await obter(id).catch(erro => {
+        if (ficha && erro instanceof FalhaQuePassa) return 'depois' as const;
+        throw erro;
+      });
+      if (la === 'depois' || (!la && ficha && pendente(ficha))) return;   // o que falta subir se resolve ao salvar
+      if (!la) {
+        if (ficha) await mudarFicha(id, () => null);
+        throw new Error(NAO_ACHEI);
+      }
+      await guardarDeLa(la);
       const agora = jaAberta && aba(jaAberta.numero);
       // Com mudanças, ou salva enquanto se lia, o que está na tela é mais novo.
       if (jaAberta && (!agora || naoSalvo(agora) || agora.noDisco !== jaAberta.noDisco)) return;
@@ -439,12 +485,34 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
       if (!semper) return null;
       try {
         if (!semper.nova && !(await porNaPasta(semper.id, pasta))) return SO_LEITURA;
+        await mudarFicha(semper.id, antes => antes && { ...antes, pasta_id: pasta, pastaNova: undefined }).catch(() => null);
       } catch (erro) {
-        return (erro as Error).message;
+        const espera = erro instanceof FalhaQuePassa && (await mudarFicha(semper.id, antes => antes && { ...antes, pastaNova: { id: pasta } }).catch(() => null));
+        if (!espera) return (erro as Error).message;
+        aoMudarAqui();
       }
       mudarAba(numero, a => ({ ...a, semper: { ...a.semper!, pasta } }));
       if (!semper.nova) aoMudarNoSemper();
       return null;
+    });
+
+  /** Sobe o que ficou à espera neste computador, também de abas já fechadas. O que só a pessoa resolve abre numa aba, que pergunta. */
+  const enviarPendentes = () =>
+    umaJanelaSo('envio', async () => {
+      if (!podeHaverPendentes()) return;
+      const guardadas = await daqui().catch(() => null);   // fechada, ou sem pasta: nada a fazer
+      let subiu = false;
+      for (const { id } of guardadas?.fichas.filter(pendente) ?? []) {
+        if (guardadas!.nasAbas.includes(id) || atual.current.abas.some(a => a.semper?.id === id)) {
+          subiu = (await enviarPasta(id).catch(() => false)) || subiu;   // o texto, a própria aba manda
+          continue;
+        }
+        const fim = await enviarFicha(id);
+        if (fim === 'esperar') break;
+        if (fim === 'perguntar') await abrirAnotacao(id);
+        subiu ||= fim === 'subiu';
+      }
+      if (subiu) aoMudarNoSemper();
     });
 
   const umaDeCadaVez = async (acao: () => Promise<unknown>) => {
@@ -532,16 +600,24 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
 
   /** Se a aba pode sumir: sem mudanças, com elas salvas agora, ou porque a pessoa abriu mão delas. */
   async function podePerder(fechando: Aberto): Promise<boolean> {
-    if (!naoSalvo(fechando)) return true;
-    // O do SEMPER sobe antes. Se já se sabe que não sobe, a pessoa não espera à toa.
-    const jaFalhou = estadoNoSemper.current[fechando.numero]?.tipo === 'falha' || esperaAPessoa(fechando.numero);
-    if (fechando.semper && !jaFalhou && (await tentarNoSemper(fechando.numero)).tipo === 'salva') {
-      const agora = aba(fechando.numero);
-      return !agora || podePerder(agora);   // a pessoa pode ter escrito mais enquanto subia
+    const { numero, semper } = fechando;
+    if (!naoSalvo(fechando)) return !semper || guardarAqui(fechando);
+    // O do SEMPER sobe antes. Se já se sabe que não sobe, a pessoa não espera à toa: basta estar guardado aqui.
+    const antes = estadoNoSemper.current[numero];
+    if (semper && antes?.tipo === 'falha' && antes.guardada && (await guardarAqui(fechando))) return true;
+    if (semper && antes?.tipo !== 'falha' && !esperaAPessoa(numero)) {
+      const tentativa = await tentarNoSemper(numero);
+      const agora = aba(numero);
+      if (!agora) return true;
+      if (tentativa.tipo === 'salva' || (tentativa.tipo === 'falha' && tentativa.guardada)) return podePerder(agora);   // a pessoa pode ter escrito mais enquanto subia
     }
     mostrar(fechando.numero);   // para a pessoa ver de que documento se fala
     const semSalvar = !fechando.semper && copias.situacao && !copias.falhou ? `Sem salvar, dá para recuperar por ${DIAS_PARA_RECUPERAR} dias, em Salvamento automático, no menu.` : HA_MUDANCAS.texto;
     const resposta = await perguntar({ ...HA_MUDANCAS, texto: `"${nomeDaAba(fechando)}" tem mudanças que ainda não foram salvas. ${semSalvar}` });
+    if (resposta === NAO_SALVAR && semper) {
+      aEspera.current.delete(semper.id);
+      await esquecerEscrito(semper.id);
+    }
     return resposta === NAO_SALVAR || (resposta === SALVAR && (await gravarDocumento(fechando.numero)));
   }
 
@@ -560,7 +636,9 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
       for (const { numero } of fechando) {
         const comoFicou = aba(numero);
         if (!comoFicou) continue;   // a conta saiu no meio e já a tirou da tela
-        if (!emBranco(comoFicou)) fechadas.current.push(comoFicou);
+        // O que ficou guardado neste computador, reabrir o busca lá: até então, pode já ter subido.
+        const guardada = !!comoFicou.semper && aEspera.current.delete(comoFicou.semper.id);
+        if (!emBranco(comoFicou)) fechadas.current.push({ ...comoFicou, ...(guardada && { salvo: escreverDocumento(comoFicou.documento) }) });
         if (!comoFicou.semper) copias.descartar(comoFicou);
         tirarAba(numero);
       }
@@ -572,6 +650,18 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
   const fecharOutras = (numero: number) => fecharAs(a => a.numero !== numero);
 
   const fecharDoSemper = () => fecharAs(a => !!a.semper);
+  /** Antes de apagar o que está neste computador: sobe o que falta e, se algo não subiu, pergunta. */
+  async function podeApagarDaqui(): Promise<boolean> {
+    await enviarPendentes();
+    if (!(await situacao().catch(() => null))) return true;
+    const esperam = (await daqui().catch(() => null))?.fichas.filter(pendente).length;
+    if (esperam === 0) return true;
+    const quantas = esperam === undefined ? 'Sem o PIN, não dá para saber se há mudanças que ainda não subiram'   // fechada
+      : esperam === 1 ? 'Um documento tem mudanças que ainda não subiram' : `${esperam} documentos têm mudanças que ainda não subiram`;
+    let resposta: string | null = null;
+    await umaDeCadaVez(async () => { resposta = await perguntar({ titulo: 'Apagar o que não subiu?', texto: `${quantas} para o SEMPER. Se você continuar, elas se perdem.`, opcoes: [APAGAR], cancelar: 'Cancelar' }); });
+    return resposta === APAGAR;
+  }
   /** A conta saiu: o que é do SEMPER sai da tela, menos o que ainda não foi salvo, que se perderia. */
   function tirarDoSemper() {
     fechadas.current = fechadas.current.filter(a => !a.semper);
@@ -616,6 +706,7 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
   async function receberAbas(vindas: AbaLevada[]) {
     for (const vinda of vindas) {
       await copias.conhecer(vinda.copia);
+      if (vinda.semper) aEspera.current.add(vinda.semper.id);
       acrescentar(abaVinda(vinda, ++ultimoNumero.current), true);
     }
   }
@@ -664,19 +755,23 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
     if (ocupado.current) return;
     const fechada = fechadas.current.pop();
     if (!fechada) return;
-    if (fechada.semper && !fechada.semper.nova && !naoSalvo(fechada)) await abrirAnotacao(fechada.semper.id);
+    if (fechada.semper && !naoSalvo(fechada) && (!fechada.semper.nova || fechada.salvo)) await abrirAnotacao(fechada.semper.id);
     else if (fechada.arquivo && !naoSalvo(fechada)) await abrirEste(fechada.arquivo);
     else if (!(await irAte(fechada.arquivo))) acrescentar({ ...fechada, numero: ++ultimoNumero.current, copia: crypto.randomUUID() });
   }
 
-  const sozinho = useRef(salvarSozinho);
-  sozinho.current = salvarSozinho;
+  const tentarTudo = () => {
+    salvarSozinho();
+    if (instalado()) void enviarPendentes();
+  };
+  const sozinho = useRef({ salvarSozinho, tentarTudo });
+  sozinho.current = { salvarSozinho, tentarTudo };
   useEffect(() => {
-    const espera = setTimeout(() => sozinho.current(), ESPERA_PARA_SALVAR);
+    const espera = setTimeout(() => sozinho.current.salvarSozinho(), ESPERA_PARA_SALVAR);
     return () => clearTimeout(espera);
   }, [estado.abas]);
   useEffect(() => {
-    const tentar = () => sozinho.current();
+    const tentar = () => sozinho.current.tentarTudo();
     const relogio = setInterval(tentar, ESPERA_PARA_TENTAR);
     window.addEventListener('online', tentar);
     window.addEventListener('blur', tentar);
@@ -710,6 +805,11 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
     return () => paradas.forEach(parar => parar());
   }, []);
 
+  const doSemper = estado.abas.flatMap(a => a.semper?.id ?? []).join('\n');
+  useEffect(() => {
+    if (instalado()) void informarNasAbas(doSemper ? doSemper.split('\n') : []);
+  }, [doSemper]);
+
   // Antes de tudo voltar, o que está na tela ainda não é a sessão: anotá-lo apagaria a da última vez.
   const abertos = estado.abas.flatMap(a => a.arquivo?.caminho ?? []).join('\n');
   useEffect(() => {
@@ -718,7 +818,7 @@ export function useDocumentos(inicial: Documento | null, aoMudarNoSemper: () => 
 
   return {
     ...estado, noSemper, pergunta, mudar, mostrar, andar, mostrarPosicao, mover, moverDeLado, novo, abrir, abrirDoLeaf, salvar, salvarComo, exportar, imprimir: imprimirDocumento,
-    renomear, moverDePasta, abrirCaminho, abrirAnotacao, novaAnotacao, mudarPastaDaAnotacao, fecharDoSemper, tirarDoSemper,
+    renomear, moverDePasta, abrirCaminho, abrirAnotacao, novaAnotacao, mudarPastaDaAnotacao, enviarPendentes, podeApagarDaqui, fecharDoSemper, tirarDoSemper,
     fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaJanela, copias, recuperar
   };
 }

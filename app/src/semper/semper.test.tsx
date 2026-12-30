@@ -4,6 +4,7 @@ import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { version } from '../../package.json';
 import App from '../App';
 import type { Anotacao } from '../regras/anotacao';
+import type { Ficha } from '../regras/guardada';
 import { digitar, editorNaTela, textoDoEditor } from '../testes/editorNaTela';
 import { simularJanelas } from '../testes/janelas';
 
@@ -12,14 +13,18 @@ const la = vi.hoisted(() => ({
   entrada: 'fora', avisar: () => {}, soLeitura: false, anotacoes: [] as Anotacao[], semInternet: false, perdeResposta: false, relogio: 0
 }));
 vi.mock('./banco', () => {
+  class FalhaQuePassa extends Error {
+    semConexao = true;
+  }
+  const semConexao = () => new FalhaQuePassa('Sem conexão com o SEMPER. Confira a internet.');
   const responder = <T,>(valor: () => T) => async () => {
-    if (la.semInternet) throw new Error('Sem conexão com o SEMPER. Confira a internet.');
+    if (la.semInternet) throw semConexao();
     return valor();
   };
   /** Grava, mas a resposta pode se perder no caminho. */
   const gravando = <T,>(valor: () => T) => responder(() => {
     const feito = valor();
-    if (la.perdeResposta) throw new Error('Sem conexão com o SEMPER. Confira a internet.');
+    if (la.perdeResposta) throw semConexao();
     return feito;
   });
   const achar = (id: string) => la.anotacoes.find(a => a.id === id);
@@ -28,7 +33,8 @@ vi.mock('./banco', () => {
     return { ...Object.assign(achar(id)!, mudanca, { atualizado_em: String(++la.relogio) }) };
   };
   return {
-    conferirConta: async () => ({ entrada: la.entrada, email: la.entrada === 'dentro' ? 'ana@local.test' : '' }),
+    FalhaQuePassa,
+    conferirConta: async () => ({ entrada: la.entrada, email: la.entrada === 'dentro' ? 'ana@local.test' : '', id: 'ana' }),
     aoMudarConta: (avisar: () => void) => {
       la.avisar = avisar;
       avisar();
@@ -42,14 +48,41 @@ vi.mock('./banco', () => {
     sair: async () => { la.entrada = 'fora'; },
     listar: responder(() => ({
       pastas: [{ id: 'p1', nome: 'Escritório', pasta_mae_id: null }, { id: 'p2', nome: 'Modelos', pasta_mae_id: 'p1' }],
-      anotacoes: la.anotacoes.map(({ id, titulo, pasta_id }) => ({ id, titulo, pasta_id }))
+      anotacoes: la.anotacoes.map(({ id, titulo, pasta_id, atualizado_em }) => ({ id, titulo, pasta_id, atualizado_em }))
     })),
     obter: (id: string) => responder(() => { const a = achar(id); return a ? { ...a } : null; })(),
-    criar: (nova: Omit<Anotacao, 'atualizado_em'>) => gravando(() => { la.anotacoes.push({ ...nova, atualizado_em: String(++la.relogio) }); return { ...la.anotacoes.at(-1)! }; })(),
+    obterVarias: (ids: string[]) => responder(() => la.anotacoes.filter(a => ids.includes(a.id)).map(a => ({ ...a })))(),
+    criar: (nova: Omit<Anotacao, 'atualizado_em' | 'codigo'>) => gravando(() => { la.anotacoes.push({ ...nova, codigo: 'NOVA', atualizado_em: String(++la.relogio) }); return { ...la.anotacoes.at(-1)! }; })(),
     gravar: (id: string, mudanca: Partial<Anotacao>, lidaEm: string) => gravando(() => (achar(id)?.atualizado_em === lidaEm ? mudar(id, mudanca) : null))(),
     porNaPasta: (id: string, pasta_id: string | null) => responder(() => mudar(id, { pasta_id }) !== null)()
   };
 });
+
+/** A pasta deste computador, como a casca a guarda (src-tauri/src/guardadas.rs, que tem os próprios testes). */
+interface Guarda { pasta: string; pin: string; dono: string; email: string; aberta: boolean; restantes: number; vencida: boolean; ate: number }
+let guarda: Guarda | null;
+let fichas: Map<string, Ficha>;
+const abertas = () => {
+  if (!guarda?.aberta) throw 'guarda-fechada';
+  return fichas;
+};
+const daGuarda: Record<string, (dados: never) => unknown> = {
+  guardadas_situacao: () => guarda && { ...guarda },
+  guardadas_pasta_sugerida: () => 'C:\\SEMPER',
+  guardadas_comecar: (dados: Pick<Guarda, 'pasta' | 'pin' | 'dono' | 'email'>) => { guarda = { ...dados, aberta: true, restantes: 5, vencida: false, ate: 1_800_000_000 }; },
+  guardadas_desbloquear: ({ pin }: { pin: string }) => {
+    guarda!.aberta = pin === guarda!.pin;
+    guarda!.restantes = guarda!.aberta ? 5 : guarda!.restantes - 1;
+    return guarda!.aberta;
+  },
+  guardadas_ligou: ({ dono }: { dono: string }) => (guarda!.aberta = dono === guarda!.dono),
+  guardadas_trancar: () => { guarda!.aberta = false; },
+  guardadas_esquecer: () => { guarda = null; fichas.clear(); },
+  guardadas_listar: () => [[...abertas().values()].map(({ texto: _, escrito, ...f }) => ({ ...f, ...(escrito && { escrito: { titulo: escrito.titulo } }) })), []],
+  guardada_ler: ({ id }: { id: string }) => abertas().get(id) ?? null,
+  guardada_gravar: ({ ficha }: { ficha: Ficha }) => { abertas().set(ficha.id, structuredClone(ficha)); },
+  guardada_tirar: ({ id }: { id: string }) => { abertas().delete(id); }
+};
 
 /** O que foi para as cópias automáticas deste computador, e se a janela fechou. */
 let copias: string[];
@@ -58,14 +91,17 @@ let fechou: boolean;
 beforeAll(simularJanelas);
 beforeEach(() => {
   Object.assign(la, { entrada: 'dentro', soLeitura: false, semInternet: false, perdeResposta: false, relogio: 1, anotacoes: [
-    { id: 'a1', titulo: 'Contestação', texto: 'texto de lá', pasta_id: 'p2', atualizado_em: '1' },
-    { id: 'a2', titulo: 'Solta', texto: '', pasta_id: null, atualizado_em: '1' }
+    { id: 'a1', titulo: 'Contestação', codigo: 'AAA', texto: 'texto de lá', pasta_id: 'p2', atualizado_em: '1' },
+    { id: 'a2', titulo: 'Solta', codigo: 'BBB', texto: '', pasta_id: null, atualizado_em: '1' }
   ] });
+  guarda = null;
+  fichas = new Map();
   copias = [];
   fechou = false;
   localStorage.setItem('leaf-versao-vista', version);   // sem as boas-vindas
   mockWindows('main');
   const comandos: Record<string, (dados: Record<string, string>) => unknown> = {
+    ...(daGuarda as object),
     arquivos_pedidos: () => [], outras_janelas: () => [], abas_chegadas: () => [], arquivos_recentes: () => [], versao_nova: () => null,
     copias_situacao: () => ({ pasta: 'C:\\copias', foraDoAr: false, chaveSalva: true, ilegiveis: 0, copias: [] }),
     copia_ler: () => null,
@@ -124,6 +160,8 @@ describe('a conta do SEMPER', () => {
     fireEvent.change(await screen.findByLabelText('Código do aplicativo autenticador'), { target: { value: '123456' } });
     botao('Confirmar');
     expect(within(await arvore()).getByText('SEMPER')).toBeTruthy();
+    await janela('SEMPER sem internet');   // quem entra é convidado a guardar os documentos
+    botao('Agora não');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
@@ -321,5 +359,173 @@ describe('salvar no SEMPER', () => {
     await act(() => emit('tauri://close-requested'));
     await waitFor(() => expect(fechou).toBe(true));
     expect(la.anotacoes[0].texto).toBe('e mais meu texto de lá');
+  });
+});
+
+describe('o SEMPER sem internet', () => {
+  /** O Leaf aberto sem internet, neste computador que já guardava tudo. */
+  async function semInternet() {
+    guarda = { pasta: 'C:\\SEMPER', pin: '1234', dono: 'ana', email: 'ana@local.test', aberta: false, restantes: 5, vencida: false, ate: 1_800_000_000 };
+    fichas = new Map(la.anotacoes.map(a => [a.id, { ...a }]));
+    fichas.set('lista-de-pastas', { id: 'lista-de-pastas', pastas: [{ id: 'p1', nome: 'Escritório', pasta_mae_id: null }, { id: 'p2', nome: 'Modelos', pasta_mae_id: 'p1' }] } as never);
+    la.semInternet = true;
+    render(<App />);
+    await arvore();
+  }
+  const pin = async (numeros: string) => fireEvent.change(await screen.findByLabelText('PIN'), { target: { value: numeros } });
+  async function comAContestacaoDaqui() {
+    await semInternet();
+    await pin('1234');
+    fireEvent.click(await screen.findByRole('button', { name: 'Escritório' }));
+    botao('Modelos');
+    botao('Contestação');
+    await waitFor(() => expect(textoDoEditor()).toBe('texto de lá'));
+  }
+  const voltarAInternet = () => {
+    la.semInternet = false;
+    act(() => { window.dispatchEvent(new Event('online')); });
+  };
+  const fecharAba = async () => {
+    botao(/^Fechar Contestação/);
+    await waitFor(() => expect(abas()).toEqual(['Documento sem título']));
+  };
+
+  it('dada a conta ligada, quando escolho guardar, então pede o PIN duas vezes e baixa tudo', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Usar também sem internet/ }));
+    const nela = within(await janela('SEMPER sem internet'));
+    await nela.findByText('C:\\SEMPER');
+    fireEvent.change(nela.getByLabelText('PIN de quatro números'), { target: { value: '1234' } });
+    fireEvent.change(nela.getByLabelText('Repita o PIN'), { target: { value: '1235' } });
+    botao('Guardar neste computador');
+    nela.getByText('Os dois PINs não são iguais.');
+    fireEvent.change(nela.getByLabelText('Repita o PIN'), { target: { value: '1234' } });
+    botao('Guardar neste computador');
+    await waitFor(() => expect([...fichas.keys()].sort()).toEqual(['a1', 'a2', 'lista-de-pastas']));
+    expect(guarda).toMatchObject({ pasta: 'C:\\SEMPER', pin: '1234', dono: 'ana' });
+  });
+
+  it('dado o Leaf aberto sem internet, então só mostra os documentos depois do PIN certo', async () => {
+    await semInternet();
+    await pin('0000');
+    await screen.findByText('PIN incorreto. Restam 4 tentativas.');
+    expect(screen.queryByRole('button', { name: 'Escritório' })).toBeNull();
+    await pin('1234');
+    fireEvent.click(await screen.findByRole('button', { name: 'Escritório' }));
+    expect(screen.queryByLabelText('PIN')).toBeNull();
+  });
+
+  it.each([[{ vencida: true }, /mais de 15 dias/], [{ restantes: 0 }, /errado cinco vezes/]])('dada a guarda travada (%o), então explica e não pede o PIN', async (trava, motivo) => {
+    await semInternet();
+    Object.assign(guarda!, trava);
+    botao('Ler de novo as pastas');
+    await screen.findByText(motivo);
+    expect(screen.queryByLabelText('PIN')).toBeNull();
+  });
+
+  it('dado um texto escrito sem internet, quando fecho o Leaf, então não pergunta nada, e ele sobe quando a internet volta', async () => {
+    await comAContestacaoDaqui();
+    escrever('meu ');
+    await sairDaJanela();
+    await waitFor(() => expect(estado()).toContain('Guardado neste computador'));
+    escrever('e mais ');
+    const { emit } = await import('@tauri-apps/api/event');
+    await act(() => emit('tauri://close-requested'));
+    await waitFor(() => expect(fechou).toBe(true));
+    expect(fichas.get('a1')).toMatchObject({ texto: 'texto de lá', escrito: { texto: 'e mais meu texto de lá' } });
+    expect(copias).toEqual([]);
+    await fecharAba();
+    voltarAInternet();
+    await waitFor(() => expect(la.anotacoes[0].texto).toBe('e mais meu texto de lá'));
+    await waitFor(() => expect(fichas.get('a1')).toEqual(la.anotacoes[0]));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('dado que outra pessoa mudou o mesmo texto enquanto eu estava sem internet, quando ela volta, então abre a minha e pergunta', async () => {
+    await comAContestacaoDaqui();
+    escrever('meu ');
+    await fecharAba();
+    Object.assign(la.anotacoes[0], { texto: 'de outra pessoa', atualizado_em: '9' });
+    voltarAInternet();
+    await waitFor(() => expect(abas()).toEqual(['Contestação, não salvo']));
+    await sairDaJanela();
+    await janela('A anotação mudou no SEMPER');
+    expect(la.anotacoes[0].texto).toBe('de outra pessoa');
+    botao('Usar a minha');
+    await waitFor(() => expect(la.anotacoes[0].texto).toBe('meu texto de lá'));
+    await waitFor(() => expect(fichas.get('a1')?.escrito).toBeUndefined());
+  });
+
+  it('dado o que escrevi e desfiz sem internet, então nada fica à espera', async () => {
+    await comAContestacaoDaqui();
+    escrever('meu ');
+    await sairDaJanela();
+    await waitFor(() => expect(fichas.get('a1')?.escrito).toBeTruthy());
+    act(() => editorNaTela().dispatch({ changes: { from: 0, to: 4, insert: '' } }));
+    await fecharAba();
+    expect(fichas.get('a1')?.escrito).toBeUndefined();
+  });
+
+  it('dada uma anotação criada e outra movida sem internet, então a lista já as mostra, e as duas sobem depois', async () => {
+    await comAContestacaoDaqui();
+    fireEvent.contextMenu(document.querySelector('.aba.ativa')!);
+    await noMenu('Mover para outra pasta');
+    fireEvent.change(screen.getByLabelText('Pasta do SEMPER'), { target: { value: 'p1' } });
+    botao('Mover');
+    await waitFor(() => expect(endereco()).toBe('SEMPER / Escritório / Contestação'));
+    botao('Nova anotação em Escritório');
+    escrever('corpo');
+    await sairDaJanela();
+    await within(await arvore()).findByRole('button', { name: 'Sem título' });
+    expect(la.anotacoes).toHaveLength(2);
+    voltarAInternet();
+    await waitFor(() => expect(la.anotacoes[2]).toMatchObject({ texto: 'corpo', pasta_id: 'p1' }));
+    await waitFor(() => expect(la.anotacoes[0].pasta_id).toBe('p1'));
+    expect(la.anotacoes).toHaveLength(3);
+    await waitFor(() => expect(fichas.get('a1')?.pastaNova).toBeUndefined());
+  });
+
+  it('dado algo que não subiu, quando saio da conta, então pergunta antes de apagar', async () => {
+    await comAContestacaoDaqui();
+    escrever('meu ');
+    await sairDaJanela();
+    await waitFor(() => expect(fichas.get('a1')?.escrito).toBeTruthy());
+    await noMenu('Sair do SEMPER (ana@local.test)');
+    await janela('Apagar o que não subiu?');
+    botao('Cancelar');
+    expect(guarda).not.toBeNull();
+    await noMenu('Sair do SEMPER (ana@local.test)');
+    await janela('Apagar o que não subiu?');
+    botao('Apagar mesmo assim');
+    await waitFor(() => expect(guarda).toBeNull());
+    expect(fichas.size).toBe(0);
+  });
+
+  it('dada a guarda ainda fechada, quando saio da conta, então também pergunta antes de apagar', async () => {
+    await semInternet();
+    await screen.findByLabelText('PIN');
+    await noMenu('Sair do SEMPER (ana@local.test)');
+    within(await janela('Apagar o que não subiu?')).getByText(/Sem o PIN/);
+    botao('Cancelar');
+    expect(fichas.size).toBe(3);
+  });
+
+  it('dado que deixei de ver uma anotação, quando conecto, então ela sai deste computador', async () => {
+    await comAContestacaoDaqui();
+    await fecharAba();
+    la.anotacoes.shift();
+    voltarAInternet();
+    await waitFor(() => expect([...fichas.keys()].sort()).toEqual(['a2', 'lista-de-pastas']));
+  });
+
+  it('dada a pasta de outra conta, quando entro com a minha, então ela não abre e ofereço apagá-la', async () => {
+    guarda = { pasta: 'C:\\SEMPER', pin: '1234', dono: 'bia', email: 'bia@local.test', aberta: false, restantes: 5, vencida: false, ate: 1_800_000_000 };
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Usar também sem internet/ }));
+    within(await janela('SEMPER sem internet')).getByText(/outra conta \(bia@local.test\)/);
+    expect(guarda.aberta).toBe(false);
+    botao('Apagar os da outra conta');
+    await screen.findByLabelText('PIN de quatro números');
+    expect(guarda).toBeNull();
   });
 });

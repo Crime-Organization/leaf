@@ -410,7 +410,7 @@ Botões de alinhar a coluna, alças na borda para arrastar e Alt com as setas. O
 
 ### D36. A ligação com o SEMPER e a pasta criptografada
 
-**Só registrado: nada foi feito ainda.** Combinado com o dono em 30/12/2026. Substitui a D6.
+Combinado com o dono em 30/12/2026 e feito na D37 (com internet), na D38 e na D39 (sem internet). Substitui a D6.
 
 **O que o dono decidiu**
 
@@ -449,7 +449,7 @@ Feita em 30/12/2026, só no Leaf instalado. Nada mudou no SEMPER.
 - **A sessão** fica num arquivo criptografado, com a chave no cofre do sistema (`conta.rs`). A senha não é guardada. Sair vale só para este computador.
 - **Conflito:** ao salvar, o Leaf relê a anotação e compara o título e o texto com o que viu por último. Mudou, pergunta qual fica. A gravação só vale se o `atualizado_em` ainda for o dessa leitura. Etiqueta ou participante que mudou lá não gera pergunta.
 - **Anotação nova** só existe no SEMPER depois que a pessoa escreve algo (ver D38). O Leaf escolhe o `id`: repetir o envio não cria duas.
-- **O texto do SEMPER não vai para as cópias automáticas** nem fica no disco. Por isso, o Leaf pergunta por ele ao fechar, e as abas do SEMPER não voltam na próxima vez. Isso muda na segunda etapa.
+- **O texto do SEMPER não vai para as cópias automáticas** nem fica no disco. Por isso, o Leaf pergunta por ele ao fechar, e as abas do SEMPER não voltam na próxima vez. Com a pasta da D39, só pergunta o que depende da pessoa; as abas continuam sem voltar.
 - **A conta saiu** (aqui, em outra janela ou no SEMPER): o que estava salvo sai da tela, e o que faltava salvar fica.
 
 ### D38. Os documentos do SEMPER se salvam sozinhos, com internet
@@ -461,7 +461,36 @@ Pedido do dono em 30/12/2026, antes da segunda etapa. Muda a D37, em que só o C
 - **Conflito:** pergunta uma vez. Cancelada a pergunta, aquela aba para de se salvar sozinha até o Ctrl+S. **Só leitura:** avisa uma vez e para.
 - **Falha de conexão:** o motivo aparece no pé da janela, sem abrir pergunta. Tenta de novo a cada 15 segundos e quando a internet volta.
 - **Anotação nova:** nasce no SEMPER quando a pessoa escreve algo. Sem título, vai como "Sem título", e o campo aparece vazio no Leaf, como no site.
-- **Fechar:** o Leaf manda antes o que falta e só pergunta se não conseguir. Até a segunda etapa, fechar sem conexão ainda perde o que não subiu.
+- **Fechar:** o Leaf manda antes o que falta e só pergunta se não conseguir. Sem a pasta da D39, fechar sem conexão ainda perde o que não subiu.
+
+### D39. Os documentos do SEMPER sem internet
+
+A segunda etapa da D36, feita em 30/12/2026. Nada mudou no SEMPER.
+
+**Onde fica cada coisa**
+
+- **`src-tauri/src/guardadas.rs`** tem a chave, confere o PIN, lê e grava os arquivos. Recusa tudo enquanto a guarda está fechada.
+- **No cofre do sistema**, num item só: a chave, o PIN embaralhado (scrypt), os erros, a última conexão, a conta e a pasta. Num arquivo, bastaria pôr de volta o de antes para zerar os erros ou o prazo.
+- **Na pasta**, um arquivo `.leaf` por anotação (formato `age`), com o código dela no nome. A nova leva o `id` até ganhar um código. Cada um guarda o que o SEMPER tinha e, à parte, o que a pessoa escreveu e a pasta que escolheu, se ainda não subiram.
+- **A pasta começa vazia.** Assim, tudo o que há nela é deste computador, e dois computadores não gravam por cima um do outro.
+
+**Quando abre**
+
+- **Com internet:** depois que o SEMPER responde a essa conta. Zera os erros, e o prazo de 15 dias recomeça.
+- **Sem internet:** com o PIN, uma vez a cada abertura do Leaf. O erro é contado antes de conferir. Um relógio atrasado para antes da última conexão não abre.
+- **Rede que não responde:** depois de 5 segundos, o Leaf oferece o PIN e continua tentando.
+- **Outra conta:** a pasta não abre. A pessoa pode apagar o que há nela e começar a sua.
+- **Outros sistemas e o Windows Hello:** o desbloqueio é uma função só (`desbloquear`). O Hello não foi feito.
+
+**Como sobe e desce**
+
+- **Escrever** guarda aqui antes de tentar o SEMPER. A falha que passa (conexão, servidor) deixa o texto à espera. A recusa que não passa (limite, permissão, anotação excluída) fica para a pessoa.
+- **O que espera** sobe a cada 15 segundos, quando a internet volta e quando o Leaf abre, mesmo sem aba. Conflito ou recusa abre a anotação numa aba, e a pergunta é a da D37.
+- **Baixar:** a lista vem com o `atualizado_em`, e só vem o texto do que mudou, 100 por vez. O que tem algo à espera não é baixado por cima, porque é pela versão guardada que se percebe o conflito.
+- **Sumiu do SEMPER** (excluída, arquivada, ou sem acesso): o arquivo é apagado na próxima conexão. Se havia algo à espera, a pessoa decide antes.
+- **Duas janelas:** uma só envia e baixa de cada vez. O texto de uma aba quem manda é ela.
+
+**O que o PIN não protege:** quem entra na conta do Windows da pessoa, com internet, abre o SEMPER pelo Leaf sem PIN, como abriria o site já conectado. E um programa rodando nessa conta alcança o cofre. O PIN vale para o uso comum sem internet; contra o resto, a proteção é a senha do Windows.
 
 ---
 

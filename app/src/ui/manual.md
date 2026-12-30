@@ -98,7 +98,7 @@ Só no Leaf instalado no Windows. Enquanto você escreve, o Leaf guarda sozinho 
 
 ## Os documentos do SEMPER
 
-Só no Leaf instalado, e com internet. No menu, escolha **Entrar no SEMPER** e use o mesmo e-mail e a mesma senha do site. Se você usa as duas etapas, o Leaf pede o código do aplicativo. A senha não fica guardada.
+Só no Leaf instalado. No menu, escolha **Entrar no SEMPER** e use o mesmo e-mail e a mesma senha do site. Se você usa as duas etapas, o Leaf pede o código do aplicativo. A senha não fica guardada.
 
 As pastas do SEMPER aparecem à esquerda, com tudo o que você vê no site, menos as anotações arquivadas.
 
@@ -111,9 +111,21 @@ As pastas do SEMPER aparecem à esquerda, com tudo o que você vê no site, meno
 
 Se alguém mudar a mesma anotação enquanto você escreve, o Leaf pergunta qual fica antes de gravar.
 
-Se a internet cair, o Leaf avisa no pé da janela e tenta de novo sozinho. **Não feche antes de a conexão voltar:** o texto do SEMPER não fica guardado neste computador, e o que ainda não subiu se perde. Se você for fechar assim, o Leaf pergunta antes. Essas abas não voltam sozinhas na próxima vez.
+### Sem internet
 
-Responsável, etiquetas e itens ligados se mudam no site. **Sair do SEMPER**, no menu, tira os documentos dele da tela e vale só para este computador.
+Ao entrar na conta, o Leaf oferece guardar neste computador todos os documentos que você vê no SEMPER. Você escolhe a pasta, que precisa estar vazia, e cria um PIN de quatro números. Dá para fazer isso depois, em **SEMPER sem internet**, no menu.
+
+- **Abrir:** sem internet, o Leaf pede o PIN na barra das pastas. Os documentos comuns continuam abrindo sem ele.
+- **Escrever:** o que você muda fica guardado neste computador e sobe sozinho quando a conexão volta. Pode fechar o Leaf antes disso: ele termina na próxima vez que abrir com internet. Se outra pessoa tiver mudado o mesmo texto, o Leaf pergunta qual fica.
+- **Prazo:** depois de 15 dias sem conexão, é preciso conectar uma vez.
+- **PIN errado:** cinco erros seguidos travam até conectar. Esqueceu? Com internet, troque o PIN na mesma janela.
+- **Os arquivos** são criptografados, levam o código do documento no nome e só abrem no Leaf deste computador. Se você apagar um, nada muda no SEMPER, e o Leaf o baixa de novo. Mas o que nele ainda não tinha subido se perde.
+
+Se você não guardar neste computador, **não feche o Leaf antes de a conexão voltar**: o que ainda não subiu se perde. O Leaf pergunta antes de fechar.
+
+As abas do SEMPER não voltam sozinhas na próxima vez.
+
+Responsável, etiquetas e itens ligados se mudam no site. **Sair do SEMPER**, no menu, tira os documentos dele da tela, apaga os que estavam guardados aqui e vale só para este computador.
 
 ## As abas
 
@@ -285,7 +297,7 @@ A barra de formatação fica no alto, com todas as opções. Um toque numa linha
 - Não abre uma pasta inteira: os arquivos se abrem um por um. No navegador, também não mostra a pasta do arquivo.
 - Não mostra imagens.
 - Não faz uma lista dentro de outra.
-- Não abre os documentos do SEMPER sem internet.
+- Só abre os documentos do SEMPER sem internet se você os guardou neste computador.
 - No navegador, F12 é também a tecla das ferramentas de desenvolvedor do navegador. Com o Leaf aberto, ela salva; as ferramentas continuam no Ctrl+Shift+I.
 
 [^1]: Esta é a nota de rodapé do exemplo.

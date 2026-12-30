@@ -3,19 +3,25 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { confirmarCodigo, entrar } from '../semper/banco';
 import type { Semper } from '../semper/useSemper';
 
-export function EntrarNoSemper({ semper, aoFechar }: { semper: Semper; aoFechar: () => void }) {
+/** `aoEntrar`: a conta entrou, e este computador ainda não guarda os documentos dela. */
+export function EntrarNoSemper({ semper, aoEntrar, aoFechar }: { semper: Semper; aoEntrar: () => void; aoFechar: () => void }) {
   const janela = useRef<HTMLDialogElement>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupada, setOcupada] = useState(false);
   const pedeCodigo = semper.entrada === 'codigo';
   const dentro = semper.entrada === 'dentro';
+  const semPasta = !semper.guarda || semper.guarda.deOutra;
+  const convidar = useRef(aoEntrar);
+  convidar.current = aoEntrar;
 
   useEffect(() => {
     if (!janela.current?.open) janela.current?.showModal();
   }, []);
   useEffect(() => {
-    if (dentro) janela.current?.close();
-  }, [dentro]);
+    if (!dentro) return;
+    if (semPasta) convidar.current();
+    janela.current?.close();
+  }, [dentro, semPasta]);
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();

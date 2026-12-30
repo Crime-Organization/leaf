@@ -1235,6 +1235,44 @@ textarea {
 .pastas .topo-botao:disabled {
   opacity: 0.5;
 }
+.pastas .pastas-convite {
+  padding-left: 8px;
+  color: var(--accent-ink);
+}
+.pin {
+  display: grid;
+  gap: 6px;
+  padding: 4px 8px 12px;
+  font-size: 13.5px;
+}
+.pastas .pin p {
+  padding: 0;
+}
+.pastas .pin .erro-do-campo {
+  min-height: 0;
+  color: var(--erro);
+}
+.campo-do-pin {
+  width: 9ch;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--ink);
+  font-size: var(--texto-nota);
+  letter-spacing: 0.2em;
+}
+.campos-do-pin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+}
+:is(.pin, .campos-do-pin) label {
+  display: grid;
+  gap: 6px;
+}
 .entrar-campos {
   display: grid;
   gap: 14px;
