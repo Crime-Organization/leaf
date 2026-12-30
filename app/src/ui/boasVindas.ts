@@ -53,7 +53,7 @@ function somar(a, b) {
 | Editor ao vivo | pronto |
 | Tabela que se edita no lugar | pronto |
 | Abrir e salvar arquivos .md | pronto |
-| Sincronizar com o SEMPER | depois |
+| Abrir e salvar no SEMPER, no Leaf instalado | pronto |
 
 ## Títulos
 

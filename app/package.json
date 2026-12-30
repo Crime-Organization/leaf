@@ -23,6 +23,8 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
     "@fontsource/lato": "^5.3.0",
+    "@supabase/auth-js": "^2.121.0",
+    "@supabase/postgrest-js": "^2.121.0",
     "@tauri-apps/api": "2.13.0",
     "emojibase-data": "^18.0.0",
     "react": "^19.3.1",

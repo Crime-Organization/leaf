@@ -16,7 +16,8 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 | Abrir e salvar `.md`, em abas | **funcionando** |
 | Abrir uma pasta inteira do aparelho | recusado pelo dono (24/12/2026; ver D22) |
 | Leaf instalado no Windows (Tauri) | **primeira versão**, para o dono testar |
-| Sync com o SEMPER | etapa 3 |
+| Ligação com o SEMPER, com internet | **primeira versão**: entrar, ver as pastas, abrir e salvar (D37) |
+| Documentos do SEMPER sem internet | próxima etapa (D36) |
 
 ### O que já funciona
 
@@ -95,7 +96,7 @@ Um aplicativo de janela própria, com ícone no menu Iniciar, que:
 
 - abre arquivos `.md` do computador, um por aba, e edita com formatação visível — o texto continua sendo Markdown puro no arquivo;
 - funciona **sem internet**, sem login e sem instalar servidor;
-- guarda as anotações do SEMPER localmente (espelho) e as envia quando a conexão volta;
+- abre e salva as anotações do SEMPER, com a conta da pessoa (sem internet, ainda não: ver D36);
 - exporta para `.md`, `.html` e PDF.
 
 ## O que o Leaf não é

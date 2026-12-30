@@ -7,17 +7,22 @@ import {
 import { nomeDaAba, useDocumentos, type Aberto } from './arquivos/useDocumentos';
 import type { ApiDoEditor } from './editor/EditorAoVivo';
 import { documentoNovo, lerDocumento } from './regras/arquivoMarkdown';
+import { caminhoDaPasta } from './regras/pastas';
+import { useSemper } from './semper/useSemper';
 import { Abas, TIPO_DA_ABA } from './ui/Abas';
 import { ArquivosRecentes } from './ui/ArquivosRecentes';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 import { BotoesDaJanela } from './ui/BotoesDaJanela';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
 import { Endereco } from './ui/Endereco';
+import { EntrarNoSemper } from './ui/EntrarNoSemper';
+import { JanelaDaPasta } from './ui/JanelaDaPasta';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
 import { JanelaDeRenomear } from './ui/JanelaDeRenomear';
 import MANUAL from './ui/manual.md?raw';
 import { Marca } from './ui/Marca';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
+import { PastasDoSemper } from './ui/PastasDoSemper';
 import { SalvamentoAutomatico } from './ui/SalvamentoAutomatico';
 import { SobreOLeaf } from './ui/SobreOLeaf';
 import { Sumario } from './ui/Sumario';
@@ -42,7 +47,8 @@ export function minutosDeLeitura(palavras: number): number {
 export default function App() {
   const [versaoVista] = useState(() => guardado(VERSAO_VISTA));
   useEffect(() => guardar(VERSAO_VISTA, version), []);
-  const documentos = useDocumentos(versaoVista === version ? null : BOAS_VINDAS);
+  const semper = useSemper();
+  const documentos = useDocumentos(versaoVista === version ? null : BOAS_VINDAS, () => void semper.atualizar());
   const { abas, ativa, pergunta, mudar, mostrar, mover, novo, abrir, abrirDoLeaf, salvar, salvarComo, fechar } = documentos;
   /** O editor de cada aba. */
   const editores = useRef(new Map<number, ApiDoEditor>());
@@ -57,6 +63,23 @@ export default function App() {
   const [renomeando, setRenomeando] = useState<number | null>(null);
   useAtalhos({ ...documentos, escolherTudo, zoom, mostrarSumario, mostrarRecentes: () => setRecentes(true), pedirNome: setRenomeando });
 
+  const [entrando, setEntrando] = useState(false);
+  /** A aba cuja anotação está mudando de pasta, no SEMPER. */
+  const [mudandoDePasta, setMudandoDePasta] = useState<number | null>(null);
+  const comConta = semper.entrada === 'dentro' || semper.entrada === 'semInternet';
+  const comPastas = comConta && preferencias.pastas === 'ligado';
+  const foraDoSemper = semper.entrada === 'fora';
+  const { tirarDoSemper } = documentos;
+  const aoSairDoSemper = useRef(tirarDoSemper);
+  aoSairDoSemper.current = tirarDoSemper;
+  // Vale também para a conta que saiu por outra janela, ou que o SEMPER encerrou.
+  useEffect(() => {
+    if (foraDoSemper) aoSairDoSemper.current();
+  }, [foraDoSemper]);
+  const sairDoSemper = async () => {
+    if (await documentos.fecharDoSemper()) await semper.sair();
+  };
+
   const [versaoNova, setVersaoNova] = useState<string | null>(null);
   useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
   const [sobre, setSobre] = useState(false);
@@ -64,6 +87,7 @@ export default function App() {
   const aVista = abas.find(a => a.numero === ativa)!;
   const { texto } = aVista.documento;
   const renomeandoAba = abas.find(a => a.numero === renomeando);
+  const mudandoAba = abas.find(a => a.numero === mudandoDePasta);
   const nomeDaJanela = nomeDaAba(aVista);
   useEffect(() => {
     if (instalado()) void darNomeAJanela(`${nomeDaJanela} - Leaf`);
@@ -107,6 +131,13 @@ export default function App() {
           { nome: 'Tela cheia', atalho: 'F11', icone: 'telaCheia', aoApertar: telaCheia }
         ] satisfies ItemDoMenu[])
       : []),
+    ...(instalado() && !comConta ? [{ nome: 'Entrar no SEMPER', icone: 'conta' as const, aoApertar: () => setEntrando(true) }] : []),
+    ...(comConta
+      ? ([
+          { nome: comPastas ? 'Esconder as pastas do SEMPER' : 'Mostrar as pastas do SEMPER', icone: 'pastas', aoApertar: () => escolher('pastas', comPastas ? 'desligado' : 'ligado') },
+          { nome: semper.email ? `Sair do SEMPER (${semper.email})` : 'Sair do SEMPER', icone: 'conta', aoApertar: () => void sairDoSemper() }
+        ] satisfies ItemDoMenu[])
+      : []),
     { nome: 'Manual de uso', icone: 'manual', aoApertar: () => abrirDoLeaf(lerDocumento(MANUAL, 'Manual do Leaf')) },
     { nome: 'Sobre o Leaf', icone: 'sobre', aoApertar: () => setSobre(true) }
   ];
@@ -122,7 +153,7 @@ export default function App() {
 
   /** O atalho das abas só existe no Leaf instalado: no navegador, essas teclas são dele. */
   const seInstalado = (atalho: string) => (instalado() ? atalho : undefined);
-  function itensDaAba({ numero, arquivo }: Aberto): ItemDoMenu[] {
+  function itensDaAba({ numero, arquivo, semper: anotacao }: Aberto): ItemDoMenu[] {
     const caminho = arquivo?.caminho;
     const haOutras = abas.length > 1;
     return [
@@ -131,6 +162,7 @@ export default function App() {
       ...(documentos.podeReabrir() ? [{ nome: 'Reabrir a última fechada', atalho: seInstalado('Ctrl+Shift+T'), aoApertar: documentos.reabrir }] : []),
       ...(haOutras && instalado() ? [{ nome: 'Levar para uma nova janela', aoApertar: () => documentos.levarParaJanela(numero, null) }] : []),
       ...outras.map(({ janela, nome }) => ({ nome: `Levar para a janela "${nome.replace(/ - Leaf$/, '')}"`, aoApertar: () => documentos.levarParaJanela(numero, janela) })),
+      ...(anotacao && comConta ? [{ nome: 'Mover para outra pasta', aoApertar: () => setMudandoDePasta(numero) }] : []),
       ...(caminho
         ? [
             { nome: 'Renomear', atalho: 'F2', aoApertar: () => setRenomeando(numero) },
@@ -156,7 +188,8 @@ export default function App() {
         />
         {instalado() && <BotoesDaJanela />}
       </header>
-      <Endereco aberto={aVista} />
+      <Endereco aberto={aVista} pastasDoSemper={caminhoDaPasta(semper.pastas, aVista.semper?.pasta ?? null).map(p => p.nome)} />
+      {comPastas && <PastasDoSemper semper={semper} aVista={aVista.semper} aoAbrir={id => void documentos.abrirAnotacao(id)} aoCriar={documentos.novaAnotacao} />}
       {comSumario && <Sumario texto={texto} aoIr={lugar => editores.current.get(ativa)?.irPara(lugar)} />}
 
       {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer.
@@ -198,6 +231,15 @@ export default function App() {
           nome={renomeandoAba.arquivo.name}
           aoRenomear={nome => documentos.renomear(renomeandoAba.numero, nome)}
           aoFechar={() => setRenomeando(null)}
+        />
+      )}
+      {entrando && <EntrarNoSemper semper={semper} aoFechar={() => setEntrando(false)} />}
+      {mudandoAba?.semper && (
+        <JanelaDaPasta
+          pastas={semper.pastas}
+          atual={mudandoAba.semper.pasta}
+          aoMudar={pasta => documentos.mudarPastaDaAnotacao(mudandoAba.numero, pasta)}
+          aoFechar={() => setMudandoDePasta(null)}
         />
       )}
       {sobre && <SobreOLeaf aoFechar={() => setSobre(false)} />}

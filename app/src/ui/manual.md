@@ -96,6 +96,25 @@ Só no Leaf instalado no Windows. Enquanto você escreve, o Leaf guarda sozinho 
 
 > Sem a chave e sem o computador em que ela está, ninguém recupera as cópias, nem quem fez o Leaf.
 
+## Os documentos do SEMPER
+
+Só no Leaf instalado, e com internet. No menu, escolha **Entrar no SEMPER** e use o mesmo e-mail e a mesma senha do site. Se você usa as duas etapas, o Leaf pede o código do aplicativo. A senha não fica guardada.
+
+As pastas do SEMPER aparecem à esquerda, com tudo o que você vê no site, menos as anotações arquivadas.
+
+- **Abrir:** clique na anotação. Ela abre numa aba.
+- **Salvar:** Ctrl+S grava direto no SEMPER.
+- **Criar:** o **+** ao lado de uma pasta faz uma anotação nela. Ela só passa a existir no SEMPER quando você salva.
+- **Mudar de pasta:** botão direito na aba, "Mover para outra pasta".
+- **Guardar uma cópia no computador:** F12. A aba continua sendo a do SEMPER.
+- **Esconder as pastas:** no menu.
+
+Se alguém mudar a mesma anotação enquanto você escreve, o Leaf pergunta qual fica antes de gravar.
+
+O texto do SEMPER não vai para o salvamento automático. Por isso, o Leaf avisa se você for fechar sem salvar, e essas abas não voltam sozinhas na próxima vez.
+
+Responsável, etiquetas e itens ligados se mudam no site. **Sair do SEMPER**, no menu, tira os documentos dele da tela e vale só para este computador.
+
 ## As abas
 
 Cada documento fica numa aba. O **+** abre uma em branco, e o **x** fecha. Clicar numa aba com o botão do scroll do mouse também a fecha, mesmo que ela não esteja na frente. O ponto verde ao lado do nome quer dizer que há mudanças por salvar.
@@ -266,7 +285,7 @@ A barra de formatação fica no alto, com todas as opções. Um toque numa linha
 - Não abre uma pasta inteira: os arquivos se abrem um por um. No navegador, também não mostra a pasta do arquivo.
 - Não mostra imagens.
 - Não faz uma lista dentro de outra.
-- Não se conecta ao SEMPER.
+- Não abre os documentos do SEMPER sem internet.
 - No navegador, F12 é também a tecla das ferramentas de desenvolvedor do navegador. Com o Leaf aberto, ela salva; as ferramentas continuam no Ctrl+Shift+I.
 
 [^1]: Esta é a nota de rodapé do exemplo.

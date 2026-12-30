@@ -441,6 +441,17 @@ Botões de alinhar a coluna, alças na borda para arrastar e Alt com as setas. O
 
 **Ordem sugerida:** primeiro entrar, ver as pastas, abrir e salvar com internet; depois a pasta criptografada, o PIN e a fila de envio.
 
+### D37. A primeira etapa da ligação: com internet
+
+Feita em 30/12/2026, só no Leaf instalado. Nada mudou no SEMPER.
+
+- **Uma camada só** fala com o SEMPER: `app/src/semper/banco.ts`, com as mesmas partes do Supabase que o site usa (`auth-js` e `postgrest-js`). O endereço e a chave ali são públicos, os mesmos que o site entrega a todo navegador.
+- **A sessão** fica num arquivo criptografado, com a chave no cofre do sistema (`conta.rs`). A senha não é guardada. Sair vale só para este computador.
+- **Conflito:** ao salvar, o Leaf relê a anotação e compara o título e o texto com o que viu por último. Mudou, pergunta qual fica. A gravação só vale se o `atualizado_em` ainda for o dessa leitura. Etiqueta ou participante que mudou lá não gera pergunta.
+- **Anotação nova** só existe no SEMPER depois de salva. O Leaf escolhe o `id`: repetir o envio não cria duas.
+- **O texto do SEMPER não vai para as cópias automáticas** nem fica no disco. Por isso, o Leaf pergunta por ele ao fechar, e as abas do SEMPER não voltam na próxima vez. Isso muda na segunda etapa.
+- **A conta saiu** (aqui, em outra janela ou no SEMPER): o que estava salvo sai da tela, e o que faltava salvar fica.
+
 ---
 
 ## 4. Limites que a interface precisa mostrar
@@ -471,7 +482,6 @@ O Leaf **não** copia `PaginaModulo`, Kanban, permissões nem o painel de cartã
 
 ## 6. O que ainda não está decidido
 
-- O que acontece quando a pessoa abre a mesma anotação no navegador e no Leaf ao mesmo tempo (a proposta de D5 cobre o caso, mas falta a tela de escolha).
 - Importar do Obsidian: não será abrindo a pasta existente no Leaf (D22). Se haverá outro jeito, **a confirmar com o dono**.
 
 Identidade visual e formato de arquivo **já estão decididos** (D8 e D7): os do SEMPER.

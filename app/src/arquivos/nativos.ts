@@ -115,6 +115,11 @@ export const renomearArquivo = (caminho: string, nome: string) => invoke<string>
 /** Pergunta uma pasta e leva o arquivo para ela. Diz o endereço novo, ou null se a pessoa desistiu. */
 export const moverArquivo = (caminho: string) => invoke<string | null>('mover_arquivo', { caminho });
 
+/** A sessão da conta do SEMPER, que a casca guarda criptografada. */
+export const lerConta = () => invoke<string | null>('conta_ler');
+/** Guarda a sessão ou, com null, apaga a que havia. */
+export const gravarConta = (sessao: string | null) => invoke<void>('conta_gravar', { sessao });
+
 /** O mesmo que o X da janela: pergunta antes, se houver mudanças. */
 export const fecharEstaJanela = () => getCurrentWindow().close();
 

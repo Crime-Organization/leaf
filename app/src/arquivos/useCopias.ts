@@ -86,6 +86,7 @@ export function useCopias({ abas, abasDeAgora, perguntar, trocarTexto, retomar }
 
   /** Guarda uma aba que mudou. Diz se ficou guardada. */
   async function guardarAba(a: Aberto): Promise<boolean> {
+    if (a.semper) return true;   // o texto do SEMPER não fica neste computador: quem fecha o Leaf pergunta por ele
     const nossa = guardadas.current.get(a.copia);
     if (!naoSalvo(a) || emBranco(a)) {
       if (nossa && !nossa.descartada) await descartarAba(a);

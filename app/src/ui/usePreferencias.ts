@@ -1,8 +1,8 @@
 // O que a pessoa escolheu no menu. O que se escolhe numa janela vale também nas outras.
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { CORRETOR, ESPACO, FONTE, guardar, LARGURA, preferida, SUMARIO, TAMANHO, TEMA, type ValorDe } from '../arquivos/preferencias';
+import { CORRETOR, ESPACO, FONTE, guardar, LARGURA, PASTAS, preferida, SUMARIO, TAMANHO, TEMA, type ValorDe } from '../arquivos/preferencias';
 
-const TODAS = { largura: LARGURA, tema: TEMA, fonte: FONTE, tamanho: TAMANHO, espaco: ESPACO, corretor: CORRETOR, sumario: SUMARIO };
+const TODAS = { largura: LARGURA, tema: TEMA, fonte: FONTE, tamanho: TAMANHO, espaco: ESPACO, corretor: CORRETOR, sumario: SUMARIO, pastas: PASTAS };
 type Nome = keyof typeof TODAS;
 export type Preferencias = { [N in Nome]: ValorDe<(typeof TODAS)[N]> };
 

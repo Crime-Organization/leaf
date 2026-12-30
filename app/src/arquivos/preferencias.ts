@@ -50,6 +50,8 @@ const LIGA = [
 ] as const;
 export const CORRETOR = preferencia('leaf-corretor', 'ligado', LIGA);
 export const SUMARIO = preferencia('leaf-sumario', 'desligado', LIGA);
+/** As pastas do SEMPER, ao lado do texto. Só aparecem com a conta ligada. */
+export const PASTAS = preferencia('leaf-pastas', 'ligado', LIGA);
 
 /** O zoom da tela, em porcentagem. */
 export const ZOOM = { chave: 'leaf-zoom' };

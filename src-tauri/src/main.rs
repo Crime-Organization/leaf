@@ -3,11 +3,13 @@
 
 mod arquivos;
 mod atualizacao;
+mod conta;
 mod copias;
 mod pdf;
 
 use arquivos::Arquivos;
 use atualizacao::Atualizacao;
+use conta::Conta;
 use copias::Copias;
 use std::{
     path::Path,
@@ -109,6 +111,8 @@ fn main() {
             copias::chave_salvar,
             copias::chave_usar,
             copias::copias_baixar,
+            conta::conta_ler,
+            conta::conta_gravar,
             arquivos::arquivos_pedidos,
             arquivos::arquivos_recentes,
             arquivos::esquecer_recentes,
@@ -133,6 +137,7 @@ fn main() {
         })
         .setup(|app| {
             app.manage(Copias::abrir(app.handle()));
+            app.manage(Conta::abrir(app.handle())?);
             app.state::<Arquivos>().retomar(app.path().app_config_dir()?.join("sessao.json"));
             criar_janela(app.handle(), PRIMEIRA_JANELA, "")?.center()?;
             Ok(())

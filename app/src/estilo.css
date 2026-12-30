@@ -894,7 +894,7 @@ textarea {
    ========================================================================== */
 .app {
   display: grid;
-  grid-template: var(--altura-topo) auto minmax(0, 1fr) var(--altura-pe) / auto minmax(0, 1fr);
+  grid-template: var(--altura-topo) auto minmax(0, 1fr) var(--altura-pe) / auto auto minmax(0, 1fr);
   height: 100dvh;
 }
 
@@ -902,6 +902,7 @@ textarea {
 .topo,
 .endereco,
 .pe,
+.pastas,
 .sumario {
   user-select: none;
 }
@@ -1129,9 +1130,15 @@ textarea {
   background: var(--bg);
   scrollbar-width: thin;
 }
-/* O sumário, à esquerda do texto. */
-.sumario {
+/* As pastas do SEMPER e o sumário, à esquerda do texto. */
+.pastas {
   grid-column: 1;
+}
+.sumario {
+  grid-column: 2;
+}
+.pastas,
+.sumario {
   width: 240px;
   padding: 12px 8px 16px 12px;
   overflow-y: auto;
@@ -1139,19 +1146,20 @@ textarea {
   border-right: 1px solid var(--line);
   background: var(--bg);
 }
-.sumario h2 {
+:is(.pastas, .sumario) h2 {
   margin: 0 0 6px;
   padding: 0 8px;
   color: var(--muted);
   font-size: var(--texto-miudo);
   font-weight: 700;
 }
-.sumario p {
+:is(.pastas, .sumario) p {
   margin: 0;
   padding: 0 8px;
   color: var(--muted);
   font-size: 13px;
 }
+.pastas-linha,
 .sumario button {
   display: block;
   overflow: hidden;
@@ -1167,9 +1175,72 @@ textarea {
   white-space: nowrap;
   cursor: pointer;
 }
+.pastas-linha:hover,
 .sumario button:hover {
   background: var(--soft2);
   color: var(--ink);
+}
+
+/* A árvore das pastas do SEMPER. */
+.pastas ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pastas h2 {
+  flex: 1;
+  margin: 0;
+}
+.pastas-pasta {
+  display: flex;
+  align-items: center;
+}
+.pastas-linha {
+  flex: 1;
+  min-width: 0;
+}
+/* O nome da anotação se alinha ao das pastas, que têm a setinha antes. */
+.pastas-linha:not([aria-expanded]),
+.pastas-vazia {
+  padding-left: calc(28px + var(--recuo) * 14px);
+}
+.pastas-linha[aria-expanded] {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.pastas-linha[aria-expanded] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pastas-linha[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.pastas-linha[aria-current] {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+.pastas-vazia {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pastas li .topo-botao:not(:hover, :focus-visible) {
+  opacity: 0;
+}
+.pastas li .pastas-pasta:hover .topo-botao {
+  opacity: 1;
+}
+.pastas .topo-botao:disabled {
+  opacity: 0.5;
+}
+.entrar-campos {
+  display: grid;
+  gap: 14px;
+}
+.entrar-campos p {
+  margin: 0;
 }
 
 /* A janela de renomear e a dos arquivos recentes. */
