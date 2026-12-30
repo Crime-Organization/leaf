@@ -408,7 +408,7 @@ Botões de alinhar a coluna, alças na borda para arrastar e Alt com as setas. O
 
 ## 4. Limites que a interface precisa mostrar
 
-- `texto` tem teto de **20.000 caracteres** no banco. Um arquivo `.md` maior que isso abre no Leaf mas não sobe — a tela precisa avisar antes, não falhar no envio.
+- `texto` tem teto de **200.000 caracteres** no banco. Um arquivo `.md` maior que isso abre no Leaf mas não sobe — a tela precisa avisar antes, não falhar no envio.
 - `titulo` tem teto de **300 caracteres**.
 - `anotacoes` liga-se a no máximo 50 itens e 20 participantes. No modo pasta local esses campos simplesmente não existem.
 
