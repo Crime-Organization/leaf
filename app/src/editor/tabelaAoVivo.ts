@@ -6,10 +6,10 @@ import { openSearchPanel } from '@codemirror/search';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { diferenca } from '../regras/aoVivo';
 import { alternarMarcaNoLeaf, limparFormatacao, type MarcaDoLeaf } from '../regras/escritaNoLeaf';
-import type { Escolha } from '../regras/formatacao';
+import type { Alinhamento, Escolha } from '../regras/formatacao';
 import { pedacosNoLeaf } from '../regras/leituraDoLeaf';
 import {
-  escreverTabela, lerTabela, mudarCelula, porColuna, porLinha, textoDaCelula, tirarColuna, tirarLinha, type Tabela
+  alinharColuna, escreverTabela, lerTabela, moverColuna, moverLinha, mudarCelula, porColuna, porLinha, textoDaCelula, tirarColuna, tirarLinha, type Tabela
 } from '../regras/tabela';
 import { abrirLinkDoClique, atributosDoLink, classesDoDestaque } from './destaques';
 
@@ -141,6 +141,20 @@ function irPara(view: EditorView, dom: HTMLElement, linha: number, coluna: numbe
   focar(dom, linha, coluna);
 }
 
+/** Muda a linha ou a coluna de lugar, e o cursor vai com ela. */
+function levarLinha(view: EditorView, dom: HTMLElement, linha: number, para: number, coluna: number) {
+  const nova = moverLinha(tabelaDe(dom), linha, para);
+  if (!nova) return;
+  gravar(view, dom, nova);
+  focar(dom, para, coluna);
+}
+function levarColuna(view: EditorView, dom: HTMLElement, coluna: number, para: number, linha: number) {
+  const nova = moverColuna(tabelaDe(dom), coluna, para);
+  if (!nova) return;
+  gravar(view, dom, nova);
+  focar(dom, linha, para);
+}
+
 type Tecla = (view: EditorView, dom: HTMLElement, linha: number, coluna: number) => void;
 
 /** O que cada tecla faz dentro de uma célula. As outras são as do navegador. */
@@ -157,6 +171,10 @@ const TECLAS: Record<string, Tecla> = {
     linha + 1 < tabelaDe(dom).linhas.length ? focar(dom, linha + 1, coluna) : sair(view, dom, true),
   ArrowUp: (view, dom, linha, coluna) => (linha > 0 ? focar(dom, linha - 1, coluna) : sair(view, dom, false)),
   Escape: (view, dom) => sair(view, dom, true),
+  'Alt-ArrowUp': (view, dom, linha, coluna) => levarLinha(view, dom, linha, linha - 1, coluna),
+  'Alt-ArrowDown': (view, dom, linha, coluna) => levarLinha(view, dom, linha, linha + 1, coluna),
+  'Alt-ArrowLeft': (view, dom, linha, coluna) => levarColuna(view, dom, coluna, coluna - 1, linha),
+  'Alt-ArrowRight': (view, dom, linha, coluna) => levarColuna(view, dom, coluna, coluna + 1, linha),
   'Mod-b': view => marcarNaCelula(view, 'negrito'),
   'Mod-i': view => marcarNaCelula(view, 'italico'),
   'Mod-e': view => marcarNaCelula(view, 'codigo'),
@@ -173,12 +191,25 @@ const TECLAS: Record<string, Tecla> = {
 };
 
 const nomeDaTecla = (e: KeyboardEvent) =>
-  `${e.ctrlKey || e.metaKey ? 'Mod-' : ''}${e.shiftKey ? 'Shift-' : ''}${e.key.length === 1 ? e.key.toLowerCase() : e.key}`;
+  `${e.ctrlKey || e.metaKey ? 'Mod-' : ''}${e.altKey ? 'Alt-' : ''}${e.shiftKey ? 'Shift-' : ''}${e.key.length === 1 ? e.key.toLowerCase() : e.key}`;
+
+const alinhar = (como: NonNullable<Alinhamento>, traco: string) => ({
+  nome: `Alinhar ${{ esquerda: 'à esquerda', centro: 'no centro', direita: 'à direita' }[como]}`,
+  como,
+  desenho: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${traco}" /></svg>`,
+  fazer: (view: EditorView, dom: HTMLElement, linha: number, coluna: number) => {
+    gravar(view, dom, alinharColuna(tabelaDe(dom), coluna, como));
+    focar(dom, linha, coluna);
+  }
+});
 
 /** Os botões que aparecem embaixo da tabela enquanto se escreve nela. */
-const BOTOES: { nome: string; fazer: Tecla }[] = [
+const BOTOES: { nome: string; fazer: Tecla; como?: Alinhamento; desenho?: string }[] = [
   { nome: '+ Linha', fazer: (view, dom, linha, coluna) => { gravar(view, dom, porLinha(tabelaDe(dom), linha)); focar(dom, linha + 1, coluna); } },
   { nome: '+ Coluna', fazer: (view, dom, linha, coluna) => { gravar(view, dom, porColuna(tabelaDe(dom), coluna)); focar(dom, linha, coluna + 1); } },
+  alinhar('esquerda', 'M2.500 4h11M2.500 8h6M2.500 12h9'),
+  alinhar('centro', 'M2.500 4h11M5 8h6M3.500 12h9'),
+  alinhar('direita', 'M2.500 4h11M7.500 8h6M4.500 12h9'),
   { nome: 'Tirar linha', fazer: (view, dom, linha) => gravarOuTirar(view, dom, tirarLinha(tabelaDe(dom), linha)) },
   { nome: 'Tirar coluna', fazer: (view, dom, _linha, coluna) => gravarOuTirar(view, dom, tirarColuna(tabelaDe(dom), coluna)) },
   { nome: 'Tirar tabela', fazer: (view, dom) => tirarTabela(view, dom) }
@@ -187,6 +218,99 @@ const BOTOES: { nome: string; fazer: Tecla }[] = [
 function gravarOuTirar(view: EditorView, dom: HTMLElement, nova: Tabela | null) {
   if (nova) gravar(view, dom, nova);
   else tirarTabela(view, dom);
+}
+
+/** As duas direções em que se arrasta na tabela: as medidas e o que muda em cada uma. */
+const DIRECOES = {
+  linha: {
+    nome: 'Arrastar a linha (Alt+↑ ou Alt+↓)', inicio: 'top', fim: 'bottom', meio: 'left', ponto: 'clientY', mover: moverLinha,
+    caixas: (grade: HTMLTableElement): Element[] => Array.from(grade.rows)
+  },
+  coluna: {
+    nome: 'Arrastar a coluna (Alt+← ou Alt+→)', inicio: 'left', fim: 'right', meio: 'top', ponto: 'clientX', mover: moverColuna,
+    caixas: (grade: HTMLTableElement): Element[] => Array.from(grade.rows[0].cells)
+  }
+} as const;
+const DESENHO_DA_ALCA = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6h10M3 10h10" /></svg>';
+
+/** As alças que aparecem na borda da linha e da coluna sob o mouse, para arrastá-las. */
+function porAlcas(view: EditorView, dom: HTMLElement, rolagem: HTMLElement) {
+  const grade = rolagem.querySelector('table')!;
+  const risco = document.createElement('div');
+  risco.className = 'tabela-risco';
+  risco.hidden = true;
+  let arrastando = false;
+
+  const alcas = Object.entries(DIRECOES).map(([direcao, { nome, inicio, fim, meio, ponto, mover, caixas }]) => {
+    const alca = document.createElement('button');
+    alca.type = 'button';
+    alca.tabIndex = -1;   // pelo teclado, há os atalhos
+    alca.className = `tabela-alca tabela-alca-${direcao}`;
+    alca.innerHTML = DESENHO_DA_ALCA;
+    alca.title = nome;
+    alca.setAttribute('aria-label', nome);
+    alca.hidden = true;
+    let de = 0;
+    let destino: number | null = null;
+    /** A primeira que pode mudar de lugar: o cabeçalho fica. */
+    const primeira = direcao === 'linha' ? 1 : 0;
+
+    const mostrar = (numero: number) => {
+      de = numero;
+      alca.hidden = numero < primeira;
+      const caixa = caixas(grade)[numero].getBoundingClientRect();
+      const fora = dom.getBoundingClientRect();
+      alca.style[inicio] = `${(caixa[inicio] + caixa[fim]) / 2 - fora[inicio]}px`;
+      alca.style[meio] = `${grade.getBoundingClientRect()[meio] - fora[meio]}px`;
+    };
+    const soltar = (mudar: boolean) => {
+      if (!arrastando) return;
+      arrastando = false;
+      risco.hidden = true;
+      dom.classList.remove('arrastando');
+      const para = destino;
+      destino = null;
+      const nova = mudar && para !== null ? mover(tabelaDe(dom), de, para) : null;
+      if (nova) gravar(view, dom, nova);
+      esconder();
+    };
+    alca.addEventListener('mousedown', e => e.preventDefault());   // o cursor fica na célula
+    alca.addEventListener('pointerdown', e => {
+      alca.setPointerCapture(e.pointerId);
+      arrastando = true;
+      dom.classList.add('arrastando');
+    });
+    alca.addEventListener('pointermove', e => {
+      if (!alca.hasPointerCapture(e.pointerId)) return;
+      const medidas = caixas(grade).map(c => c.getBoundingClientRect());
+      const antesDe = medidas.findIndex((m, i) => i >= primeira && e[ponto] < (m[inicio] + m[fim]) / 2);
+      const lugar = antesDe < 0 ? medidas.length : antesDe;
+      destino = lugar > de ? lugar - 1 : lugar;
+      const fora = dom.getBoundingClientRect();
+      const toda = grade.getBoundingClientRect();
+      const borda = (lugar < medidas.length ? medidas[lugar][inicio] : medidas[lugar - 1][fim]) - fora[inicio];
+      Object.assign(risco.style, direcao === 'linha'
+        ? { top: `${borda}px`, left: `${toda.left - fora.left}px`, width: `${toda.width}px`, height: '' }
+        : { left: `${borda}px`, top: `${toda.top - fora.top}px`, height: `${toda.height}px`, width: '' });
+      risco.hidden = false;
+    });
+    alca.addEventListener('pointerup', () => soltar(true));
+    alca.addEventListener('lostpointercapture', () => soltar(false));
+    return { alca, mostrar };
+  });
+  const esconder = () => { for (const { alca } of alcas) alca.hidden = true; };
+  dom.append(...alcas.map(a => a.alca), risco);
+
+  dom.addEventListener('mouseover', e => {
+    const caixa = e.target instanceof Element ? e.target.closest<HTMLTableCellElement>('td, th') : null;
+    if (arrastando || !caixa) return;
+    const [daLinha, daColuna] = alcas;
+    daLinha.mostrar((caixa.parentElement as HTMLTableRowElement).rowIndex);
+    daColuna.mostrar(caixa.cellIndex);
+  });
+  dom.addEventListener('mouseleave', () => { if (!arrastando) esconder(); });
+  rolagem.addEventListener('scroll', esconder);
+  dom.addEventListener('keydown', () => { if (!arrastando) esconder(); });
 }
 
 /** A tabela como o CodeMirror a põe no lugar das linhas dela. */
@@ -217,24 +341,37 @@ export class TabelaAoVivo extends WidgetType {
     /** A última célula em que se escreveu: é dela que os botões tratam. */
     let ultima: HTMLElement | null = null;
 
-    for (const { nome, fazer } of BOTOES) {
+    const deAlinhar: { botao: HTMLElement; como: Alinhamento }[] = [];
+    const marcarAlinhamento = (coluna: number) => {
+      const { colunas } = tabelaDe(dom);
+      for (const { botao, como } of deAlinhar) botao.setAttribute('aria-pressed', String(colunas[coluna] === como));
+    };
+    for (const { nome, fazer, como, desenho } of BOTOES) {
       const botao = document.createElement('button');
       botao.type = 'button';
-      botao.textContent = nome;
+      if (como && desenho) {
+        botao.innerHTML = desenho;
+        botao.title = nome;
+        botao.setAttribute('aria-label', nome);
+        deAlinhar.push({ botao, como });
+      } else botao.textContent = nome;
       botao.addEventListener('mousedown', e => e.preventDefault());   // o cursor fica na célula
       botao.addEventListener('click', () => {
         const { linha, coluna } = ultima?.isConnected ? lugarDe(dom, ultima) : { linha: 0, coluna: 0 };
         fazer(view, dom, linha, coluna);
+        if (como) marcarAlinhamento(coluna);
       });
       botoes.append(botao);
     }
 
+    porAlcas(view, dom, rolagem);
     dom.addEventListener('mousedown', abrirLinkDoClique);
     dom.addEventListener('focusin', e => {
       const celula = celulaDo(e);
       if (!celula) return;
       ultima = celula;
       const { linha, coluna } = lugarDe(dom, celula);
+      marcarAlinhamento(coluna);
       const valor = tabelaDe(dom).linhas[linha][coluna];
       // Sem formatação o texto já é o mesmo, e o cursor fica onde a pessoa clicou.
       if (celula.textContent !== valor || celula.childElementCount) mostrar(celula, valor);

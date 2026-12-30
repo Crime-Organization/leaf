@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    setupFiles: ['src/testes/medidas.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     // "threads" em vez do padrão "forks": os testes rodam sem abrir processo filho, o que
     // também faz a bateria funcionar em ambiente restrito (sem canal nomeado do Windows).

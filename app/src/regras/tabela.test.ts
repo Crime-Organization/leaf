@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { escreverTabela, lerTabela, mudarCelula, porColuna, porLinha, tirarColuna, tirarLinha } from './tabela';
+import {
+  alinharColuna, escreverTabela, lerTabela, moverColuna, moverLinha, mudarCelula, porColuna, porLinha, tirarColuna, tirarLinha
+} from './tabela';
 
 const TEXTO = '| Nome | Valor |\n| :--- | ---: |\n| a | 1 |';
 const tabela = () => lerTabela(TEXTO)!;
@@ -38,6 +40,19 @@ describe('as linhas e as colunas', () => {
   it('quando tiro uma linha ou uma coluna, então o resto fica', () => {
     expect(tirarLinha(tabela(), 1)?.linhas).toEqual([['Nome', 'Valor']]);
     expect(tirarColuna(tabela(), 0)).toEqual({ colunas: ['direita'], linhas: [['Valor'], ['1']] });
+  });
+
+  it('quando mudo uma linha ou uma coluna de lugar, então o resto acompanha, e o cabeçalho não sai', () => {
+    const tres = porLinha(porLinha(tabela(), 1), 1);
+    expect(moverLinha(tres, 1, 3)?.linhas).toEqual([['Nome', 'Valor'], ['', ''], ['', ''], ['a', '1']]);
+    expect([moverLinha(tres, 0, 1), moverLinha(tres, 1, 0), moverLinha(tres, 3, 4), moverLinha(tres, 1, 1)]).toEqual([null, null, null, null]);
+    expect(moverColuna(tabela(), 0, 1)).toEqual({ colunas: ['direita', 'esquerda'], linhas: [['Valor', 'Nome'], ['1', 'a']] });
+    expect([moverColuna(tabela(), 0, -1), moverColuna(tabela(), 1, 2)]).toEqual([null, null]);
+  });
+
+  it('quando alinho uma coluna, então só ela muda, e repetir volta ao padrão', () => {
+    expect(alinharColuna(tabela(), 0, 'centro').colunas).toEqual(['centro', 'direita']);
+    expect(alinharColuna(tabela(), 0, 'esquerda').colunas).toEqual([null, 'direita']);
   });
 
   it('dada a última linha ou a última coluna, quando a tiro, então não sobra tabela', () => {

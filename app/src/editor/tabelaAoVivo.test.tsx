@@ -69,6 +69,27 @@ describe('a tabela no texto', () => {
     expect(textoDoEditor()).toBe('antes\n\n\n\ndepois');
   });
 
+  it('quando alinho a coluna, então o texto guarda o alinhamento, o botão fica marcado e repetir o tira', () => {
+    montarNaTela(TEXTO);
+    focar('Linha 1, coluna 2');
+    botao('Alinhar no centro');
+    expect(textoDoEditor()).toContain('| --- | :---: |');
+    expect(screen.getByRole('button', { name: 'Alinhar no centro' }).getAttribute('aria-pressed')).toBe('true');
+    botao('Alinhar no centro');
+    expect(textoDoEditor()).toBe(TEXTO);
+  });
+
+  it('quando aperto Alt e as setas, então a linha e a coluna mudam de lugar com o cursor', () => {
+    montarNaTela('| a | b |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
+    focar('Linha 1, coluna 1');
+    tecla('ArrowDown', { altKey: true });
+    tecla('ArrowRight', { altKey: true });
+    expect(textoDoEditor()).toBe('| b | a |\n| --- | --- |\n| 4 | 3 |\n| 2 | 1 |');
+    expect(document.activeElement).toBe(celula('Linha 2, coluna 2'));
+    tecla('ArrowDown', { altKey: true });
+    expect(textoDoEditor()).toContain('| 2 | 1 |');
+  });
+
   it('dado um trecho escolhido na célula, quando ponho negrito, então os sinais entram na célula', () => {
     montarNaTela(TEXTO);
     focar('Linha 1, coluna 1');

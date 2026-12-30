@@ -6,10 +6,6 @@ import { createPortal } from 'react-dom';
 import { BarraDeFormatacao } from '../editor/BarraDeFormatacao';
 import { EditorAoVivo, type ApiDoEditor } from '../editor/EditorAoVivo';
 
-// O jsdom não mede texto; o CodeMirror mede para pôr o menu e a barra do trecho no lugar.
-Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
-Range.prototype.getBoundingClientRect ??= () => new DOMRect();
-
 let apiAtual: ApiDoEditor | null = null;
 
 /** A api que a tela usa para mandar no editor. */

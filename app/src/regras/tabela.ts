@@ -60,6 +60,24 @@ export const porColuna = (t: Tabela, coluna: number): Tabela => ({
   linhas: t.linhas.map(l => inserirEm(l, coluna + 1, ''))
 });
 
+const levarPara = <T>(lista: T[], de: number, para: number) => inserirEm(tirarDe(lista, de), para, lista[de]);
+
+/** Leva uma linha para o lugar de outra. O cabeçalho não sai do lugar. Null quando nada muda. */
+export const moverLinha = (t: Tabela, de: number, para: number): Tabela | null =>
+  de === para || de < 1 || para < 1 || para >= t.linhas.length ? null : { ...t, linhas: levarPara(t.linhas, de, para) };
+
+/** Leva uma coluna, com o alinhamento dela, para o lugar de outra. Null quando nada muda. */
+export const moverColuna = (t: Tabela, de: number, para: number): Tabela | null =>
+  de === para || para < 0 || para >= t.colunas.length
+    ? null
+    : { colunas: levarPara(t.colunas, de, para), linhas: t.linhas.map(l => levarPara(l, de, para)) };
+
+/** Alinha a coluna. Pedir o alinhamento que ela já tem volta ao padrão. */
+export const alinharColuna = (t: Tabela, coluna: number, como: NonNullable<Alinhamento>): Tabela => ({
+  ...t,
+  colunas: t.colunas.map((c, k) => (k !== coluna ? c : c === como ? null : como))
+});
+
 /** Tira uma linha (sem o cabeçalho, a seguinte passa a ser ele). Null quando não sobra tabela. */
 export const tirarLinha = (t: Tabela, linha: number): Tabela | null =>
   t.linhas.length > 1 ? { ...t, linhas: tirarDe(t.linhas, linha) } : null;
