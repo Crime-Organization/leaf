@@ -32,6 +32,8 @@ const TIPOS_PARA_SALVAR = [
   { description: 'Documento Markdown', accept: { 'text/markdown': ['.md'] } },
   { description: 'Documento de texto', accept: { 'text/plain': ['.txt'] } }
 ];
+const TIPOS_DA_PAGINA = [{ description: 'Página da internet', accept: { 'text/html': ['.html'] } }];
+const ehPagina = (nome: string) => nome.endsWith('.html');
 /** O mesmo, para o seletor comum. */
 const EXTENSOES = '.md,.markdown,.txt,text/markdown,text/plain';
 /** Quanto esperar para soltar da memória a cópia baixada: o navegador precisa ter começado a baixá-la. */
@@ -91,7 +93,7 @@ export async function gravar(arquivo: Arquivo, conteudo: string) {
 }
 
 function baixar(nome: string, conteudo: string) {
-  const endereco = URL.createObjectURL(new Blob([conteudo], { type: 'text/markdown;charset=utf-8' }));
+  const endereco = URL.createObjectURL(new Blob([conteudo], { type: `${ehPagina(nome) ? 'text/html' : 'text/markdown'};charset=utf-8` }));
   const link = document.createElement('a');
   link.href = endereco;
   link.download = nome;
@@ -111,7 +113,7 @@ export async function salvarComo(nome: string, conteudo: string): Promise<Omit<A
   }
   let arquivo: Arquivo;
   try {
-    arquivo = await showSaveFilePicker.call(window, { suggestedName: nome, types: TIPOS_PARA_SALVAR });
+    arquivo = await showSaveFilePicker.call(window, { suggestedName: nome, types: ehPagina(nome) ? TIPOS_DA_PAGINA : TIPOS_PARA_SALVAR });
   } catch (erro) {
     if (desistiu(erro)) return null;
     throw erro;

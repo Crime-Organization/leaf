@@ -13,6 +13,7 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 | Abrir arquivo | Ctrl+O |
 | Salvar | Ctrl+S |
 | Salvar como | F12 |
+| Imprimir | Ctrl+P |
 | Localizar e substituir | Ctrl+F |
 | Ir para o próximo achado, ou o anterior | F3 ou Shift+F3 |
 | Desfazer | Ctrl+Z |
@@ -41,6 +42,7 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 | Mostrar ou esconder o sumário | Ctrl+Shift+E |
 | Recolher ou abrir a seção | Ctrl+Shift+[ ou Ctrl+Shift+] |
 | Recolher ou abrir todas as seções | Ctrl+Alt+[ ou Ctrl+Alt+] |
+| Colar só o texto, sem a formatação | Ctrl+Shift+V |
 | Esconder os sinais do Markdown | Esc |
 
 Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são dele:
@@ -176,6 +178,22 @@ Clique numa célula e escreva.
 - Para mudar uma linha ou uma coluna de lugar, passe o mouse nela e arraste a alça que aparece na borda. Pelo teclado, use Alt e as setas. O cabeçalho fica sempre no alto.
 
 Dentro da célula valem negrito, itálico, riscado, marca-texto, sublinhado, sobrescrito, subscrito, código e limpar formatação. As outras opções não valem ali.
+
+## Copiar e colar com a formatação
+
+O que você copia do Leaf vai com a formatação para o Word, o e-mail e outros programas. Num programa de texto simples, vai o Markdown.
+
+O que você copia do Word, do Google Docs, do Excel ou de uma página entra no Leaf já formatado: negrito, títulos, listas, tabelas e links. Uma lista dentro de outra fica num nível só. Para colar só o texto, use **Ctrl+Shift+V**.
+
+## Imprimir e exportar
+
+No menu dos três tracinhos:
+
+- **Imprimir** (Ctrl+P) abre a janela da impressora, em folha A4.
+- **Exportar em PDF** grava o documento em PDF. No navegador esta opção não aparece: use Imprimir e escolha "Salvar como PDF".
+- **Exportar em HTML** grava uma página que abre em qualquer navegador.
+
+O arquivo exportado é uma cópia: o seu documento continua o mesmo. Ele sai sempre em fundo branco, com o texto todo, mesmo com seções recolhidas.
 
 ## O sumário e as seções
 

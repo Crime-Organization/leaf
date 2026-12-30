@@ -45,6 +45,7 @@ import {
   type MarcacaoDoLeaf
 } from '../regras/leituraDoLeaf';
 import { blocosAoVivo } from './blocosAoVivo';
+import { colarFormatado } from './colarFormatado';
 import { buscaNoTexto } from './busca';
 import { ITENS_DA_BARRA, teclaDe, type ItemDaBarra } from './formatar';
 import { abrirLinkDoClique, atributosDoLink, CLASSE, classesDoDestaque } from './destaques';
@@ -690,6 +691,7 @@ export function EditorAoVivo({ texto, titulo = '', aoMudarTitulo, aoMudar, aoPro
         }
       }),
       tituloJunto(() => doTitulo.current.titulo, novo => doTitulo.current.aoMudarTitulo?.(novo)),
+      colarFormatado(state => state.field(aoVivo).linhas, () => doTitulo.current.titulo),
       EditorView.domEventHandlers({ mousedown: (evento, view) => abrirLinkDoClique(evento) || linhaNovaNoFim(evento, view) }),
       corretor.of(comCorretor(corrigir)),
       EditorState.readOnly.of(false),

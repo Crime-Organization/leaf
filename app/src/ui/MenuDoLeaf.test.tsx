@@ -25,7 +25,7 @@ describe('o menu e o "+"', () => {
     render(<App />);
     const painel = document.getElementById(screen.getByRole('button', { name: 'Menu' }).getAttribute('popovertarget')!)!;
     expect(Array.from(painel.querySelectorAll('button'), b => b.getAttribute('aria-label'))).toEqual([
-      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Salvar como (F12)', 'Localizar e substituir (Ctrl+F)',
+      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Salvar como (F12)', 'Imprimir (Ctrl+P)', 'Exportar em HTML', 'Localizar e substituir (Ctrl+F)',
       'Mostrar o sumário (Ctrl+Shift+E)', 'Manual de uso', 'Sobre o Leaf'
     ]);
   });

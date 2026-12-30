@@ -14,15 +14,19 @@ let windows: {
   /** As janelas que o Leaf abriu, com a aba levada, e os arquivos que estão em outra. */
   janelas: unknown[]; versaoNova: () => string | null; emOutra: string[]; informados: string[];
   /** As outras janelas do Leaf (o nome e o título), as abas que elas mandaram e as que foram para elas. */
-  zoom: number; outras: [string, string][]; chegadas: unknown[]; levadas: { destino: string; aba: unknown }[];
+  zoom: number; presos: string[]; outras: [string, string][]; chegadas: unknown[]; levadas: { destino: string; aba: unknown }[];
 };
 
 beforeAll(simularJanelas);
 beforeEach(() => {
-  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], versaoNova: () => null, emOutra: [], informados: [], outras: [], chegadas: [], levadas: [], zoom: 1 };
+  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], versaoNova: () => null, emOutra: [], informados: [], outras: [], chegadas: [], levadas: [], zoom: 1, presos: [] };
   const comandos: Record<string, (dados: Record<string, string>) => unknown> = {
     escolher_para_abrir: () => windows.escolha,
     escolher_para_salvar: () => windows.escolha,
+    gravar_pdf: ({ caminho }) => {
+      if (windows.presos.includes(caminho)) throw new Error('preso');
+      windows.disco[caminho] = document.querySelector('.folha')!.innerHTML;
+    },
     arquivos_pedidos: () => windows.pedidos.splice(0),
     ler_arquivo: ({ caminho }) => {
       if (!(caminho in windows.disco)) throw new Error('sumiu');
@@ -355,6 +359,43 @@ describe('o zoom', () => {
     botao('Zoom de 110%');
     await waitFor(() => expect(windows.zoom).toBe(1));
     expect(screen.queryByRole('button', { name: /^Zoom/ })).toBeNull();
+  });
+});
+
+describe('exportar e imprimir', () => {
+  it('dado o documento, quando exporto em PDF, então vai a folha dele, e ela sai da página depois', async () => {
+    await abrirComANota();
+    windows.escolha = 'C:\\nota.pdf';
+    noMenu('Exportar em PDF');
+    await waitFor(() => expect(windows.disco['C:\\nota.pdf']).toContain('<p>texto</p>'));
+    await waitFor(() => expect(document.querySelector('.folha')).toBeNull());
+    expect(endereco()).toContain('nota.md');
+  });
+
+  it('dado um PDF aberto em outro programa, quando exporto por cima dele, então o Leaf avisa', async () => {
+    await abrirComANota();
+    windows.escolha = 'C:\\preso.pdf';
+    windows.presos = ['C:\\preso.pdf'];
+    noMenu('Exportar em PDF');
+    expect((await screen.findByRole('dialog')).textContent).toContain('Não foi possível exportar');
+    expect(document.querySelector('.folha')).toBeNull();
+  });
+
+  it('quando exporto em HTML, então o arquivo é uma página completa, com o estilo', async () => {
+    await abrirComANota();
+    windows.escolha = 'C:\\nota.html';
+    noMenu('Exportar em HTML');
+    await waitFor(() => expect(windows.disco['C:\\nota.html']).toMatch(/^<!DOCTYPE html>[\s\S]*<p>texto<\/p>/));
+  });
+
+  it('quando aperto Ctrl+P, então a folha vai para a impressora e some depois', async () => {
+    await abrirComANota();
+    let impressa = '';
+    window.print = () => { impressa = document.querySelector('.folha')!.innerHTML; };
+    tecla('p');
+    expect(impressa).toContain('<p>texto</p>');
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.querySelector('.folha')).toBeNull();
   });
 });
 

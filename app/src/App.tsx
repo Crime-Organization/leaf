@@ -88,6 +88,9 @@ export default function App() {
     { nome: 'Abrir arquivo', atalho: 'Ctrl+O', icone: 'abrir', aoApertar: abrir },
     { nome: 'Salvar', atalho: 'Ctrl+S', icone: 'salvar', aoApertar: salvar },
     { nome: 'Salvar como', atalho: 'F12', icone: 'salvarComo', aoApertar: salvarComo },
+    { nome: 'Imprimir', atalho: 'Ctrl+P', icone: 'imprimir', aoApertar: documentos.imprimir },
+    ...(instalado() ? [{ nome: 'Exportar em PDF', icone: 'exportar' as const, aoApertar: () => documentos.exportar('pdf') }] : []),
+    { nome: 'Exportar em HTML', icone: 'exportar', aoApertar: () => documentos.exportar('html') },
     { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() },
     { nome: comSumario ? 'Esconder o sumário' : 'Mostrar o sumário', atalho: 'Ctrl+Shift+E', icone: 'sumario', aoApertar: mostrarSumario },
     ...(instalado()

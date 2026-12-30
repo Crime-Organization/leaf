@@ -8,6 +8,7 @@ import {
   aoChegarAbas, aoFecharJanela, aoPediremAba, aoPedirArquivos, arquivoNativo, informarAbertos, instalado, janelaNova, levarAba, mostrarEmOutraJanela, novaJanela,
   sumirComEstaJanela
 } from './nativos';
+import { EXPORTAR, imprimir, type Formato } from './saida';
 import { useCopias } from './useCopias';
 
 export interface Aberto {
@@ -50,6 +51,12 @@ const FALHA_AO_SALVAR: Pergunta = {
   texto: 'O arquivo não pôde ser gravado: ele pode ter sido apagado, movido ou estar sem permissão. O que você escreveu continua aqui.',
   opcoes: [OUTRO_ARQUIVO],
   cancelar: 'Cancelar'
+};
+const FALHA_AO_EXPORTAR: Pergunta = {
+  titulo: 'Não foi possível exportar',
+  texto: 'O arquivo não pôde ser gravado. Confira se ele não está aberto em outro programa e se você tem acesso à pasta.',
+  opcoes: [],
+  cancelar: 'Entendi'
 };
 const MUDOU_POR_FORA: Pergunta = {
   titulo: 'O arquivo mudou',
@@ -265,6 +272,22 @@ export function useDocumentos(inicial: Documento | null) {
       await gravarDocumento(atual.current.ativa, true);
     });
 
+  /** Grava uma cópia noutro formato. O documento continua o mesmo, com as mudanças que tiver. */
+  const exportar = (formato: Formato) =>
+    umaDeCadaVez(async () => {
+      const { documento, nome } = atual.current.abas.find(a => a.numero === atual.current.ativa)!;
+      const comum = nome ?? nomeDoArquivo(documento.titulo);
+      try {
+        await EXPORTAR[formato](`${comum.replace(/\.[^.]+$/, '')}.${formato}`, documento.titulo, documento.texto);
+      } catch {
+        await perguntar(FALHA_AO_EXPORTAR);
+      }
+    });
+  const imprimirDocumento = () => {
+    const { documento } = atual.current.abas.find(a => a.numero === atual.current.ativa)!;
+    imprimir(documento.titulo, documento.texto);
+  };
+
   const novo = () => porAba(documentoNovo(), SEM_ARQUIVO);
 
   /** Mostra um documento que vem com o Leaf. Se ele já está aberto, volta para a aba dele. */
@@ -415,7 +438,7 @@ export function useDocumentos(inicial: Documento | null) {
   }, [abertos, retomadas]);
 
   return {
-    ...estado, pergunta, mudar, mostrar, andar, mostrarPosicao, mover, moverDeLado, novo, abrir, abrirDoLeaf, salvar, salvarComo,
+    ...estado, pergunta, mudar, mostrar, andar, mostrarPosicao, mover, moverDeLado, novo, abrir, abrirDoLeaf, salvar, salvarComo, exportar, imprimir: imprimirDocumento,
     fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaJanela, copias, recuperar
   };
 }

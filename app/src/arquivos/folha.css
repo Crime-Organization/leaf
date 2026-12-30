@@ -1,0 +1,73 @@
+/* O documento fora do editor: o arquivo .html exportado, o PDF e o papel. Vai dentro do próprio arquivo, por isso não usa as
+   variáveis de estilo.css: as dele são estas. */
+.folha {
+  --tinta: #1a1916;
+  --texto: #2c2a26;
+  --apagado: #6b6a63;
+  --linha: #dcdcd4;
+  --fundo: #f5f5f2;
+  --verde: #2b6119;
+  --marca: #fdeb8f;
+  --nota: #2563a8;
+  --dica: #377d22;
+  --importante: #7a4bb5;
+  --atencao: #9a6200;
+  --cuidado: #b42318;
+  --codigo: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  background: #fff;
+  color: var(--texto);
+  font: 16px/1.6 Lato, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.folha :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.4em 0 0.5em;
+  color: var(--tinta);
+  font-weight: 700;
+  line-height: 1.25;
+  break-after: avoid;
+}
+.folha h1 { font-size: 1.9em; }
+.folha h2 { font-size: 1.45em; }
+.folha h3 { font-size: 1.2em; }
+.folha :is(h4, h5, h6) { font-size: 1em; }
+.folha > :first-child { margin-top: 0; }
+.folha :is(p, ul, ol, blockquote, pre, table) { margin: 0 0 1em; }
+.folha :is(ul, ol) { padding-left: 1.6em; }
+.folha .tarefas { padding-left: 0; list-style: none; }
+.folha a { color: var(--verde); }
+.folha mark { background: var(--marca); color: inherit; }
+.folha code { padding: 0.1em 0.3em; border-radius: 4px; background: var(--fundo); font: 0.9em var(--codigo); }
+.folha pre { padding: 12px 16px; border-radius: 6px; background: var(--fundo); white-space: pre-wrap; }
+.folha pre code { padding: 0; }
+.folha blockquote { padding-left: 16px; border-left: 3px solid var(--cor, var(--linha)); }
+.folha blockquote p { margin: 0; }
+.folha .caixa strong:first-child { color: var(--cor); }
+.folha .caixa-nota { --cor: var(--nota); }
+.folha .caixa-dica { --cor: var(--dica); }
+.folha .caixa-importante { --cor: var(--importante); }
+.folha .caixa-atencao { --cor: var(--atencao); }
+.folha .caixa-cuidado { --cor: var(--cuidado); }
+.folha table { border-collapse: collapse; font-size: 0.92em; }
+.folha :is(th, td) { padding: 6px 10px; border: 1px solid var(--linha); text-align: left; vertical-align: top; }
+.folha th { background: var(--fundo); color: var(--tinta); }
+.folha hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--linha); }
+.folha .nota { color: var(--apagado); font-size: 0.88em; }
+.folha :is(sup, sub) { line-height: 0; }
+.folha :is(tr, blockquote, li) { break-inside: avoid; }
+
+@page {
+  size: A4;
+  margin: 2cm;
+}
+@media print {
+  .folha {
+    max-width: none;
+    padding: 0;
+    font-size: 11pt;
+  }
+}

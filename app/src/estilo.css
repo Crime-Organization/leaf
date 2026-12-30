@@ -1172,6 +1172,26 @@ textarea {
   color: var(--ink);
 }
 
+/* Ao imprimir e ao fazer o PDF, só sai a folha (arquivos/saida.ts), que na tela não aparece. */
+body > .folha {
+  display: none;
+}
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: none;
+    color-scheme: light !important; /* o papel é branco também no tema escuro */
+  }
+  body > :not(.folha) {
+    display: none;
+  }
+  body > .folha {
+    display: block;
+  }
+}
+
 /* A alça do bloco sob o mouse e, enquanto ele é arrastado, o risco de onde vai cair. */
 .editor-ao-vivo .cm-scroller {
   position: relative;

@@ -4,6 +4,7 @@
 mod arquivos;
 mod atualizacao;
 mod copias;
+mod pdf;
 
 use arquivos::Arquivos;
 use atualizacao::Atualizacao;
@@ -98,6 +99,7 @@ fn main() {
             arquivos::escolher_para_abrir,
             arquivos::escolher_para_salvar,
             nova_janela,
+            pdf::gravar_pdf,
             atualizacao::versao_nova,
             copias::copias_situacao,
             copias::copia_ler,

@@ -10,6 +10,9 @@ const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   texto: <path d="M4 3v10M12 3v10M4 8h8" />,
   // Sumário: os títulos, com o recuo de cada um.
   sumario: <path d="M2.500 4h9M5 8h8.500M5 12h6" />,
+  imprimir: <path d="M4.500 6V2.500h7V6M4.500 11.500h-2V6h11v5.500h-2M4.500 9.500h7v4h-7z" />,
+  // Uma folha com a seta que sai dela.
+  exportar: <path d="M9 2.500H3.500v11h9V9M8 8l5.500-5.500M10 2.500h3.500V6" />,
   // Lista com marcadores.
   lista: (
     <>

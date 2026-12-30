@@ -18,6 +18,9 @@ tauri-plugin-dialog = "2.9"
 tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
 tauri-plugin-updater = "2.14"
+# As mesmas versões que o Tauri usa: o PDF fala direto com o WebView2 dele.
+webview2-com = "0.39"
+windows-core = "0.62"
 
 # Um programa menor, ao custo de uma compilação mais demorada.
 [profile.release]

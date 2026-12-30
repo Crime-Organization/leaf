@@ -35,6 +35,11 @@ export function arquivoNativo(caminho: string): Arquivo {
   };
 }
 
+/** Pergunta, com o seletor do Windows, onde salvar o que se exporta. Null se a pessoa desistiu. */
+export const escolherOndeSalvar = (nome: string) => invoke<string | null>('escolher_para_salvar', { nome });
+/** Grava em PDF o que está na folha de impressão. */
+export const gravarPdf = (caminho: string) => invoke<void>('gravar_pdf', { caminho });
+
 async function escolher(comando: string, opcoes?: Record<string, unknown>): Promise<Arquivo> {
   const caminho = await invoke<string | null>(comando, opcoes);
   if (caminho === null) throw new DOMException('', 'AbortError');   // como o navegador diz que a pessoa desistiu

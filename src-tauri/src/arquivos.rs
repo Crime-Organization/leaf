@@ -63,7 +63,7 @@ impl Arquivos {
         self.permitidos.lock().unwrap().insert(caminho.to_owned());
     }
 
-    fn conferir(&self, caminho: &Path) -> Result<(), String> {
+    pub fn conferir(&self, caminho: &Path) -> Result<(), String> {
         let permitido = self.permitidos.lock().unwrap().contains(caminho);
         permitido.then_some(()).ok_or_else(|| "O arquivo não foi escolhido pela pessoa.".into())
     }
@@ -162,11 +162,13 @@ pub async fn escolher_para_abrir(janela: WebviewWindow, arquivos: State<'_, Arqu
 
 #[tauri::command]
 pub async fn escolher_para_salvar(janela: WebviewWindow, arquivos: State<'_, Arquivos>, nome: String) -> Result<Option<PathBuf>, String> {
-    // O primeiro tipo é o que o seletor oferece: um .txt continua .txt.
-    let mut tipos = [("Documento Markdown", "md"), ("Documento de texto", "txt")];
-    if nome.to_lowercase().ends_with(".txt") {
-        tipos.reverse();
-    }
+    // O primeiro tipo é o que o seletor oferece: um .txt continua .txt. O que se exporta só tem um.
+    let tipos: &[(&str, &str)] = match Path::new(&nome).extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
+        Some("txt") => &[("Documento de texto", "txt"), ("Documento Markdown", "md")],
+        Some("html") => &[("Página da internet", "html")],
+        Some("pdf") => &[("Documento PDF", "pdf")],
+        _ => &[("Documento Markdown", "md"), ("Documento de texto", "txt")],
+    };
     let seletor = janela.dialog().file().set_parent(&janela).set_file_name(nome);
     let seletor = tipos.iter().fold(seletor, |s, (tipo, extensao)| s.add_filter(*tipo, &[*extensao]));
     arquivos.escolhido(seletor.blocking_save_file())
