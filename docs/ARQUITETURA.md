@@ -231,7 +231,7 @@ O grupo 1 da D11. O que é só do Leaf fica em arquivos próprios (`regras/tabel
 - **Tabela** é desenhada e editada no lugar; o texto continua Markdown. Mudar uma célula reescreve a tabela com espaços padronizados. A tabela fica em texto enquanto se escreve uma à mão e enquanto a busca tem um trecho escolhido nela.
 - O que se digita colado à tabela vai para um parágrafo próprio, e a barra não age sobre uma escolha que encosta nela: um sinal ali desmancharia o Markdown escondido.
 
-Limites conhecidos: numa célula só valem as marcas: negrito, itálico, código, riscado e marca-texto (o link se escreve com os sinais); não há botão de alinhamento, mas o que o texto já tem é respeitado.
+Limites conhecidos: numa célula só valem as marcas: negrito, itálico, código, riscado e marca-texto (o link se escreve com os sinais). O alinhamento e o arrasto vieram depois: D33.
 
 ### D15. Abrir, salvar e as abas
 
@@ -239,9 +239,9 @@ Limites conhecidos: numa célula só valem as marcas: negrito, itálico, código
 - **O formato é o da D7.** Abrir e salvar sem mexer devolve o arquivo igual: propriedades, quebras de linha do Windows e tudo o mais. Sem "# " na primeira linha, o título mostrado é o nome do arquivo, e ele só é escrito se a pessoa o mudar.
 - **Onde o navegador deixa** (Chrome e Edge no computador), o Leaf grava no próprio arquivo. **Onde não deixa** (Firefox, Safari, iPhone), salvar baixa uma cópia. O aplicativo da D3 acaba com essa diferença.
 - **Salvar como** (F12, ou pelo menu; dono, 24/12/2026) pergunta onde gravar e passa a trabalhar no arquivo novo; o de antes fica como estava. Onde o navegador não deixa escolher, uma janela explica que a cópia vai para a pasta de downloads, antes de baixá-la. O F12 abre as ferramentas de desenvolvedor no Chrome e no Edge, mas não é tecla reservada: a página recebe primeiro e segura (conferido no código do Chromium, `accelerator_table.cc`). Elas continuam no Ctrl+Shift+I.
-- **Contra perda:** pergunta antes de fechar uma aba ou a página com mudanças; se outro programa mexeu no arquivo, pergunta antes de gravar por cima; recusa arquivo que não é UTF-8, em vez de trocar os acentos.
+- **Contra perda:** pergunta antes de fechar uma aba ou a página com mudanças; se outro programa mexeu no arquivo, pergunta antes de gravar por cima; recusa arquivo que não é texto. Os textos antigos, que não são UTF-8, também abrem (D35).
 - **Uma aba por documento aberto** (pedido do dono, 23/12/2026), na mesma linha do ícone e do nome do Leaf, com um ponto nas que têm mudanças por salvar. Cada aba guarda o cursor, a rolagem e o que dá para desfazer. O mesmo arquivo não abre em duas.
-- Limite: ao recarregar ou fechar o Leaf, as abas não voltam sozinhas.
+- Limite: no navegador, ao recarregar ou fechar o Leaf, as abas não voltam sozinhas. No instalado, voltam (D29).
 
 ### D16. As pastas do SEMPER dentro do Leaf
 
@@ -367,6 +367,42 @@ Pedido do dono (25/12/2026). Só no Leaf instalado. Cada aba com mudanças tem u
 - **Conflito:** cada cópia diz qual substituiu (`base`). Se uma veio da outra, vale a última; se as duas saíram da mesma, a pessoa escolhe. A que perde fica 30 dias para recuperar, como a de um documento salvo ou fechado sem salvar.
 - **Sessão:** a casca anota os arquivos abertos (`sessao.json`) para reabri-los. O texto deles não vai para lá.
 - **Limite:** ao fechar uma janela com outra ainda aberta, o que não foi salvo nela volta quando o Leaf abrir de novo, e não na hora.
+
+### D30. O que veio da comparação com o MarkText
+
+Pedido do dono (29/12/2026): da lista do que o MarkText tem e o Leaf não, entram PDF, HTML e impressão, corretor, zoom e letra, sumário e recolher seções, arquivos recentes, copiar e colar com formatação, tabelas (alinhar e arrastar), arrastar parágrafos, renomear e mover, textos antigos, e sublinhado, sobrescrito, subscrito, emojis e limpar formatação. O resto da lista fica de fora. Nenhum código veio de lá.
+
+- **Clique fora do texto:** o editor ocupa a largura toda, e o CodeMirror leva o cursor à linha. Abaixo da última, nasce uma linha.
+- **Ctrl+A** escolhe só o texto; **Ctrl+Shift+A**, o texto e o título (`editor/tituloJunto.ts`).
+- **Aba para outra janela já aberta:** quem recebe pede a aba à janela de origem, e a casca a entrega (`levar_aba`).
+- **Letra, tamanho, espaço e zoom** são da pessoa, e não do arquivo. O **corretor** é o do WebView2 ou do navegador.
+
+### D31. Sublinhado, sobrescrito e subscrito são etiquetas do HTML
+
+O Markdown não tem sinal para eles. `<u>`, `<sup>` e `<sub>` são o que o GitHub e o Obsidian mostram. Só essas três são lidas (`regras/etiquetas.ts`); qualquer outra continua texto.
+
+### D32. Sumário, seções e blocos
+
+- **Bloco** (`regras/blocos.ts`) é o que se arrasta: uma linha de texto, um item, uma tabela, um código ou uma citação. O título recolhido leva a seção.
+- As linhas vazias entre blocos se acertam, e as listas numeradas são recontadas: arrastar nunca junta dois blocos num só.
+- **Recolher** usa a peça oficial do CodeMirror (`@codemirror/language`) e não muda o arquivo. Uma seção recolhida que uma mudança tire do lugar se abre, para nunca esconder outro texto.
+
+### D33. Alinhar e arrastar nas tabelas
+
+Botões de alinhar a coluna, alças na borda para arrastar e Alt com as setas. O cabeçalho não sai do alto: no Markdown, a primeira linha é sempre ele.
+
+### D34. HTML, PDF, papel e área de transferência
+
+- Um só leitor, `regras/paraHtml.ts`, faz o HTML para os quatro. O estilo é o de `arquivos/folha.css`, que vai dentro do `.html` exportado.
+- **PDF:** o próprio WebView2 grava (`pdf.rs`), em A4. No navegador, é pela janela de imprimir.
+- **Copiar** leva o Markdown e o HTML. **Colar** passa o HTML por `turndown` (MIT). O que veio do próprio Leaf, ou de um editor de código, entra pelo texto.
+- **Limites:** lista dentro de lista fica num nível só, e as imagens viram o endereço delas.
+
+### D35. Recentes, renomear, mover e textos antigos
+
+- **Recentes:** 15, em `sessao.json`, só no instalado. Dá para limpar a lista.
+- **Renomear e mover** nunca passam por cima de outro arquivo. Entre discos, copia e só então tira o de antes.
+- **Textos antigos:** UTF-16 com marca e, no que não é UTF-8, o ANSI do Windows (windows-1252). Salvar grava em UTF-8, e o pé da tela avisa antes. Um arquivo com byte zero não é texto, e é recusado.
 
 ---
 

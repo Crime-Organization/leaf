@@ -14,12 +14,18 @@ let windows: {
   /** As janelas que o Leaf abriu, com a aba levada, e os arquivos que estão em outra. */
   janelas: unknown[]; versaoNova: () => string | null; emOutra: string[]; informados: string[];
   /** As outras janelas do Leaf (o nome e o título), as abas que elas mandaram e as que foram para elas. */
-  zoom: number; presos: string[]; outras: [string, string][]; chegadas: unknown[]; levadas: { destino: string; aba: unknown }[];
+  zoom: number; presos: string[]; recentes: string[]; outras: [string, string][]; chegadas: unknown[]; levadas: { destino: string; aba: unknown }[];
 };
 
 beforeAll(simularJanelas);
 beforeEach(() => {
-  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], versaoNova: () => null, emOutra: [], informados: [], outras: [], chegadas: [], levadas: [], zoom: 1, presos: [] };
+  windows = { disco: { [NOTA]: 'texto' }, escolha: null, pedidos: [], fechou: false, janelas: [], versaoNova: () => null, emOutra: [], informados: [], outras: [], chegadas: [], levadas: [], zoom: 1, presos: [], recentes: [] };
+  const mudarDeLugar = (de: string, para: string) => {
+    if (para in windows.disco) throw new Error('ja-existe');
+    windows.disco[para] = windows.disco[de];
+    delete windows.disco[de];
+    return para;
+  };
   const comandos: Record<string, (dados: Record<string, string>) => unknown> = {
     escolher_para_abrir: () => windows.escolha,
     escolher_para_salvar: () => windows.escolha,
@@ -33,6 +39,10 @@ beforeEach(() => {
       return new TextEncoder().encode(windows.disco[caminho]).buffer;
     },
     gravar_arquivo: ({ caminho, conteudo }) => { windows.disco[caminho] = conteudo; },
+    arquivos_recentes: () => windows.recentes,
+    esquecer_recentes: () => { windows.recentes = []; },
+    renomear_arquivo: ({ caminho, nome }) => mudarDeLugar(caminho, caminho.slice(0, caminho.lastIndexOf('\\') + 1) + nome),
+    mover_arquivo: ({ caminho }) => windows.escolha && mudarDeLugar(caminho, windows.escolha + caminho.slice(caminho.lastIndexOf('\\'))),
     versao_nova: () => windows.versaoNova(),
     nova_janela: ({ aba }) => { windows.janelas.push(aba); },
     outras_janelas: () => windows.outras,
@@ -359,6 +369,63 @@ describe('o zoom', () => {
     botao('Zoom de 110%');
     await waitFor(() => expect(windows.zoom).toBe(1));
     expect(screen.queryByRole('button', { name: /^Zoom/ })).toBeNull();
+  });
+});
+
+describe('renomear, mover e os recentes', () => {
+  const renomearPara = (value: string) => {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome do arquivo' }), { target: { value } });
+    botao('Renomear');
+  };
+
+  it('dado o arquivo aberto, quando o renomeio com F2, então a aba e o endereço mudam e salvar grava no nome novo', async () => {
+    await abrirComANota();
+    tecla('F2', { ctrlKey: false });
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Nome do arquivo' }).value).toBe('nota');
+    renomearPara('ata');
+    await esperarArquivo('C: / Notas / Notas / ata.md');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(NOTA in windows.disco).toBe(false);
+    digitar('x');
+    tecla('s');
+    await waitFor(() => expect(windows.disco['C:\\Notas\\Notas\\ata.md']).toBe('xtexto'));
+  });
+
+  it('dado um nome que não vale ou já existe, quando renomeio, então a janela diz por quê e nada muda', async () => {
+    windows.disco['C:\\Notas\\Notas\\outra.md'] = 'outra';
+    await abrirComANota();
+    noMenuDaAba('nota.md', 'Renomear (F2)');
+    renomearPara('a?b');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('não pode ter'));
+    renomearPara('outra');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Já há um arquivo'));
+    botao('Cancelar');
+    expect(windows.disco['C:\\Notas\\Notas\\outra.md']).toBe('outra');
+    expect(endereco()).toContain('nota.md');
+  });
+
+  it('quando movo para outra pasta, então o arquivo vai e a aba acompanha; se lá já há um, avisa', async () => {
+    await abrirComANota();
+    windows.escolha = 'D:\\Guardados';
+    noMenuDaAba('nota.md', 'Mover para outra pasta');
+    await esperarArquivo('D: / Guardados / nota.md');
+    windows.disco[NOTA] = 'outra';
+    windows.escolha = NOTA.slice(0, NOTA.lastIndexOf('\\'));
+    noMenuDaAba('nota.md', 'Mover para outra pasta');
+    expect((await screen.findByRole('dialog')).textContent).toContain('Já há um arquivo');
+    expect(windows.disco[NOTA]).toBe('outra');
+  });
+
+  it('dados arquivos recentes, quando escolho um, então ele abre; e dá para limpar a lista', async () => {
+    windows.recentes = [NOTA];
+    render(<App />);
+    tecla('O', SHIFT);
+    fireEvent.click(await screen.findByRole('button', { name: /nota\.md/ }));
+    await esperarArquivo('C: / Notas / Notas / nota.md');
+    noMenu('Arquivos recentes (Ctrl+Shift+O)');
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpar a lista' }));
+    await screen.findByText(/aparecem aqui/);
+    expect(windows.recentes).toEqual([]);
   });
 });
 

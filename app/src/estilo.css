@@ -1172,6 +1172,67 @@ textarea {
   color: var(--ink);
 }
 
+/* A janela de renomear e a dos arquivos recentes. */
+.campo-do-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.campo-do-nome input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--ink);
+  font: inherit;
+}
+.campo-do-nome input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.erro-do-campo {
+  min-height: 1.5em;
+  margin: 6px 0 0;
+  color: var(--erro);
+  font-size: 13.5px;
+}
+.recentes {
+  max-height: 50vh;
+  margin: 0 -8px 16px;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  list-style: none;
+}
+.recentes button {
+  display: grid;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recentes button:hover {
+  background: var(--soft2);
+}
+.recentes :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recentes span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* Ao imprimir e ao fazer o PDF, só sai a folha (arquivos/saida.ts), que na tela não aparece. */
 body > .folha {
   display: none;

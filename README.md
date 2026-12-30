@@ -21,9 +21,13 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 ### O que já funciona
 
 - O documento é **Markdown puro**; o editor mostra formatado e esconde a marcação: títulos, negrito, itálico, tachado, código embutido, listas com bolinha, listas de tarefas com caixinha clicável, citação, blocos de código, tabela e linha divisória.
+- **Sublinhado, sobrescrito, subscrito, emojis** (`:` e o nome) e **limpar formatação**.
 - **Barra de formatação junto do trecho escolhido**, no computador: negrito, itálico, riscado e três pontinhos, que abrem o resto (cabeçalho, listas, citação, código, link, marca-texto e nota de rodapé). Cada opção tem atalho, mostrado ao lado dela. Sem nada selecionado, o atalho vale para o que se escrever em seguida, sem sinais à mostra.
 - **Abrir e salvar** arquivos `.md` e `.txt` do aparelho (Ctrl+O e Ctrl+S), com aviso antes de perder mudanças. **Salvar como** (F12) pergunta onde gravar. No Chrome e no Edge do computador, grava no próprio arquivo; nos outros navegadores, salvar baixa uma cópia.
 - **Salvamento automático** (no programa instalado): o que não foi salvo fica guardado, criptografado, na pasta que a pessoa escolher, e volta na próxima vez. A chave pode ser salva para abrir as cópias em outro computador. O formato é o [age](https://age-encryption.org), aberto.
+- **Arquivos recentes, renomear e mover** (no programa instalado). Textos antigos, que não são UTF-8, também abrem.
+- **Imprimir e exportar** em HTML e, no programa instalado, em PDF. **Copiar e colar com a formatação** do Word, do Google Docs, do Excel e das páginas.
+- **Sumário** ao lado do texto, **seções que se recolhem** e **blocos que se arrastam** para mudar de lugar.
 - **Abas:** cada documento aberto fica na sua, com um ponto nas que têm mudanças por salvar; o **+** abre outra, e o **x** ou o botão do scroll do mouse fecha. Arrastar muda a ordem, o botão direito traz mais opções e a setinha lista todas.
 - **No Leaf instalado**, as abas ficam no alto da própria janela, com os atalhos dos navegadores (Ctrl+T, Ctrl+W, Ctrl+Tab…), e há **várias janelas** (Ctrl+N), para trabalhar lado a lado.
 - **Endereço** do arquivo, abaixo das abas. No Leaf instalado, é o caminho completo; o navegador só informa o nome, então ali a pasta aparece como "não informada".
@@ -32,13 +36,14 @@ O Leaf é o primeiro dos *módulos que podem ser abertos individualmente* do fut
 - **Caixas de destaque** em cinco tipos (nota, dica, importante, atenção e cuidado), no formato do GitHub e do Obsidian (`> [!NOTE]`), com título opcional.
 - **Notas de rodapé** (`[^1]`): o botão põe o número no texto e abre o lugar da nota no fim; clicar no número leva à nota, e o número dela volta ao texto.
 - **Menu "/":** numa linha, "/" abre a lista do que inserir (títulos, listas, citação, caixas, nota de rodapé, tabela, código, divisória), com busca pelo nome.
-- **Tabela editável no lugar:** Tab e Enter andam pelas células e criam linhas; os botões embaixo põem e tiram linhas e colunas.
+- **Tabela editável no lugar:** Tab e Enter andam pelas células e criam linhas; os botões embaixo põem e tiram linhas e colunas e as alinham; as alças na borda as arrastam.
 - **Localizar e substituir** (Ctrl+F ou pelo menu), só no que se vê: os sinais escondidos ficam de fora.
 - **Listas:** o Enter continua a lista (bolinha, número ou tarefa) e, num item vazio, sai dela.
 - **Apagar** ao lado de um negrito, itálico ou código não estraga a formatação.
 - **Link:** o botão pede o endereço numa janela do próprio Leaf, e Ctrl+clique abre o link (só `https`, `http` e `mailto`).
 - **A mesma diagramação do SEMPER:** título grande editável no lugar e, depois, o texto. Em tela de toque há uma barra de formatação entre os dois.
 - **Largura do texto** à escolha, no menu do alto: estreita, normal, larga ou janela inteira. A escolha fica guardada no aparelho.
+- **Letra, tamanho, espaço entre linhas, zoom e corretor ortográfico**, no mesmo menu.
 - **Tema** automático (o do aparelho), claro ou escuro, no mesmo menu. Também fica guardado no aparelho.
 - **Dois cliques mostram os sinais** da linha (`#`, `-`, `**`, `- [ ]`) no próprio texto, e ali eles se editam como texto comum. Ao sair da linha, ou com Esc, eles se escondem de novo.
 - **No celular**, basta tocar na linha para ver os sinais dela.
@@ -107,7 +112,7 @@ Decidido pelo dono em 23/12/2026 (ver D11 em [docs/ARQUITETURA.md](docs/ARQUITET
 
 1. menu "/", barra ao selecionar, edição de tabela, localizar e substituir (**pronto**);
 2. marca-texto, riscado, mais níveis de título, caixas de destaque, notas de rodapé (**pronto**);
-3. sumário, recolher seções, arrastar parágrafos;
+3. sumário, recolher seções, arrastar parágrafos (**pronto**);
 4. ligações `[[` e quem aponta para o documento.
 
 Por enquanto o editor é só de texto, tabelas e formatação: sem quadro branco, bancos de dados ou opções de imagem.

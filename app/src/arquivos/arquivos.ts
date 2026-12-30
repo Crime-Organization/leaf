@@ -1,6 +1,7 @@
 // A única camada que fala com os arquivos do aparelho. Onde o navegador deixa (Chrome e Edge), grava no próprio arquivo; onde
 // não deixa (Firefox, Safari, boa parte dos celulares), abre pelo seletor de arquivos e salva baixando uma cópia.
 // No Leaf instalado, os arquivos são os do Windows (nativos.ts).
+import { lerLetras, type TextoLido } from '../regras/letras';
 import { instalado, seletoresNativos } from './nativos';
 
 /** O arquivo que a pessoa escolheu, para gravar nele de novo. */
@@ -16,6 +17,8 @@ export interface Arquivo {
 export interface ArquivoAberto {
   nome: string;
   conteudo: string;
+  /** Se estava num formato antigo, que ao salvar passa a UTF-8. */
+  antigo: boolean;
   /** Null quando o navegador não deixa gravar no próprio arquivo. */
   arquivo: Arquivo | null;
 }
@@ -39,23 +42,19 @@ const EXTENSOES = '.md,.markdown,.txt,text/markdown,text/plain';
 /** Quanto esperar para soltar da memória a cópia baixada: o navegador precisa ter começado a baixá-la. */
 const ESPERA_DO_DOWNLOAD = 10_000;
 
-/** O arquivo não está em UTF-8. Lê-lo assim mesmo trocaria os acentos, e salvar estragaria o original. */
-export class NaoEhTexto extends Error {}
-
 /** A pessoa fechou o seletor sem escolher, ou ele já estava aberto. */
 const desistiu = (erro: unknown) => erro instanceof DOMException && ['AbortError', 'NotAllowedError'].includes(erro.name);
 
-async function lerTexto(arquivo: Pick<Blob, 'arrayBuffer'>): Promise<string> {
-  try {
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await arquivo.arrayBuffer());
-  } catch (erro) {
-    if (erro instanceof TypeError) throw new NaoEhTexto();
-    throw erro;
-  }
-}
+const lerTexto = async (arquivo: Pick<Blob, 'arrayBuffer'>): Promise<TextoLido> => lerLetras(await arquivo.arrayBuffer());
 
 /** O que está gravado no arquivo agora. */
-export const conteudoNoDisco = async (arquivo: Arquivo) => lerTexto(await arquivo.getFile());
+export const conteudoNoDisco = async (arquivo: Arquivo) => (await lerTexto(await arquivo.getFile())).texto;
+
+/** Lê o arquivo dado, para abri-lo. */
+export async function lerArquivo(arquivo: Arquivo): Promise<ArquivoAberto> {
+  const { texto, antigo } = await lerTexto(await arquivo.getFile());
+  return { nome: arquivo.name, conteudo: texto, antigo, arquivo };
+}
 
 /** O seletor de arquivos comum, que todo navegador tem. */
 const escolherPeloCampo = () =>
@@ -73,7 +72,9 @@ export async function abrirArquivo(): Promise<ArquivoAberto | null> {
   const { showOpenFilePicker } = seletores();
   if (!showOpenFilePicker) {
     const escolhido = await escolherPeloCampo();
-    return escolhido && { nome: escolhido.name, conteudo: await lerTexto(escolhido), arquivo: null };
+    if (!escolhido) return null;
+    const { texto, antigo } = await lerTexto(escolhido);
+    return { nome: escolhido.name, conteudo: texto, antigo, arquivo: null };
   }
   let arquivo: Arquivo;
   try {
@@ -82,7 +83,7 @@ export async function abrirArquivo(): Promise<ArquivoAberto | null> {
     if (desistiu(erro)) return null;
     throw erro;
   }
-  return { nome: arquivo.name, conteudo: await conteudoNoDisco(arquivo), arquivo };
+  return lerArquivo(arquivo);
 }
 
 /** Grava no arquivo. O navegador só troca o original quando a gravação termina: uma falha no meio não o estraga. */
@@ -105,7 +106,7 @@ function baixar(nome: string, conteudo: string) {
 export const deixaEscolherOnde = () => !!seletores().showSaveFilePicker;
 
 /** Pergunta onde salvar e grava ali; onde o navegador não deixa, baixa o arquivo. Null se a pessoa desistiu. */
-export async function salvarComo(nome: string, conteudo: string): Promise<Omit<ArquivoAberto, 'conteudo'> | null> {
+export async function salvarComo(nome: string, conteudo: string): Promise<Pick<ArquivoAberto, 'nome' | 'arquivo'> | null> {
   const { showSaveFilePicker } = seletores();
   if (!showSaveFilePicker) {
     baixar(nome, conteudo);

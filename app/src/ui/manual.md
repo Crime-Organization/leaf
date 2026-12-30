@@ -50,6 +50,8 @@ Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são
 | O que faz | Atalho |
 | --- | --- |
 | Nova aba | Ctrl+T |
+| Arquivos recentes | Ctrl+Shift+O |
+| Renomear o arquivo | F2 |
 | Fechar a aba | Ctrl+W ou Ctrl+F4 |
 | Reabrir a última aba fechada | Ctrl+Shift+T |
 | Próxima aba, ou a anterior | Ctrl+Tab ou Ctrl+Shift+Tab |
@@ -69,7 +71,14 @@ Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são
 - **Salvar:** Ctrl+S. Na primeira vez de um documento novo, o Leaf pergunta onde guardar.
 - **Salvar como:** F12, ou pelo menu. Você escolhe a pasta e o nome, e passa a trabalhar no arquivo novo. O de antes fica como estava.
 - **Abrir e salvar sem mudar nada** devolve o arquivo igual.
+- **Textos antigos:** o Leaf abre também os que não são UTF-8, o formato de hoje, com os acentos certos. O pé da tela avisa que, ao salvar, o arquivo passa para UTF-8.
 - Ao fechar uma aba com mudanças por salvar, o Leaf pergunta antes. Ao fechar o Leaf instalado, não: ele guarda tudo sozinho (veja abaixo). Se outro programa mexeu no mesmo arquivo, ele também pergunta antes de gravar por cima.
+
+Só no Leaf instalado:
+
+- **Arquivos recentes:** no menu, ou Ctrl+Shift+O. São os últimos 15 que você abriu e que ainda existem.
+- **Renomear:** F2, ou o botão direito na aba. Se já houver um arquivo com o nome, o Leaf não passa por cima dele.
+- **Mover para outra pasta:** o botão direito na aba.
 
 > [!IMPORTANT] Instalado ou no navegador
 > No Leaf instalado no Windows, tudo se grava no próprio arquivo. No navegador, varia: no Chrome e no Edge do computador, o Leaf também grava no próprio arquivo e deixa escolher a pasta. No Firefox, no Safari e na maioria dos celulares isso não é permitido: salvar baixa uma cópia para a pasta de downloads.
@@ -94,7 +103,7 @@ Cada documento fica numa aba. O **+** abre uma em branco, e o **x** fecha. Clica
 Quando há muitas abas, use a roda do mouse em cima delas para ver as outras, ou a **setinha** à esquerda, que lista todos os documentos abertos.
 
 - **Mudar a ordem:** arraste a aba para o lado.
-- **Botão direito na aba:** fechar, fechar as outras e reabrir a última fechada. No Leaf instalado, também levar para uma nova janela, copiar o endereço e mostrar na pasta.
+- **Botão direito na aba:** fechar, fechar as outras e reabrir a última fechada. No Leaf instalado, também renomear, mover para outra pasta, levar para uma nova janela, copiar o endereço e mostrar na pasta.
 - **Reabrir** uma aba que você fechou sem salvar traz de volta o que estava escrito, enquanto a janela não for fechada.
 
 ## Duas janelas lado a lado
@@ -256,7 +265,7 @@ A barra de formatação fica no alto, com todas as opções. Um toque numa linha
 - No navegador, não reabre as abas depois que você fecha a janela ou recarrega a página.
 - Não abre uma pasta inteira: os arquivos se abrem um por um. No navegador, também não mostra a pasta do arquivo.
 - Não mostra imagens.
-- Só abre textos em UTF-8, o formato normal dos .md de hoje. Recusa os outros para não estragar os acentos.
+- Não faz uma lista dentro de outra.
 - Não se conecta ao SEMPER.
 - No navegador, F12 é também a tecla das ferramentas de desenvolvedor do navegador. Com o Leaf aberto, ela salva; as ferramentas continuam no Ctrl+Shift+I.
 

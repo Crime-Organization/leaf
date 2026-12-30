@@ -7,7 +7,7 @@ import type { useZoom } from './useZoom';
 type Documentos = Pick<
   ReturnType<typeof useDocumentos>,
   'ativa' | 'salvar' | 'salvarComo' | 'abrir' | 'novo' | 'fechar' | 'reabrir' | 'andar' | 'mostrarPosicao' | 'moverDeLado' | 'imprimir'
-> & { escolherTudo: (comTitulo: boolean) => void; mostrarSumario: () => void; zoom: Pick<ReturnType<typeof useZoom>, 'aumentar' | 'diminuir' | 'normal'> };
+> & { escolherTudo: (comTitulo: boolean) => void; mostrarSumario: () => void; mostrarRecentes: () => void; pedirNome: (numero: number) => void; zoom: Pick<ReturnType<typeof useZoom>, 'aumentar' | 'diminuir' | 'normal'> };
 type Atalhos = Record<string, (d: Documentos) => unknown>;
 
 const EM_TODO_LUGAR: Atalhos = {
@@ -46,6 +46,8 @@ const SO_INSTALADO: Atalhos = {
   'Ctrl+Shift++': d => d.zoom.aumentar(),
   'Ctrl+-': d => d.zoom.diminuir(),
   'Ctrl+0': d => d.zoom.normal(),
+  'Ctrl+Shift+o': d => d.mostrarRecentes(),
+  F2: d => d.pedirNome(d.ativa),
   F11: () => telaCheia(),
   // Recarregar a tela fecharia as abas.
   F5: nada,

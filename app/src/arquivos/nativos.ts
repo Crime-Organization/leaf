@@ -13,12 +13,15 @@ const PEDIR_ABA = 'pedir-aba';
 
 export const instalado = isTauri;
 
-const nomeNoCaminho = (caminho: string) => caminho.slice(caminho.lastIndexOf('\\') + 1);
+export function partesDoCaminho(caminho: string): { pasta: string; nome: string } {
+  const barra = caminho.lastIndexOf('\\');
+  return { pasta: caminho.slice(0, barra), nome: caminho.slice(barra + 1) };
+}
 
 /** Um arquivo do Windows, que se lê e se grava como o que o navegador entrega. */
 export function arquivoNativo(caminho: string): Arquivo {
   return {
-    name: nomeNoCaminho(caminho),
+    name: partesDoCaminho(caminho).nome,
     caminho,
     getFile: async () => ({ arrayBuffer: () => invoke<ArrayBuffer>('ler_arquivo', { caminho }) }),
     createWritable: async () => {
@@ -100,6 +103,17 @@ export const informarAbertos = (caminhos: string[]) => invoke<void>('informar_ab
 export const mostrarEmOutraJanela = (caminho: string) => invoke<boolean>('mostrar_em_outra_janela', { caminho });
 
 export const mostrarNaPasta = (caminho: string) => invoke<void>('mostrar_na_pasta', { caminho });
+
+/** Os últimos arquivos abertos que ainda existem, do mais novo para o mais antigo. */
+export const arquivosRecentes = () => invoke<string[]>('arquivos_recentes');
+export const esquecerRecentes = () => invoke<void>('esquecer_recentes');
+
+/** O que a casca responde quando já há um arquivo com o nome novo. */
+export const JA_EXISTE = 'ja-existe';
+/** Troca o nome do arquivo, na mesma pasta, e diz o endereço novo. */
+export const renomearArquivo = (caminho: string, nome: string) => invoke<string>('renomear_arquivo', { caminho, nome });
+/** Pergunta uma pasta e leva o arquivo para ela. Diz o endereço novo, ou null se a pessoa desistiu. */
+export const moverArquivo = (caminho: string) => invoke<string | null>('mover_arquivo', { caminho });
 
 /** O mesmo que o X da janela: pergunta antes, se houver mudanças. */
 export const fecharEstaJanela = () => getCurrentWindow().close();

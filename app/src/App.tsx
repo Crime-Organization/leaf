@@ -8,11 +8,13 @@ import { nomeDaAba, useDocumentos, type Aberto } from './arquivos/useDocumentos'
 import type { ApiDoEditor } from './editor/EditorAoVivo';
 import { documentoNovo, lerDocumento } from './regras/arquivoMarkdown';
 import { Abas, TIPO_DA_ABA } from './ui/Abas';
+import { ArquivosRecentes } from './ui/ArquivosRecentes';
 import { TEXTO_DE_BOAS_VINDAS, TITULO_DE_BOAS_VINDAS } from './ui/boasVindas';
 import { BotoesDaJanela } from './ui/BotoesDaJanela';
 import { DocumentoNaTela } from './ui/DocumentoNaTela';
 import { Endereco } from './ui/Endereco';
 import { JanelaDePergunta } from './ui/JanelaDePergunta';
+import { JanelaDeRenomear } from './ui/JanelaDeRenomear';
 import MANUAL from './ui/manual.md?raw';
 import { Marca } from './ui/Marca';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
@@ -50,7 +52,10 @@ export default function App() {
   const zoom = useZoom();
   const comSumario = preferencias.sumario === 'ligado';
   const mostrarSumario = () => escolher('sumario', comSumario ? 'desligado' : 'ligado');
-  useAtalhos({ ...documentos, escolherTudo, zoom, mostrarSumario });
+  const [recentes, setRecentes] = useState(false);
+  /** A aba cujo arquivo está mudando de nome. */
+  const [renomeando, setRenomeando] = useState<number | null>(null);
+  useAtalhos({ ...documentos, escolherTudo, zoom, mostrarSumario, mostrarRecentes: () => setRecentes(true), pedirNome: setRenomeando });
 
   const [versaoNova, setVersaoNova] = useState<string | null>(null);
   useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
@@ -58,6 +63,7 @@ export default function App() {
   const [salvamento, setSalvamento] = useState(false);
   const aVista = abas.find(a => a.numero === ativa)!;
   const { texto } = aVista.documento;
+  const renomeandoAba = abas.find(a => a.numero === renomeando);
   const nomeDaJanela = nomeDaAba(aVista);
   useEffect(() => {
     if (instalado()) void darNomeAJanela(`${nomeDaJanela} - Leaf`);
@@ -86,6 +92,7 @@ export default function App() {
 
   const itensDoMenu: ItemDoMenu[] = [
     { nome: 'Abrir arquivo', atalho: 'Ctrl+O', icone: 'abrir', aoApertar: abrir },
+    ...(instalado() ? [{ nome: 'Arquivos recentes', atalho: 'Ctrl+Shift+O', icone: 'recuperar' as const, aoApertar: () => setRecentes(true) }] : []),
     { nome: 'Salvar', atalho: 'Ctrl+S', icone: 'salvar', aoApertar: salvar },
     { nome: 'Salvar como', atalho: 'F12', icone: 'salvarComo', aoApertar: salvarComo },
     { nome: 'Imprimir', atalho: 'Ctrl+P', icone: 'imprimir', aoApertar: documentos.imprimir },
@@ -126,6 +133,8 @@ export default function App() {
       ...outras.map(({ janela, nome }) => ({ nome: `Levar para a janela "${nome.replace(/ - Leaf$/, '')}"`, aoApertar: () => documentos.levarParaJanela(numero, janela) })),
       ...(caminho
         ? [
+            { nome: 'Renomear', atalho: 'F2', aoApertar: () => setRenomeando(numero) },
+            { nome: 'Mover para outra pasta', aoApertar: () => documentos.moverDePasta(numero) },
             { nome: 'Copiar o endereço', aoApertar: () => navigator.clipboard.writeText(caminho) },
             { nome: 'Mostrar na pasta', aoApertar: () => mostrarNaPasta(caminho) }
           ]
@@ -170,6 +179,7 @@ export default function App() {
         </span>
         <span>{texto.length} caracteres</span>
         <span>{minutos} min de leitura</span>
+        {aVista.antigo && <span title="O arquivo usa um formato antigo de texto. O que está escrito não muda.">Formato antigo: ao salvar, passa para UTF-8</span>}
         {zoom.zoom !== CEM && instalado() && (
           <button type="button" className="botao-do-pe" title="Voltar ao tamanho normal (Ctrl+0)" onClick={zoom.normal}>
             Zoom de {zoom.zoom}%
@@ -182,6 +192,14 @@ export default function App() {
         )}
         {versaoNova && <span className="versao-nova" role="status">Leaf {versaoNova} pronto: instala sozinho quando você fechar o programa</span>}
       </footer>
+      {recentes && <ArquivosRecentes aoAbrir={documentos.abrirCaminho} aoFechar={() => setRecentes(false)} />}
+      {renomeandoAba?.arquivo?.caminho && (
+        <JanelaDeRenomear
+          nome={renomeandoAba.arquivo.name}
+          aoRenomear={nome => documentos.renomear(renomeandoAba.numero, nome)}
+          aoFechar={() => setRenomeando(null)}
+        />
+      )}
       {sobre && <SobreOLeaf aoFechar={() => setSobre(false)} />}
       {salvamento && <SalvamentoAutomatico copias={copias} aoRecuperar={documentos.recuperar} aoFechar={() => setSalvamento(false)} />}
       {pergunta && <JanelaDePergunta key={pergunta.numero} pergunta={pergunta} aoResponder={pergunta.responder} />}

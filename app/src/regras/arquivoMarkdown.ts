@@ -68,6 +68,22 @@ const RESERVADOS_DO_WINDOWS = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
 const PONTAS = /^[\s.]+|[\s.]+$/g;
 const NOME_SEM_TITULO = 'Documento sem título';
 
+/** O nome sem a extensão, e a extensão com o ponto. */
+export function partesDoNome(nome: string): { base: string; extensao: string } {
+  const extensao = EXTENSAO.exec(nome)?.[0] ?? '';
+  return { base: nome.slice(0, nome.length - extensao.length), extensao };
+}
+
+/** Por que um arquivo não pode ter esse nome, ou null se pode. */
+export function problemaNoNome(nome: string): string | null {
+  const { base } = partesDoNome(nome);
+  if (!base.trim()) return 'Escreva um nome.';
+  if (base.search(PROIBIDOS_NO_NOME) >= 0) return 'O nome não pode ter \\ / : * ? " < > |';
+  if (base.trim().replace(PONTAS, '') !== base.trim()) return 'O nome não pode começar nem acabar com ponto.';
+  if (RESERVADOS_DO_WINDOWS.test(base)) return 'O Windows reserva esse nome. Escolha outro.';
+  return base.length > TAMANHO_DO_NOME ? `O nome pode ter até ${TAMANHO_DO_NOME} letras.` : null;
+}
+
 /** O nome que o Leaf sugere: o título, sem o que o Windows e o Mac recusam. */
 export function nomeDoArquivo(titulo: string): string {
   const limpo = titulo.replace(PROIBIDOS_NO_NOME, ' ').replace(/\s+/g, ' ').trim();

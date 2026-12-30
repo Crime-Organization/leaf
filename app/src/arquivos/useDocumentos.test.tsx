@@ -236,12 +236,25 @@ describe('sem perder o que foi escrito', () => {
     expect(outro.disco.conteudo).toBe('xtexto');
   });
 
-  it('dado um arquivo que não é UTF-8, quando abro, então o Leaf recusa em vez de trocar os acentos', async () => {
-    const { arquivo } = arquivoFalso('velho.txt', new Uint8Array([0x61, 0xe7, 0xe3, 0x6f]));
+  it('dado um texto num formato antigo, quando abro, então os acentos saem certos, o pé avisa, e salvar o passa a UTF-8', async () => {
+    const { arquivo, disco } = arquivoFalso('velho.txt', new Uint8Array([0x61, 0xe7, 0xe3, 0x6f]));
     vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
     render(<App />);
     noMenu('Abrir arquivo (Ctrl+O)');
-    await waitFor(() => expect(janela()?.textContent).toContain('UTF-8'));
+    await esperarAba('velho.txt');
+    expect(textoDoEditor()).toBe('ação');
+    expect(screen.getByText(/^Formato antigo/)).toBeTruthy();
+    noMenu('Salvar (Ctrl+S)');
+    await waitFor(() => expect(disco.conteudo).toBe('ação'));
+    await waitFor(() => expect(screen.queryByText(/^Formato antigo/)).toBeNull());
+  });
+
+  it('dado um arquivo que não é texto, quando abro, então o Leaf o recusa', async () => {
+    const { arquivo } = arquivoFalso('foto.txt', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0]));
+    vi.stubGlobal('showOpenFilePicker', async () => [arquivo]);
+    render(<App />);
+    noMenu('Abrir arquivo (Ctrl+O)');
+    await waitFor(() => expect(janela()?.textContent).toContain('O arquivo não é um texto'));
     expect(titulo().value).toBe('Bem-vindo ao Leaf');
   });
 

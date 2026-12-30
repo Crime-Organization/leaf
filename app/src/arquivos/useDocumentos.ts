@@ -1,12 +1,13 @@
 // Os documentos abertos, um por aba: o que está escrito, em que arquivo fica e se já foi salvo. Quem fala com o disco é arquivos.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, type Documento } from '../regras/arquivoMarkdown';
+import { documentoNovo, escreverDocumento, lerDocumento, nomeDoArquivo, partesDoNome, problemaNoNome, type Documento } from '../regras/arquivoMarkdown';
 import { DIAS_PARA_RECUPERAR, type AbaGuardada, type Copia } from '../regras/copias';
+import { NaoEhTexto } from '../regras/letras';
 import type { Pergunta } from '../ui/JanelaDePergunta';
-import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, NaoEhTexto, salvarComo as gravarEmOutro, type Arquivo, type ArquivoAberto } from './arquivos';
+import { abrirArquivo, conteudoNoDisco, deixaEscolherOnde, gravar, lerArquivo, salvarComo as gravarEmOutro, type Arquivo, type ArquivoAberto } from './arquivos';
 import {
-  aoChegarAbas, aoFecharJanela, aoPediremAba, aoPedirArquivos, arquivoNativo, informarAbertos, instalado, janelaNova, levarAba, mostrarEmOutraJanela, novaJanela,
-  sumirComEstaJanela
+  aoChegarAbas, aoFecharJanela, aoPediremAba, aoPedirArquivos, arquivoNativo, informarAbertos, instalado, JA_EXISTE, janelaNova, levarAba, mostrarEmOutraJanela,
+  moverArquivo, novaJanela, renomearArquivo, sumirComEstaJanela
 } from './nativos';
 import { EXPORTAR, imprimir, type Formato } from './saida';
 import { useCopias } from './useCopias';
@@ -24,6 +25,8 @@ export interface Aberto {
   salvo: string;
   /** O que o Leaf viu no arquivo por último: se estiver diferente, outro programa mexeu nele. */
   noDisco: string;
+  /** Se o arquivo estava num formato antigo de texto, que ao salvar passa a UTF-8. */
+  antigo?: boolean;
   /** O nome da cópia automática desta aba. */
   copia: string;
 }
@@ -44,7 +47,7 @@ const FALHA_AO_ABRIR: Pergunta = {
 };
 const NAO_EH_TEXTO: Pergunta = {
   ...FALHA_AO_ABRIR,
-  texto: 'O arquivo não é um texto em UTF-8, o formato dos .md. Abri-lo assim trocaria os acentos. Salve-o como UTF-8 no programa de origem e tente de novo.'
+  texto: 'O arquivo não é um texto. O Leaf abre .md e .txt; documentos do Word, PDFs e imagens, não.'
 };
 const FALHA_AO_SALVAR: Pergunta = {
   titulo: 'Não foi possível salvar',
@@ -58,6 +61,12 @@ const FALHA_AO_EXPORTAR: Pergunta = {
   opcoes: [],
   cancelar: 'Entendi'
 };
+const NOME_REPETIDO = 'Já há um arquivo com esse nome na pasta.';
+const SEM_ACESSO = 'O Windows não deixou. Confira se o arquivo não está aberto em outro programa e se você tem acesso à pasta.';
+const naoMoveu = (texto: string): Pergunta => ({ titulo: 'Não foi possível mover', texto, opcoes: [], cancelar: 'Entendi' });
+/** O que contar à pessoa quando a casca recusa um nome ou uma pasta. */
+const porQue = (erro: unknown) => (String(erro).includes(JA_EXISTE) ? NOME_REPETIDO : SEM_ACESSO);
+
 const MUDOU_POR_FORA: Pergunta = {
   titulo: 'O arquivo mudou',
   texto: 'Outro programa mexeu neste arquivo depois que você o abriu. Gravar por cima apaga o que foi mudado lá.',
@@ -168,8 +177,8 @@ export function useDocumentos(inicial: Documento | null) {
   const acrescentar = (nova: Aberto, noLugarDaEmBranco = nova.nome !== null) =>
     setEstado(e => ({ abas: [...e.abas.filter(a => !(noLugarDaEmBranco && emBranco(a))), nova], ativa: nova.numero }));
 
-  const porAba = (documento: Documento, onde: Onde, noDisco?: string) =>
-    acrescentar(abaCom(++ultimoNumero.current, documento, onde, noDisco));
+  const porAba = (documento: Documento, onde: Onde, noDisco?: string, antigo = false) =>
+    acrescentar({ ...abaCom(++ultimoNumero.current, documento, onde, noDisco), antigo });
 
   function tirarAba(numero: number) {
     // Fechar a última deixa um documento novo no lugar.
@@ -224,7 +233,7 @@ export function useDocumentos(inicial: Documento | null) {
     const { documento, nome, arquivo, noDisco } = aba(numero)!;
     const conteudo = escreverDocumento(documento);
     const marcarSalvo = (onde: { nome: string; arquivo: Arquivo | null }) =>
-      mudarAba(numero, a => ({ ...a, ...onde, salvo: conteudo, noDisco: conteudo }));
+      mudarAba(numero, a => ({ ...a, ...onde, salvo: conteudo, noDisco: conteudo, antigo: false }));
 
     async function emOutroArquivo() {
       const onde = await gravarEmOutro(nome ?? nomeDoArquivo(documento.titulo), conteudo);
@@ -270,6 +279,45 @@ export function useDocumentos(inicial: Documento | null) {
     umaDeCadaVez(async () => {
       if (!deixaEscolherOnde() && (await perguntar(SEM_ESCOLHER_ONDE)) === null) return;
       await gravarDocumento(atual.current.ativa, true);
+    });
+
+  /** O arquivo da aba mudou de nome ou de pasta. O título que era o nome dele acompanha. */
+  const mudouDeLugar = (numero: number, caminho: string) =>
+    mudarAba(numero, a => {
+      const arquivo = arquivoNativo(caminho);
+      const { titulo, tituloDoNome } = a.documento;
+      const { base } = partesDoNome(arquivo.name);
+      const documento = titulo === tituloDoNome ? { ...a.documento, titulo: base, tituloDoNome: base } : a.documento;
+      return { ...a, nome: arquivo.name, arquivo, documento };
+    });
+
+  /** Troca o nome do arquivo da aba. Devolve o que deu errado, ou null. */
+  async function renomear(numero: number, nome: string): Promise<string | null> {
+    const problema = problemaNoNome(nome);
+    if (problema) return problema;
+    let erro: string | null = null;
+    await umaDeCadaVez(async () => {
+      const caminho = aba(numero)?.arquivo?.caminho;
+      if (!caminho) return;
+      try {
+        mudouDeLugar(numero, await renomearArquivo(caminho, nome));
+      } catch (recusa) {
+        erro = porQue(recusa);
+      }
+    });
+    return erro;
+  }
+
+  const moverDePasta = (numero: number) =>
+    umaDeCadaVez(async () => {
+      const caminho = aba(numero)?.arquivo?.caminho;
+      if (!caminho) return;
+      try {
+        const novo = await moverArquivo(caminho);
+        if (novo) mudouDeLugar(numero, novo);
+      } catch (recusa) {
+        await perguntar(naoMoveu(porQue(recusa)));
+      }
     });
 
   /** Grava uma cópia noutro formato. O documento continua o mesmo, com as mudanças que tiver. */
@@ -383,8 +431,8 @@ export function useDocumentos(inicial: Documento | null) {
       return;
     }
     if (!escolhido) return;
-    const { nome, arquivo, conteudo } = escolhido;
-    if (!(await irAte(arquivo))) porAba(lerDocumento(conteudo, nome), { nome, arquivo, doLeaf: false }, conteudo);
+    const { nome, arquivo, conteudo, antigo } = escolhido;
+    if (!(await irAte(arquivo))) porAba(lerDocumento(conteudo, nome), { nome, arquivo, doLeaf: false }, conteudo, antigo);
   }
 
   // Fora da vez: há navegador que não avisa quando a pessoa fecha o seletor, e a vez ficaria presa.
@@ -392,7 +440,8 @@ export function useDocumentos(inicial: Documento | null) {
     if (!ocupado.current) await abrirDe(abrirArquivo);
   };
 
-  const abrirEste = (arquivo: Arquivo) => abrirDe(async () => ({ nome: arquivo.name, arquivo, conteudo: await conteudoNoDisco(arquivo) }));
+  const abrirEste = (arquivo: Arquivo) => abrirDe(() => lerArquivo(arquivo));
+  const abrirCaminho = (caminho: string) => abrirEste(arquivoNativo(caminho));
 
   /** Os que a pessoa abriu pelo Windows, um depois do outro. */
   async function abrirPedidos(arquivos: Arquivo[]) {
@@ -439,6 +488,7 @@ export function useDocumentos(inicial: Documento | null) {
 
   return {
     ...estado, pergunta, mudar, mostrar, andar, mostrarPosicao, mover, moverDeLado, novo, abrir, abrirDoLeaf, salvar, salvarComo, exportar, imprimir: imprimirDocumento,
+    renomear, moverDePasta, abrirCaminho,
     fechar, fecharOutras, reabrir, podeReabrir: () => fechadas.current.length > 0, levarParaJanela, copias, recuperar
   };
 }

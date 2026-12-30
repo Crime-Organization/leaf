@@ -11,6 +11,10 @@ use tauri::{ipc::Response, AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
 const EXTENSOES: [&str; 3] = ["md", "markdown", "txt"];
+/** Quantos arquivos a lista dos recentes guarda. */
+const RECENTES: usize = 15;
+/** O aviso à tela de que já há um arquivo com o nome novo (o mesmo em app/src/arquivos/nativos.ts). */
+const JA_EXISTE: &str = "ja-existe";
 
 #[derive(Default)]
 pub struct Arquivos {
@@ -31,15 +35,19 @@ struct Janelas {
     chegadas: HashMap<String, Vec<serde_json::Value>>,
     /** Os das janelas já fechadas: não reabrem, mas uma cópia automática pode apontar para eles. */
     ja_fechados: Vec<PathBuf>,
+    /** Os últimos abertos, do mais novo para o mais antigo. */
+    recentes: Vec<PathBuf>,
     /** A última em que a pessoa esteve: é nela que um arquivo novo abre. */
     da_vez: Option<String>,
 }
 
 /** O que o Leaf tinha aberto da última vez. */
 #[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
 struct Sessao {
     abertos: Vec<PathBuf>,
     ja_fechados: Vec<PathBuf>,
+    recentes: Vec<PathBuf>,
 }
 
 /** O caminho para comparar: o Windows não distingue maiúsculas. */
@@ -51,6 +59,13 @@ impl Janelas {
     fn com(&self, caminho: &Path) -> Option<String> {
         let chave = chave(caminho);
         self.abertos.iter().find(|(_, abertos)| abertos.iter().any(|a| self::chave(a) == chave)).map(|(janela, _)| janela.clone())
+    }
+
+    /** Põe o arquivo no alto dos recentes. */
+    fn anotar_recente(&mut self, caminho: &Path) {
+        self.recentes.retain(|r| chave(r) != chave(caminho));
+        self.recentes.insert(0, caminho.to_owned());
+        self.recentes.truncate(RECENTES);
     }
 
     fn pedir(&mut self, janela: &str, caminho: PathBuf) {
@@ -87,16 +102,31 @@ impl Arquivos {
     pub fn retomar(&self, sessao: PathBuf) {
         let antes: Sessao = fs::read(&sessao).ok().and_then(|s| serde_json::from_slice(&s).ok()).unwrap_or_default();
         *self.sessao.lock().unwrap() = Some(sessao);
-        antes.abertos.iter().chain(&antes.ja_fechados).for_each(|c| self.permitir(c));
+        antes.abertos.iter().chain(&antes.ja_fechados).chain(&antes.recentes).for_each(|c| self.permitir(c));
         let mut janelas = self.janelas.lock().unwrap();
+        janelas.recentes = antes.recentes;
         let pedidos = janelas.pedidos.entry(crate::PRIMEIRA_JANELA.to_owned()).or_default();
         pedidos.splice(0..0, antes.abertos.into_iter().filter(|c| c.is_file()));
     }
 
     fn informar(&self, janela: &str, caminhos: Vec<PathBuf>) {
         let mut janelas = self.janelas.lock().unwrap();
+        for caminho in &caminhos {
+            // Os que já estavam abertos não sobem de novo a cada aba que muda.
+            if janelas.com(caminho).is_none() {
+                janelas.anotar_recente(caminho);
+            }
+        }
         janelas.abertos.insert(janela.to_owned(), caminhos);
-        let sessao = Sessao { abertos: janelas.abertos.values().flatten().cloned().collect(), ja_fechados: janelas.ja_fechados.clone() };
+        self.anotar_sessao(&janelas);
+    }
+
+    fn anotar_sessao(&self, janelas: &Janelas) {
+        let sessao = Sessao {
+            abertos: janelas.abertos.values().flatten().cloned().collect(),
+            ja_fechados: janelas.ja_fechados.clone(),
+            recentes: janelas.recentes.clone(),
+        };
         if let (Some(arquivo), Ok(escrita)) = (&*self.sessao.lock().unwrap(), serde_json::to_vec(&sessao)) {
             let _ = arquivo.parent().map(fs::create_dir_all);
             let _ = gravar_sem_risco(arquivo, &escrita); // sem ela, só não reabre
@@ -126,6 +156,26 @@ impl Arquivos {
         chamadas
     }
 
+    /** Leva o arquivo para outro lugar, sem passar por cima de nada, e o lugar novo passa a valer no do antigo. */
+    fn levar(&self, de: &Path, para: PathBuf) -> Result<PathBuf, String> {
+        self.conferir(de)?;
+        // Mudar só as maiúsculas é o mesmo arquivo.
+        if para.exists() && chave(de) != chave(&para) {
+            return Err(JA_EXISTE.into());
+        }
+        mudar_de_lugar(de, &para).map_err(|e| e.to_string())?;
+        self.permitir(&para);
+        let mut janelas = self.janelas.lock().unwrap();
+        for recente in janelas.recentes.iter_mut().filter(|r| chave(r) == chave(de)) {
+            *recente = para.clone();
+        }
+        for aberto in janelas.abertos.values_mut().flatten().filter(|a| chave(a) == chave(de)) {
+            *aberto = para.clone();
+        }
+        self.anotar_sessao(&janelas);
+        Ok(para)
+    }
+
     fn escolhido(&self, resposta: Option<FilePath>) -> Result<Option<PathBuf>, String> {
         let Some(resposta) = resposta else { return Ok(None) };
         let caminho = resposta.into_path().map_err(|e| e.to_string())?;
@@ -152,6 +202,65 @@ pub fn gravar_sem_risco(caminho: &Path, conteudo: &[u8]) -> io::Result<()> {
         let _ = fs::remove_file(&ao_lado);
     }
     gravado
+}
+
+/** De um disco para outro não dá para só trocar o endereço: copia e, com a cópia pronta, tira o de antes. */
+fn mudar_de_lugar(de: &Path, para: &Path) -> io::Result<()> {
+    match fs::rename(de, para) {
+        Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
+            fs::copy(de, para).and_then(|_| fs::remove_file(de)).inspect_err(|_| {
+                // Se o de antes continua lá, a cópia sobra.
+                if de.exists() {
+                    let _ = fs::remove_file(para);
+                }
+            })
+        }
+        feito => feito,
+    }
+}
+
+/** Se é só um nome, sem pasta no meio, com uma extensão que o Leaf abre. */
+fn nome_que_vale(nome: &str) -> bool {
+    let caminho = Path::new(nome);
+    let extensao = caminho.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    caminho.file_name().is_some_and(|n| n == nome) && !nome.contains(':') && EXTENSOES.contains(&extensao.as_str())
+}
+
+#[tauri::command]
+pub async fn arquivos_recentes(arquivos: State<'_, Arquivos>) -> Result<Vec<PathBuf>, String> {
+    let recentes = arquivos.janelas.lock().unwrap().recentes.clone();
+    Ok(recentes.into_iter().filter(|r| r.is_file()).collect())
+}
+
+#[tauri::command]
+pub fn esquecer_recentes(arquivos: State<Arquivos>) {
+    let mut janelas = arquivos.janelas.lock().unwrap();
+    janelas.recentes.clear();
+    arquivos.anotar_sessao(&janelas);
+}
+
+#[tauri::command]
+pub async fn renomear_arquivo(arquivos: State<'_, Arquivos>, caminho: PathBuf, nome: String) -> Result<PathBuf, String> {
+    if !nome_que_vale(&nome) {
+        return Err("O nome não vale.".into());
+    }
+    arquivos.levar(&caminho, caminho.with_file_name(nome))
+}
+
+#[tauri::command]
+pub async fn mover_arquivo(janela: WebviewWindow, arquivos: State<'_, Arquivos>, caminho: PathBuf) -> Result<Option<PathBuf>, String> {
+    arquivos.conferir(&caminho)?;
+    let mut seletor = janela.dialog().file().set_parent(&janela);
+    if let Some(pasta) = caminho.parent() {
+        seletor = seletor.set_directory(pasta);
+    }
+    let Some(pasta) = seletor.blocking_pick_folder() else { return Ok(None) };
+    let nome = caminho.file_name().ok_or("O arquivo não tem nome.")?;
+    let para = pasta.into_path().map_err(|e| e.to_string())?.join(nome);
+    if chave(&para) == chave(&caminho) {
+        return Ok(None); // a mesma pasta
+    }
+    arquivos.levar(&caminho, para).map(Some)
 }
 
 #[tauri::command]
@@ -329,5 +438,39 @@ pub mod testes {
         depois.retomar(sessao);
         assert_eq!(depois.janelas.lock().unwrap().pedidos[crate::PRIMEIRA_JANELA], [pasta.join("um.md"), pasta.join("agora.md")]);
         assert!(depois.conferir(&pasta.join("dois.md")).is_ok());
+        assert_eq!(depois.janelas.lock().unwrap().recentes, [pasta.join("sumiu.md"), pasta.join("um.md"), pasta.join("dois.md")]);
+    }
+
+    #[test]
+    fn dado_um_arquivo_quando_muda_de_nome_ou_de_pasta_entao_vai_inteiro_e_nunca_por_cima_de_outro() {
+        let pasta = pasta("levar");
+        fs::create_dir(pasta.join("sub")).unwrap();
+        for nome in ["um.md", "dois.md"] {
+            fs::write(pasta.join(nome), nome).unwrap();
+        }
+        let arquivos = Arquivos::default();
+        assert!(arquivos.levar(&pasta.join("um.md"), pasta.join("x.md")).is_err()); // a pessoa não o escolheu
+        arquivos.permitir(&pasta.join("um.md"));
+        arquivos.informar("main", vec![pasta.join("um.md")]);
+        assert_eq!(arquivos.levar(&pasta.join("um.md"), pasta.join("dois.md")), Err(JA_EXISTE.into()));
+        assert_eq!(fs::read_to_string(pasta.join("dois.md")).unwrap(), "dois.md");
+
+        let maiusculo = arquivos.levar(&pasta.join("um.md"), pasta.join("UM.md")).unwrap();
+        let movido = arquivos.levar(&maiusculo, pasta.join("sub").join("UM.md")).unwrap();
+        assert_eq!(fs::read_to_string(&movido).unwrap(), "um.md");
+        assert!(!pasta.join("um.md").exists());
+        assert!(arquivos.conferir(&movido).is_ok());
+        let janelas = arquivos.janelas.lock().unwrap();
+        assert_eq!((&janelas.recentes, &janelas.abertos["main"]), (&vec![movido.clone()], &vec![movido]));
+    }
+
+    #[test]
+    fn dado_um_nome_novo_entao_so_vale_sem_pasta_e_com_a_extensao_de_um_texto() {
+        for nome in ["nota.md", "nota.TXT", "a.b.markdown"] {
+            assert!(nome_que_vale(nome), "{nome}");
+        }
+        for nome in ["", "..", "sub\\nota.md", "../nota.md", "C:nota.md", "nota.exe", "nota.md:oculto.md", "nota"] {
+            assert!(!nome_que_vale(nome), "{nome}");
+        }
     }
 }
