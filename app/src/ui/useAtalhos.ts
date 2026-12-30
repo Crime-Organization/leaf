@@ -7,7 +7,7 @@ import type { useZoom } from './useZoom';
 type Documentos = Pick<
   ReturnType<typeof useDocumentos>,
   'ativa' | 'salvar' | 'salvarComo' | 'abrir' | 'novo' | 'fechar' | 'reabrir' | 'andar' | 'mostrarPosicao' | 'moverDeLado'
-> & { escolherTudo: (comTitulo: boolean) => void; zoom: Pick<ReturnType<typeof useZoom>, 'aumentar' | 'diminuir' | 'normal'> };
+> & { escolherTudo: (comTitulo: boolean) => void; mostrarSumario: () => void; zoom: Pick<ReturnType<typeof useZoom>, 'aumentar' | 'diminuir' | 'normal'> };
 type Atalhos = Record<string, (d: Documentos) => unknown>;
 
 const EM_TODO_LUGAR: Atalhos = {
@@ -15,7 +15,8 @@ const EM_TODO_LUGAR: Atalhos = {
   'Ctrl+o': d => d.abrir(),
   F12: d => d.salvarComo(),
   'Ctrl+a': d => d.escolherTudo(false),
-  'Ctrl+Shift+a': d => d.escolherTudo(true)
+  'Ctrl+Shift+a': d => d.escolherTudo(true),
+  'Ctrl+Shift+e': d => d.mostrarSumario()
 };
 
 const nada = () => {};

@@ -7,7 +7,7 @@ import { version } from '../../package.json';
 import MANUAL from './manual.md?raw';
 import { editorNaTela } from '../testes/editorNaTela';
 import { simularJanelas } from '../testes/janelas';
-import { guardar, LARGURA, preferida } from '../arquivos/preferencias';
+import { guardar, LARGURA, preferida, SUMARIO } from '../arquivos/preferencias';
 
 beforeEach(() => {
   localStorage.clear();
@@ -25,7 +25,8 @@ describe('o menu e o "+"', () => {
     render(<App />);
     const painel = document.getElementById(screen.getByRole('button', { name: 'Menu' }).getAttribute('popovertarget')!)!;
     expect(Array.from(painel.querySelectorAll('button'), b => b.getAttribute('aria-label'))).toEqual([
-      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Salvar como (F12)', 'Localizar e substituir (Ctrl+F)', 'Manual de uso', 'Sobre o Leaf'
+      'Abrir arquivo (Ctrl+O)', 'Salvar (Ctrl+S)', 'Salvar como (F12)', 'Localizar e substituir (Ctrl+F)',
+      'Mostrar o sumário (Ctrl+Shift+E)', 'Manual de uso', 'Sobre o Leaf'
     ]);
   });
 
@@ -65,6 +66,26 @@ describe('o manual', () => {
   it('dadas as opções de formatar e de inserir, então o manual fala de todas, com o atalho certo', () => {
     for (const { nome, atalho } of ITENS_DA_BARRA) expect(MANUAL).toContain(`| ${nome} | ${atalho} |`);
     for (const nome of ['Tabela', 'Bloco de código', 'Linha divisória', 'Texto comum', 'Citação']) expect(MANUAL).toContain(`| ${nome} |`);
+  });
+});
+
+describe('o sumário', () => {
+  it('dado o texto com títulos, quando mostro o sumário e clico num, então o cursor vai até ele', () => {
+    render(<App />);
+    expect(screen.queryByRole('navigation', { name: 'Sumário' })).toBeNull();
+    fireEvent.keyDown(document.body, { key: 'E', ctrlKey: true, shiftKey: true });
+    const sumario = screen.getByRole('navigation', { name: 'Sumário' });
+    fireEvent.click(within(sumario).getByRole('button', { name: 'Títulos' }));
+    const { doc, selection } = editorNaTela().state;
+    expect(doc.lineAt(selection.main.head).text).toBe('## Títulos');
+  });
+
+  it('dado o sumário à vista, quando o escondo pelo menu, então ele some e a escolha fica guardada', () => {
+    guardar(SUMARIO, 'ligado');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Esconder o sumário (Ctrl+Shift+E)', hidden: true }));
+    expect(screen.queryByRole('navigation', { name: 'Sumário' })).toBeNull();
+    expect(preferida(SUMARIO)).toBe('desligado');
   });
 });
 

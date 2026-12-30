@@ -44,6 +44,7 @@ import {
   type LinhaDoLeaf,
   type MarcacaoDoLeaf
 } from '../regras/leituraDoLeaf';
+import { blocosAoVivo } from './blocosAoVivo';
 import { buscaNoTexto } from './busca';
 import { ITENS_DA_BARRA, teclaDe, type ItemDaBarra } from './formatar';
 import { abrirLinkDoClique, atributosDoLink, CLASSE, classesDoDestaque } from './destaques';
@@ -588,6 +589,9 @@ const escreverNoLugar = EditorState.transactionFilter.of(tr => {
   return { changes: { from: onde, insert: texto }, selection: { anchor: onde + texto.length }, scrollIntoView: true, userEvent: evento };
 });
 
+/** Quanto fica à vista acima do lugar a que se vai. */
+const FOLGA_AO_IR = 24;
+
 /** O botão principal do mouse. */
 const BOTAO_PRINCIPAL = 0;
 
@@ -644,6 +648,7 @@ export function EditorAoVivo({ texto, titulo = '', aoMudarTitulo, aoMudar, aoPro
     lugarDaBarra.className = 'barra-no-trecho';
     const extensoes: Extension[] = [
       history(),
+      blocosAoVivo(state => state.field(aoVivo).linhas),
       keymap.of([
         { key: 'Enter', run: enterNaLista },
         { key: 'Backspace', run: apagarAoVivo(true, 'delete.backward') },
@@ -734,7 +739,7 @@ export function EditorAoVivo({ texto, titulo = '', aoMudarTitulo, aoMudar, aoPro
       irPara: (inicio, fim) => {
         const atual = editor.current;
         if (!atual) return;
-        atual.dispatch({ selection: { anchor: inicio, head: fim ?? inicio } });
+        atual.dispatch({ selection: { anchor: inicio, head: fim ?? inicio }, effects: EditorView.scrollIntoView(inicio, { y: 'start', yMargin: FOLGA_AO_IR }) });
         atual.focus();
       }
     });

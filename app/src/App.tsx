@@ -18,6 +18,7 @@ import { Marca } from './ui/Marca';
 import { MenuDoLeaf, type ItemDoMenu } from './ui/MenuDoLeaf';
 import { SalvamentoAutomatico } from './ui/SalvamentoAutomatico';
 import { SobreOLeaf } from './ui/SobreOLeaf';
+import { Sumario } from './ui/Sumario';
 import { useAtalhos } from './ui/useAtalhos';
 import { usePreferencias } from './ui/usePreferencias';
 import { CEM, useZoom } from './ui/useZoom';
@@ -47,7 +48,9 @@ export default function App() {
   const { preferencias, escolher } = usePreferencias();
   const { largura, fonte, tamanho, espaco } = preferencias;
   const zoom = useZoom();
-  useAtalhos({ ...documentos, escolherTudo, zoom });
+  const comSumario = preferencias.sumario === 'ligado';
+  const mostrarSumario = () => escolher('sumario', comSumario ? 'desligado' : 'ligado');
+  useAtalhos({ ...documentos, escolherTudo, zoom, mostrarSumario });
 
   const [versaoNova, setVersaoNova] = useState<string | null>(null);
   useEffect(() => (instalado() ? aoBaixarVersaoNova(setVersaoNova) : undefined), []);
@@ -86,6 +89,7 @@ export default function App() {
     { nome: 'Salvar', atalho: 'Ctrl+S', icone: 'salvar', aoApertar: salvar },
     { nome: 'Salvar como', atalho: 'F12', icone: 'salvarComo', aoApertar: salvarComo },
     { nome: 'Localizar e substituir', atalho: 'Ctrl+F', icone: 'lupa', aoApertar: () => editores.current.get(ativa)?.localizar() },
+    { nome: comSumario ? 'Esconder o sumário' : 'Mostrar o sumário', atalho: 'Ctrl+Shift+E', icone: 'sumario', aoApertar: mostrarSumario },
     ...(instalado()
       ? ([
           { nome: 'Salvamento automático', icone: 'recuperar', aoApertar: () => setSalvamento(true) },
@@ -141,6 +145,7 @@ export default function App() {
         {instalado() && <BotoesDaJanela />}
       </header>
       <Endereco aberto={aVista} />
+      {comSumario && <Sumario texto={texto} aoIr={lugar => editores.current.get(ativa)?.irPara(lugar)} />}
 
       {/* Todas ficam montadas, e só a ativa à vista: cada uma guarda o cursor, a rolagem e o que dá para desfazer.
           Na ordem em que abriram, e não na das abas: mudar um documento de lugar na página perderia a rolagem dele. */}

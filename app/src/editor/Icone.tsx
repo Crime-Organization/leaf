@@ -8,6 +8,8 @@ const TAMANHO = 15;
 const DESENHOS: Record<NomeDoIcone, ReactNode> = {
   // Cabeçalho: um "H" de título.
   texto: <path d="M4 3v10M12 3v10M4 8h8" />,
+  // Sumário: os títulos, com o recuo de cada um.
+  sumario: <path d="M2.500 4h9M5 8h8.500M5 12h6" />,
   // Lista com marcadores.
   lista: (
     <>

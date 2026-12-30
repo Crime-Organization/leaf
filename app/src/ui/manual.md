@@ -37,6 +37,10 @@ No Mac, use a tecla ⌘ no lugar do Ctrl.
 | Procurar um emoji | : e o nome |
 | Escolher o texto inteiro | Ctrl+A |
 | Escolher o texto e o título | Ctrl+Shift+A |
+| Mudar o parágrafo, o item ou a tabela de lugar | Alt+↑ ou Alt+↓ |
+| Mostrar ou esconder o sumário | Ctrl+Shift+E |
+| Recolher ou abrir a seção | Ctrl+Shift+[ ou Ctrl+Shift+] |
+| Recolher ou abrir todas as seções | Ctrl+Alt+[ ou Ctrl+Alt+] |
 | Esconder os sinais do Markdown | Esc |
 
 Estes valem **só no Leaf instalado**, porque no navegador as mesmas teclas são dele:
@@ -168,8 +172,22 @@ Clique numa célula e escreva.
 - **Enter** desce uma linha. Na última, cria outra.
 - **As setas** para cima e para baixo mudam de linha, e **Esc** sai da tabela.
 - Embaixo dela aparecem os botões + Linha, + Coluna, Tirar linha, Tirar coluna e Tirar tabela.
+- Os três botões do meio alinham a coluna à esquerda, no centro ou à direita. Clicar de novo no que está marcado tira o alinhamento.
+- Para mudar uma linha ou uma coluna de lugar, passe o mouse nela e arraste a alça que aparece na borda. Pelo teclado, use Alt e as setas. O cabeçalho fica sempre no alto.
 
 Dentro da célula valem negrito, itálico, riscado, marca-texto, sublinhado, sobrescrito, subscrito, código e limpar formatação. As outras opções não valem ali.
+
+## O sumário e as seções
+
+**Mostrar o sumário**, no menu, abre a lista dos títulos ao lado do texto. Clique num título para ir até ele.
+
+Para recolher uma seção, passe o mouse no título e clique na setinha à esquerda. O texto dela vira três pontinhos: clique neles para abrir. Recolher muda só a tela, e não o arquivo.
+
+## Mudar partes do texto de lugar
+
+Passe o mouse num parágrafo, num item, numa tabela ou num título e arraste os pontinhos que aparecem à esquerda. Uma linha verde mostra onde ele vai cair, e Esc desiste. Um título recolhido leva a seção inteira. As listas numeradas são contadas de novo.
+
+Pelo teclado, **Alt+↑** e **Alt+↓** mudam de lugar a parte em que o cursor está, ou todas as que você escolheu.
 
 ## Caixas de destaque e notas de rodapé
 
@@ -217,11 +235,10 @@ A barra de formatação fica no alto, com todas as opções. Um toque numa linha
 ## O que o Leaf não faz
 
 - Não grava sozinho no seu arquivo: use Ctrl+S. O salvamento automático do Leaf instalado guarda uma cópia à parte. No navegador, ele não existe.
-- Não reabre as abas depois que você fecha a janela ou recarrega a página.
+- No navegador, não reabre as abas depois que você fecha a janela ou recarrega a página.
 - Não abre uma pasta inteira: os arquivos se abrem um por um. No navegador, também não mostra a pasta do arquivo.
 - Não mostra imagens.
 - Só abre textos em UTF-8, o formato normal dos .md de hoje. Recusa os outros para não estragar os acentos.
-- Não recolhe seções nem monta sumário.
 - Não se conecta ao SEMPER.
 - No navegador, F12 é também a tecla das ferramentas de desenvolvedor do navegador. Com o Leaf aberto, ela salva; as ferramentas continuam no Ctrl+Shift+I.
 

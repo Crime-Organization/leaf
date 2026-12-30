@@ -689,8 +689,62 @@ textarea {
   font-size: 13px;
   cursor: pointer;
 }
-.tabela-botoes button:hover {
+.tabela-botoes button:is(:hover, [aria-pressed='true']) {
   background: var(--soft);
+}
+.tabela-botoes button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.tabela-botoes svg,
+.tabela-alca svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+/* As alças da linha e da coluna sob o mouse, na borda da tabela. */
+.tabela-alca {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--line2);
+  border-radius: 5px;
+  background: var(--superficie);
+  color: var(--muted);
+  cursor: grab;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+.tabela-alca-linha {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.tabela-alca:hover {
+  color: var(--ink);
+}
+.tabela.arrastando,
+.tabela.arrastando * {
+  cursor: grabbing;
+}
+.tabela-risco {
+  position: absolute;
+  z-index: 2;
+  width: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translate(-1px, -1px);
+  pointer-events: none;
+}
+.tabela-alca[hidden],
+.tabela-risco[hidden] {
+  display: none;
 }
 
 /* ============================================================================
@@ -840,15 +894,21 @@ textarea {
    ========================================================================== */
 .app {
   display: grid;
-  grid-template-rows: var(--altura-topo) auto minmax(0, 1fr) var(--altura-pe);
+  grid-template: var(--altura-topo) auto minmax(0, 1fr) var(--altura-pe) / auto minmax(0, 1fr);
   height: 100dvh;
 }
 
 /* O que não é o documento não se escolhe com ele. */
 .topo,
 .endereco,
-.pe {
+.pe,
+.sumario {
   user-select: none;
+}
+.topo,
+.endereco,
+.pe {
+  grid-column: 1 / -1;
 }
 .topo {
   display: flex;
@@ -1063,11 +1123,135 @@ textarea {
 }
 
 .area {
+  grid-column: -2;
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--bg);
   scrollbar-width: thin;
 }
+/* O sumário, à esquerda do texto. */
+.sumario {
+  grid-column: 1;
+  width: 240px;
+  padding: 12px 8px 16px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+}
+.sumario h2 {
+  margin: 0 0 6px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: var(--texto-miudo);
+  font-weight: 700;
+}
+.sumario p {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sumario button {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  padding: 5px 8px 5px calc(8px + var(--recuo) * 14px);
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text2);
+  font-size: 13.5px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sumario button:hover {
+  background: var(--soft2);
+  color: var(--ink);
+}
+
+/* A alça do bloco sob o mouse e, enquanto ele é arrastado, o risco de onde vai cair. */
+.editor-ao-vivo .cm-scroller {
+  position: relative;
+}
+.alca {
+  position: absolute;
+  z-index: 1;
+  right: calc(100% - var(--margem) + 4px);
+  display: flex;
+  transform: translateY(-50%);
+}
+.alca[hidden],
+.alca button[hidden],
+.risco-do-destino[hidden] {
+  display: none;
+}
+.alca button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+.alca button:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+.alca .alca-pontos {
+  cursor: grab;
+  touch-action: none;
+}
+.arrastando-bloco,
+.arrastando-bloco .alca-pontos {
+  cursor: grabbing;
+}
+.alca svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.alca-pontos svg {
+  fill: currentColor;
+  stroke: none;
+}
+.alca-seta.fechada svg {
+  transform: rotate(-90deg);
+}
+.risco-do-destino {
+  position: absolute;
+  z-index: 1;
+  right: var(--margem);
+  left: var(--margem);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.secao-recolhida {
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--line);
+  color: var(--text2);
+  font: inherit;
+  font-size: var(--texto-corrido);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
 .area[hidden] {
   display: none;
 }
@@ -1075,7 +1259,7 @@ textarea {
 /* A coluna: o título, a barra e o texto alinhados no mesmo eixo. Cada um vai de uma borda à outra, com a margem por dentro: o
    clique ao lado ou embaixo do texto ainda é dele, e leva o cursor à linha dessa altura. */
 .coluna {
-  --respiro: 32px;
+  --respiro: 50px; /* cabe a alça do bloco */
   --margem: max(var(--respiro), (100% - var(--largura-do-texto)) / 2);
   --sobra-no-fim: 45vh;
   display: flex;
@@ -1327,6 +1511,20 @@ textarea {
     --respiro: 18px;
     --sobra-no-fim: 40vh;
     padding-top: 18px;
+  }
+  /* Sem lugar ao lado, o sumário fica em cima do texto. */
+  .app:has(> .sumario) {
+    grid-template-rows: var(--altura-topo) auto auto minmax(0, 1fr) var(--altura-pe);
+  }
+  .sumario {
+    grid-column: 1 / -1;
+    width: auto;
+    max-height: 35vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .alca {
+    display: none;
   }
   .titulo {
     font-size: calc(var(--texto-nota) * 1.6);
